@@ -1,0 +1,170 @@
+/* --- First-visit tour (a card, never a blocker) ------------------------- */
+.og-tour {
+  position: fixed;
+  right: 16px;
+  bottom: 48px;
+  z-index: 40;
+  width: min(340px, calc(100vw - 24px));
+  padding: 14px 16px;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-md);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.16);
+}
+
+.og-tour-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.og-tour-head strong {
+  font-size: 13px;
+}
+
+.og-tour-count {
+  font-family: var(--og-font-mono);
+  font-size: 11px;
+  color: var(--og-text-muted);
+  white-space: nowrap;
+}
+
+.og-tour-title {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--og-text);
+}
+
+.og-tour-body {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--og-text-secondary);
+}
+
+.og-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.og-tour-nav {
+  display: flex;
+  gap: 6px;
+}
+
+/* --- App footer ---------------------------------------------------------- */
+.og-app-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 3px 12px;
+  border-top: 1px solid var(--og-border);
+  background: var(--og-header);
+  font-size: 11px;
+  color: var(--og-text-muted);
+}
+
+.og-app-footer-privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.og-app-footer-privacy svg {
+  color: var(--og-accent);
+  flex-shrink: 0;
+}
+
+.og-app-footer-links {
+  display: flex;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.og-app-footer-links a {
+  color: var(--og-text-muted);
+  text-decoration: none;
+}
+
+.og-app-footer-links a:hover {
+  color: var(--og-accent);
+  text-decoration: underline;
+}
+
+/* --- Shortcuts modal: formulas section ----------------------------------- */
+.og-popover-subhead {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.og-popover-intro {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--og-text-secondary);
+}
+
+/* --- Clean-start empty sheet banner ------------------------------------- */
+.og-empty-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 5px 12px;
+  background: var(--og-header);
+  border-bottom: 1px solid var(--og-border);
+  font-size: 12px;
+  color: var(--og-text-secondary);
+  flex-shrink: 0;
+}
+
+.og-empty-hint-text {
+  min-width: 0;
+}
+
+.og-empty-hint-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.og-empty-hint-close {
+  width: 24px;
+  height: 24px;
+}
+
+/* --- Narrow screens ------------------------------------------------------ */
+/* A 320px phone has room for every control only when each button gives up a
+   few pixels of padding; nothing is dropped, the bar just sits tighter. */
+@media (max-width: 359px) {
+  .og-topbar .og-topbar-actions .og-btn {
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 640px) {
+  .og-formula-suggest,
+  .og-fx-catalog,
+  .og-formula-hint {
+    left: 8px;
+    right: 8px;
+  }
+
+  .og-tour {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+}

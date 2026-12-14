@@ -1,0 +1,61 @@
+/* Buttons */
+.og-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-surface);
+  color: var(--og-text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.og-btn:hover:not(:disabled) {
+  background: var(--og-header-hover);
+}
+
+.og-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.og-btn-primary {
+  background: var(--og-accent);
+  border-color: var(--og-accent);
+  color: #ffffff;
+}
+
+.og-btn-primary:hover:not(:disabled) {
+  background: var(--og-accent-hover);
+  border-color: var(--og-accent-hover);
+}
+
+.og-btn-icon {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.og-btn-active {
+  background: var(--og-accent-soft);
+  border-color: var(--og-accent);
+  color: var(--og-accent);
+}
+
+/* The one destructive control: red enough to be found, quiet enough to sit in a toolbar. */
+.og-btn-danger {
+  border-color: var(--og-danger);
+  color: var(--og-danger);
+}
+
+.og-btn-danger:hover:not(:disabled) {
+  background: var(--og-danger-soft);
+  border-color: var(--og-danger);
+  color: var(--og-danger);
+}

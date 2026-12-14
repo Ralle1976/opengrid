@@ -1,0 +1,30 @@
+# Release checklist — OpenGrid
+
+For whoever cuts a release. It states what has to be true before a version is
+tagged and published.
+
+## 1. Gates (must all pass on `main`)
+
+| # | Gate | Command | Passes when |
+| --- | :--- | :--- | :--- |
+| G1 | Build | `npm run build` | `tsc -b` reports no error and Vite writes `dist/` |
+| G2 | Tests | `npm test` | Every Vitest unit and UI test is green |
+| G3 | Hygiene | `npm run hygiene` | `[ZERO-LEAK-GUARD] PASS (self-test, --worktree, --history)` |
+| G4 | Visual proof | `npm run proof` | Playwright desktop & mobile verification passes with `"status": "PASS"` |
+| G5 | Buyer veto | `npm run veto` | All end-to-end buyer checks pass against `dist/` |
+| G6 | Dependencies | `npm audit` | Zero known high/critical vulnerabilities |
+| G7 | Lockfile | `npm ci` | Installs deterministically without modifying `package-lock.json` |
+
+## 2. Pre-Tag Checks
+
+- [ ] `git status` is clean and CI on GitHub is green
+- [ ] Hooks are armed locally: `git config core.hooksPath .githooks`
+- [ ] Every commit carries a DCO sign-off (`git commit -s`)
+- [ ] `docs/ACCEPTANCE_TESTS.md` traceability (`src/core/acceptanceCoverage.test.ts`) is green
+- [ ] `THIRD_PARTY_NOTICES.md` matches `package-lock.json` (`src/core/thirdPartyNotices.test.ts`)
+
+## 3. Known Limits
+
+- No server, no backend, no accounts — files and calculations stay 100% in the browser.
+- Encrypted workbooks and legacy SYLK/DIF/RTF/SocialCalc inputs are rejected cleanly (convert to CSV/XLSX first).
+- See [SECURITY.md](../SECURITY.md) for full import hardening and size bounds.

@@ -1,0 +1,114 @@
+/* Landscape phones (e.g. 852x393) keep chrome ultra-compact and single-row so the grid remains roomy. */
+@media (max-height: 480px) {
+  .og-topbar {
+    height: 36px;
+    padding: 0 8px;
+  }
+
+  .og-topbar-actions .og-btn {
+    height: 30px;
+    min-width: 30px;
+  }
+
+  .og-ribbon-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-height: 28px;
+    padding: 2px 8px 0;
+  }
+
+  .og-ribbon-tab {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .og-ribbon-tab.is-active {
+    height: 28px;
+  }
+
+  .og-ribbon-collapse-btn {
+    width: 30px;
+    min-width: 30px;
+    height: 28px;
+  }
+
+  .og-ribbon-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-height: 0;
+    padding: 3px 8px;
+  }
+
+  .og-ribbon-group {
+    flex-shrink: 0;
+  }
+
+  .og-ribbon-controls {
+    flex-wrap: nowrap;
+    min-height: 30px;
+  }
+
+  .og-toolbar .og-btn,
+  .og-toolbar .og-select {
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .og-toolbar .og-btn-icon {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+  }
+
+  .og-ribbon-group-label,
+  .og-toolbar .og-divider-v {
+    display: none;
+  }
+
+  .og-formula-bar {
+    height: 30px;
+  }
+
+  .og-statusbar {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+    padding: 0 8px;
+  }
+
+  .og-sheet-tab {
+    height: 24px;
+    min-height: 24px;
+  }
+
+  .og-sheet-add {
+    width: 24px;
+    height: 24px;
+  }
+
+  .og-sheet-pivot-refresh {
+    height: 24px;
+    min-height: 24px;
+    padding: 0 7px;
+  }
+
+  .og-pivot-bar {
+    padding: 3px 8px;
+  }
+
+  .og-popover-backdrop {
+    padding: 8px;
+    padding-top: 8px;
+    align-items: center;
+  }
+
+  .og-popover {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+}

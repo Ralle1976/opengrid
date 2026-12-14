@@ -1,0 +1,4 @@
+/* The pivot: the dialog that builds one, and the lists, the keyboard states, and the
+   phone folding around it. The order here is the cascade order. */
+@import './pivot.dialog.css';
+@import './pivot.menu.css';

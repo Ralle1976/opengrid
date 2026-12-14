@@ -1,0 +1,70 @@
+/* The Auto-Fill handle: a small square at the bottom-right of the selection. */
+.og-has-fill-handle {
+  position: relative;
+}
+
+.og-fill-handle {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 7px;
+  height: 7px;
+  background: var(--og-accent);
+  border: 1px solid var(--og-surface, #fff);
+  cursor: crosshair;
+  z-index: 2;
+}
+
+/* Only a pointer that hovers takes hold of the square. Where nothing does — a phone, a tablet
+   without a mouse — it would promise a drag no finger can make, so the fill goes through the
+   palette there and the square stays away. */
+@media (hover: none) and (any-hover: none) {
+  .og-fill-handle {
+    display: none;
+  }
+}
+
+/* A cell the fill drag currently covers, before the fill is committed. */
+.og-cell.is-fill-preview {
+  outline: 1px dashed var(--og-accent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--og-accent) 12%, transparent);
+}
+
+/* A cut that waits for its paste: one marching outline runs around its source. A cell of the
+   source carries only the sides that face out, so no line runs through the middle of the block. */
+.og-cell.is-cut-source::before,
+.og-cell.is-cut-source::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0 dashed var(--og-accent);
+  pointer-events: none;
+  animation: og-cut-march 1.2s ease-in-out infinite;
+}
+
+.og-cell.is-cut-top::before {
+  border-top-width: 2px;
+}
+
+.og-cell.is-cut-bottom::before {
+  border-bottom-width: 2px;
+}
+
+.og-cell.is-cut-left::after {
+  border-left-width: 2px;
+}
+
+.og-cell.is-cut-right::after {
+  border-right-width: 2px;
+}
+
+@keyframes og-cut-march {
+  0%,
+  100% {
+    border-color: var(--og-accent);
+  }
+  50% {
+    border-color: transparent;
+  }
+}

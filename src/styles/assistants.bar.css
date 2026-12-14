@@ -1,0 +1,123 @@
+/* --- Formula bar anchoring & fx button ---------------------------------- */
+/* The completion popover, the guide, and the hint hang off the bar, so the
+   bar is their positioning box. Relative without offsets changes no layout. */
+.og-formula-bar {
+  position: relative;
+}
+
+.og-fx-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--og-text-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.og-fx-button:hover {
+  background: var(--og-header-hover);
+  color: var(--og-text);
+}
+
+.og-fx-button[aria-pressed='true'] {
+  background: var(--og-accent-soft);
+  color: var(--og-accent);
+}
+
+/* --- Completion dropdown (under the input) ------------------------------ */
+.og-formula-suggest {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 202px;
+  right: 8px;
+  z-index: 35;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-md);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.12);
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.og-suggest-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--og-radius-sm);
+  cursor: pointer;
+}
+
+.og-suggest-item.is-active {
+  background: var(--og-accent-soft);
+}
+
+.og-suggest-name {
+  font-family: var(--og-font-mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.og-suggest-canonical {
+  font-family: var(--og-font-mono);
+  font-size: 11px;
+  color: var(--og-text-muted);
+  white-space: nowrap;
+}
+
+.og-suggest-desc {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--og-text-secondary);
+}
+
+.og-suggest-foot {
+  padding: 6px 8px 4px;
+  font-size: 11px;
+  color: var(--og-text-muted);
+  border-top: 1px solid var(--og-gridline);
+}
+
+/* --- Parameter hint (under the input) ----------------------------------- */
+.og-formula-hint {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 202px;
+  right: 8px;
+  z-index: 34;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-md);
+  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.08);
+  font-family: var(--og-font-mono);
+  font-size: 12px;
+}
+
+.og-hint-active {
+  color: var(--og-accent);
+  font-weight: 700;
+}
+
+.og-hint-desc {
+  font-family: var(--og-font-ui);
+  font-size: 11.5px;
+  color: var(--og-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

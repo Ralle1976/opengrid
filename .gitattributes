@@ -1,0 +1,3 @@
+# Git starts a hook through its shebang line, and a shebang that ends in a carriage return does
+# not run on Windows. The hooks are therefore stored and checked out with LF on every platform.
+.githooks/* text eol=lf

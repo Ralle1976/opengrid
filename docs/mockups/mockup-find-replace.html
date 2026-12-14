@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Wireframe — OpenGrid Find &amp; Replace Bar</title>
+</head>
+<body>
+  <header>
+    <h1>In-Sheet Find &amp; Replace (Ctrl+F / Ctrl+H)</h1>
+    <p>Appears directly above the spreadsheet grid without blocking cell visibility.</p>
+  </header>
+
+  <main>
+    <section aria-label="Find and Replace Controls">
+      <form>
+        <div>
+          <label>Find: <input type="text" value="Cloud" placeholder="Search cells..." /></label>
+          <span>1 of 2</span>
+          <label><input type="checkbox" /> Match case (Aa)</label>
+          <button type="button">Prev</button>
+          <button type="button">Next</button>
+          <button type="button">Toggle Replace</button>
+          <button type="button">Close (Esc)</button>
+        </div>
+        <div style="margin-top: 8px;">
+          <label>Replace with: <input type="text" value="Hosting" /></label>
+          <button type="button">Replace</button>
+          <button type="button">Replace All</button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-label="Grid Feedback">
+      <h2>Visual &amp; Keyboard Feedback</h2>
+      <ul>
+        <li>Matching cells are highlighted in the grid; the active match is focused and scrolled into view.</li>
+        <li><strong>Replace</strong> updates the current match and pushes an Undo entry (<code>Ctrl+Z</code> reverts).</li>
+        <li><strong>Replace All</strong> updates all matches in the active sheet in one atomic undoable batch.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

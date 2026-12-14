@@ -1,0 +1,90 @@
+/// <reference types="vite/client" />
+import { describe, expect, it } from 'vitest';
+import acceptanceDoc from '../../docs/ACCEPTANCE_TESTS.md?raw';
+// A glob leaves out dot directories, so the workflow is imported on its own.
+import ciWorkflow from '../../.github/workflows/ci.yml?raw';
+
+import { AT_TRACEABILITY } from './acceptanceEvidence';
+
+const srcModules = import.meta.glob<string>('/src/**/*.{ts,tsx}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const scriptModules = import.meta.glob<string>('/scripts/**/*.mjs', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const CI_WORKFLOW = '/.github/workflows/ci.yml';
+const pkgModules = import.meta.glob<string>('/package.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+function parseAcceptanceIds(markdown: string): string[] {
+  const ids = new Set<string>();
+  const regex = /\*\*(AT-\d+)\b/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(markdown)) !== null) {
+    ids.add(match[1]);
+  }
+  return Array.from(ids).sort();
+}
+
+describe('Acceptance Tests Traceability (docs/ACCEPTANCE_TESTS.md)', () => {
+  const docIds = parseAcceptanceIds(acceptanceDoc);
+  // A known property after a spread drops the index signature, so the type is spelled out.
+  const allEvidence: Record<string, string> = {
+    ...srcModules,
+    ...scriptModules,
+    ...pkgModules,
+    [CI_WORKFLOW]: ciWorkflow,
+  };
+
+  it('covers 100% of AT-* criteria defined in docs/ACCEPTANCE_TESTS.md', () => {
+    expect(docIds.length).toBeGreaterThanOrEqual(14);
+    for (const id of docIds) {
+      expect(AT_TRACEABILITY[id], `Missing traceability entry for ${id}`).toBeDefined();
+      for (const filePath of AT_TRACEABILITY[id].evidence) {
+        expect(allEvidence[filePath], `Evidence file missing for ${id}: ${filePath}`).toBeTruthy();
+      }
+    }
+
+    for (const tracedId of Object.keys(AT_TRACEABILITY)) {
+      expect(docIds, `Stale traceability entry ${tracedId} not in docs/ACCEPTANCE_TESTS.md`).toContain(
+        tracedId
+      );
+    }
+  });
+
+  it('AT-28: the CI workflow builds, tests and scans, and never deploys, tags or publishes', () => {
+    const workflow = ciWorkflow.replace(/\r\n/g, '\n');
+    expect(workflow).toMatch(/^permissions:\n {2}contents: read$/m);
+    expect(workflow).toContain('fetch-depth: 0');
+    for (const step of ['npm ci', 'npm run build', 'npm test', 'npm run hygiene']) {
+      expect(workflow, `CI workflow lacks "${step}"`).toContain(step);
+    }
+    // A comment may say what the workflow leaves out; a step may not do it.
+    const instructions = workflow
+      .split('\n')
+      .map((line) => line.replace(/\s#.*$/, ''))
+      .join('\n');
+    expect(instructions).not.toMatch(/deploy|publish|release|secrets\./i);
+    expect(instructions).not.toMatch(/^\s*tags?:/m);
+  });
+
+  it('AT-14: performs zero external network calls in runtime source code', () => {
+    const forbiddenPatterns = [/\bfetch\s*\(/, /\bXMLHttpRequest\b/, /\bnew\s+WebSocket\s*\(/];
+
+    for (const [filePath, content] of Object.entries(srcModules)) {
+      if (/\.test\.(ts|tsx)$/.test(filePath)) continue;
+      for (const pattern of forbiddenPatterns) {
+        expect(pattern.test(content), `Forbidden network call ${pattern} in ${filePath}`).toBe(
+          false
+        );
+      }
+    }
+  });
+});

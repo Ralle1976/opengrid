@@ -1,0 +1,299 @@
+import * as XLSX from 'xlsx';
+import type {
+  AutoFilter,
+  CellBorders,
+  CellStyle,
+  ConditionalFormatRule,
+  MergeRect,
+  NumberFormat,
+} from '../../types/grid';
+import type { SheetChart } from '../../types/chart';
+import { styleKey } from '../address';
+import { currencyCodeFromSymbol, isCurrencyCode } from '../currency';
+import { MAX_ROW_HEIGHT, MIN_ROW_HEIGHT } from '../gridDefaults';
+import { getXmlAttr, odfLengthToPx, rgbFromOdfColor } from './xml';
+import type { OdsFreezeBand } from './odsSettings';
+
+export interface OdsSheetExtras {
+  styles: Record<string, CellStyle>;
+  colWidths: Record<number, number>;
+  /** The heights a row style of the package declares; a row that names none keeps the default. */
+  rowHeights?: Record<number, number>;
+  /** The frozen band the package's settings.xml carries; set beside the content's read. */
+  freeze?: OdsFreezeBand;
+  /** The merged blocks the anchor cells' span counts declare. */
+  merges?: MergeRect[];
+  /** The auto-filter the table declares; set beside the content's read. */
+  filter?: AutoFilter;
+  /** The conditional formatting rules the table declares. */
+  conditionalFormats?: ConditionalFormatRule[];
+  /** The charts the table declares. */
+  charts?: SheetChart[];
+  /** The rows hidden by hand; set beside the content's read. */
+  hiddenRows?: number[];
+  /** The columns hidden by hand; set beside the content's read. */
+  hiddenCols?: number[];
+}
+
+export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExtras> {
+  const result = new Map<string, OdsSheetExtras>();
+  try {
+    const cfb = XLSX.CFB.read(new Uint8Array(buffer), { type: 'array' });
+    const entry = XLSX.CFB.find(cfb, 'content.xml');
+    if (!entry?.content) return result;
+    const xml = new TextDecoder().decode(
+      entry.content instanceof Uint8Array ? entry.content : new Uint8Array(entry.content)
+    );
+
+    const dataStyleToFmt = new Map<string, NumberFormat>();
+    const dataStyleToCode = new Map<string, string>();
+    const dataStyleToDecimals = new Map<string, 0 | 2>();
+    const dataStyleRe = /<number:(currency|percentage|number|date|time)-style\b([^>]*)>([\s\S]*?)<\/number:\1-style>/g;
+    let dsMatch: RegExpExecArray | null;
+    while ((dsMatch = dataStyleRe.exec(xml)) !== null) {
+      const kind = dsMatch[1];
+      const body = dsMatch[3] ?? '';
+      const name = getXmlAttr(dsMatch[2], 'style:name');
+      if (!name) continue;
+      if (kind === 'date') {
+        // A date style that names the hours holds a moment of the day, not a day alone.
+        dataStyleToFmt.set(name, /<number:hours\b/.test(body) ? 'datetime' : 'date');
+        continue;
+      }
+      dataStyleToFmt.set(
+        name,
+        kind === 'currency'
+          ? 'currency'
+          : kind === 'percentage'
+            ? 'percent'
+            : kind === 'time'
+              ? 'time'
+              : 'number'
+      );
+      if (kind === 'number') {
+        const dp = /number:decimal-places="(\d+)"/.exec(body)?.[1];
+        if (dp === '0') dataStyleToDecimals.set(name, 0);
+      }
+      if (kind === 'currency') {
+        // The symbol the style writes the money with names the code where the cell says none.
+        const symbol = /<number:currency-symbol[^>]*>([^<]*)</.exec(body)?.[1]?.trim();
+        const code = symbol ? currencyCodeFromSymbol(symbol) : undefined;
+        if (code) dataStyleToCode.set(name, code);
+      }
+    }
+
+    const colWidthByStyle = new Map<string, number>();
+    const rowHeightByStyle = new Map<string, number>();
+    const cellStyleByName = new Map<string, CellStyle>();
+    const styleBlockRe = /<style:style\b([^>]*?)(?:\/>|>([\s\S]*?)<\/style:style>)/g;
+    let stMatch: RegExpExecArray | null;
+    while ((stMatch = styleBlockRe.exec(xml)) !== null) {
+      const attrs = stMatch[1];
+      const body = stMatch[2] ?? '';
+      const name = getXmlAttr(attrs, 'style:name');
+      const family = getXmlAttr(attrs, 'style:family');
+      if (!name || !family) continue;
+
+      if (family === 'table-column') {
+        const colProps = body.match(/<style:table-column-properties\b([^>]*?)\/?>/);
+        const px = colProps ? odfLengthToPx(getXmlAttr(colProps[1], 'style:column-width')) : undefined;
+        if (px !== undefined) {
+          colWidthByStyle.set(name, px);
+        }
+      } else if (family === 'table-row') {
+        const rowProps = body.match(/<style:table-row-properties\b([^>]*?)\/?>/);
+        const px = rowProps
+          ? odfLengthToPx(getXmlAttr(rowProps[1], 'style:row-height'), MIN_ROW_HEIGHT, MAX_ROW_HEIGHT)
+          : undefined;
+        if (px !== undefined) {
+          rowHeightByStyle.set(name, px);
+        }
+      } else if (family === 'table-cell') {
+        const style: CellStyle = {};
+        const dataStyleName = getXmlAttr(attrs, 'style:data-style-name');
+        if (dataStyleName && dataStyleToFmt.has(dataStyleName)) {
+          style.numFmt = dataStyleToFmt.get(dataStyleName);
+          const dec = dataStyleToDecimals.get(dataStyleName);
+          if (dec !== undefined && style.numFmt === 'number') style.decimals = dec;
+          // The data style's symbol names the money; ¥ alone would guess between yen and yuan.
+          const code = dataStyleToCode.get(dataStyleName);
+          if (code && style.numFmt === 'currency') style.currencyCode = code;
+        }
+        const textProps = body.match(/<style:text-properties\b([^>]*)\/?>/);
+        if (textProps) {
+          if (getXmlAttr(textProps[1], 'fo:font-weight') === 'bold') style.bold = true;
+          if (getXmlAttr(textProps[1], 'fo:font-style') === 'italic') style.italic = true;
+          style.fontColor = rgbFromOdfColor(getXmlAttr(textProps[1], 'fo:color'));
+          // LibreOffice keeps the wrap switch in the text properties, next to the colour.
+          if (getXmlAttr(textProps[1], 'fo:wrap-option') === 'wrap') style.wrap = true;
+        }
+        const paraProps = body.match(/<style:paragraph-properties\b([^>]*)\/?>/);
+        if (paraProps) {
+          const align = getXmlAttr(paraProps[1], 'fo:text-align');
+          if (align === 'start' || align === 'left') style.align = 'left';
+          else if (align === 'center') style.align = 'center';
+          else if (align === 'end' || align === 'right') style.align = 'right';
+        }
+        const cellProps = body.match(/<style:table-cell-properties\b([^>]*)\/?>/);
+        if (cellProps) {
+          style.fillColor = rgbFromOdfColor(getXmlAttr(cellProps[1], 'fo:background-color'));
+          // Other producers may park the wrap switch on the cell instead of the text.
+          if (getXmlAttr(cellProps[1], 'fo:wrap-option') === 'wrap') style.wrap = true;
+          applyOdfBorders(style, cellProps[1]);
+        }
+        if (Object.keys(style).length > 0) {
+          cellStyleByName.set(name, style);
+        }
+      }
+    }
+
+    const tableRe = /<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g;
+    let tMatch: RegExpExecArray | null;
+    while ((tMatch = tableRe.exec(xml)) !== null) {
+      const sheetName = getXmlAttr(tMatch[1], 'table:name');
+      if (!sheetName) continue;
+      const tableBody = tMatch[2];
+      const colWidths: Record<number, number> = {};
+      const rowHeights: Record<number, number> = {};
+      const styles: Record<string, CellStyle> = {};
+      const merges: MergeRect[] = [];
+
+      // Column widths
+      let colCursor = 0;
+      const colRe = /<table:table-column\b([^>]*?)\/?>/g;
+      let colMatch: RegExpExecArray | null;
+      while ((colMatch = colRe.exec(tableBody)) !== null) {
+        const cAttrs = colMatch[1];
+        const repeat = Math.min(256, Number(getXmlAttr(cAttrs, 'table:number-columns-repeated') ?? '1') || 1);
+        const sName = getXmlAttr(cAttrs, 'table:style-name');
+        const px = sName ? colWidthByStyle.get(sName) : undefined;
+        if (px !== undefined) {
+          for (let i = 0; i < repeat; i++) {
+            colWidths[colCursor + i] = px;
+          }
+        }
+        colCursor += repeat;
+      }
+
+      // Row/cell styles. A row may stand on its own or wrap its cells; a run of equal empty
+      // rows travels as one element that closes itself.
+      let rowCursor = 0;
+      const rowRe = /<table:table-row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g;
+      let rMatch: RegExpExecArray | null;
+      while ((rMatch = rowRe.exec(tableBody)) !== null) {
+        // A repeat names a whole number of rows; a broken file may name none.
+        const rRepeat = Math.max(
+          1,
+          Math.floor(Number(getXmlAttr(rMatch[1], 'table:number-rows-repeated') ?? '1') || 1)
+        );
+        // A row that names its height keeps it; the rows a repeat stands for share it.
+        const rowStyleName = getXmlAttr(rMatch[1], 'table:style-name');
+        const rowPx = rowStyleName ? rowHeightByStyle.get(rowStyleName) : undefined;
+        if (rowPx !== undefined && rRepeat <= 1000) {
+          for (let i = 0; i < rRepeat; i++) rowHeights[rowCursor + i] = rowPx;
+        }
+        if (rRepeat > 1000) {
+          rowCursor += rRepeat;
+          continue;
+        }
+        const rowBody = rMatch[2] ?? '';
+        const rowCellStyles: Array<{ col: number; style: CellStyle }> = [];
+        let cellCol = 0;
+        const rowSpans: MergeRect[] = [];
+        const cellRe = /<table:(?:table-cell|covered-table-cell)\b([^>]*)(?:\/>|>[\s\S]*?<\/table:(?:table-cell|covered-table-cell)>)/g;
+        let cMatch: RegExpExecArray | null;
+        while ((cMatch = cellRe.exec(rowBody)) !== null) {
+          const cAttrs = cMatch[1];
+          const cRepeat = Number(getXmlAttr(cAttrs, 'table:number-columns-repeated') ?? '1') || 1;
+          if (cRepeat > 512) {
+            cellCol += cRepeat;
+            continue;
+          }
+          const spanCols = getXmlAttr(cAttrs, 'table:number-columns-spanned');
+          const spanRows = getXmlAttr(cAttrs, 'table:number-rows-spanned');
+          if (spanCols && spanRows) {
+            const w = Number(spanCols);
+            const h = Number(spanRows);
+            if (Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1 && w * h >= 2) {
+              rowSpans.push({
+                minRow: rowCursor,
+                maxRow: rowCursor + h - 1,
+                minCol: cellCol,
+                maxCol: cellCol + w - 1,
+              });
+            }
+          }
+          const styleName = getXmlAttr(cAttrs, 'table:style-name');
+          const valueType = getXmlAttr(cAttrs, 'office:value-type');
+          const resolved: CellStyle = styleName ? { ...(cellStyleByName.get(styleName) ?? {}) } : {};
+          if (!resolved.numFmt) {
+            if (valueType === 'currency') resolved.numFmt = 'currency';
+            else if (valueType === 'percentage') resolved.numFmt = 'percent';
+            else if (valueType === 'time') {
+              // A file that names no data style still says that the cell holds a time.
+              resolved.numFmt = 'time';
+            } else if (valueType === 'date') {
+              // A file that names no data style still says that the cell holds a day.
+              const day = getXmlAttr(cAttrs, 'office:date-value') ?? '';
+              resolved.numFmt = day.includes('T') ? 'datetime' : 'date';
+            }
+          }
+          if (valueType === 'currency') {
+            // The cell names its money itself; that name outranks what its data style shows.
+            const attrCode = getXmlAttr(cAttrs, 'office:currency');
+            if (attrCode && isCurrencyCode(attrCode.toUpperCase())) resolved.currencyCode = attrCode.toUpperCase();
+          }
+          if (Object.keys(resolved).length > 0) {
+            for (let ci = 0; ci < cRepeat; ci++) {
+              rowCellStyles.push({ col: cellCol + ci, style: resolved });
+            }
+          }
+          cellCol += cRepeat;
+        }
+
+        for (let ri = 0; ri < rRepeat; ri++) {
+          for (const item of rowCellStyles) {
+            styles[styleKey(rowCursor + ri, item.col)] = { ...item.style };
+          }
+          // The spans belong to the first row the element stands for; repeats are plain rows.
+          if (ri === 0) merges.push(...rowSpans);
+        }
+        rowCursor += rRepeat;
+      }
+
+      result.set(sheetName, { styles, colWidths, rowHeights, merges });
+    }
+  } catch {
+    // Non-fatal: fall back to SheetJS-parsed data if content.xml inspection fails
+  }
+  return result;
+}
+
+const LINE_STYLES = /(solid|double|dashed|dotted|groove|ridge|inset|outset)/;
+
+/**
+ * Reads the cell edges a foreign ODS cell style draws. `fo:border` paints all four edges at
+ * once and each `fo:border-<edge>` repaints its own; 'none' and 'hidden' stay without edges.
+ * A drawn edge without a readable colour keeps black.
+ */
+export function bordersFromOdfCellProps(props: string): CellBorders | undefined {
+  const edgeColor = (value: string | undefined): string | undefined => {
+    if (!value || !LINE_STYLES.test(value)) return undefined;
+    const m = value.match(/#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?/);
+    return m ? m[1].toUpperCase() : '000000';
+  };
+  const shorthand = edgeColor(getXmlAttr(props, 'fo:border'));
+  const borders: CellBorders = {
+    top: edgeColor(getXmlAttr(props, 'fo:border-top')) ?? shorthand,
+    right: edgeColor(getXmlAttr(props, 'fo:border-right')) ?? shorthand,
+    bottom: edgeColor(getXmlAttr(props, 'fo:border-bottom')) ?? shorthand,
+    left: edgeColor(getXmlAttr(props, 'fo:border-left')) ?? shorthand,
+  };
+  const drawn = Object.values(borders).filter(Boolean);
+  return drawn.length > 0 ? borders : undefined;
+}
+
+function applyOdfBorders(style: CellStyle, props: string): void {
+  const borders = bordersFromOdfCellProps(props);
+  if (borders) style.borders = borders;
+}

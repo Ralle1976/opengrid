@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Wireframe — OpenGrid Local Import &amp; Export Flow</title>
+</head>
+<body>
+  <header>
+    <h1>Local-First File Interoperability (.xlsx &amp; .csv)</h1>
+    <p>All file parsing and serialization happen strictly in-browser. Zero server upload.</p>
+  </header>
+
+  <main>
+    <section aria-label="Import Flow">
+      <h2>1. Import Workbook</h2>
+      <ul>
+        <li>User clicks <strong>Import</strong> in TopBar (accepts <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>).</li>
+        <li>Workbook engine parses sheets, cell values, and raw formulas locally.</li>
+        <li>Active sheet resets to Sheet 1; formula dependency graph recalculates immediately.</li>
+      </ul>
+      <p>Feedback: Workbook title updates to filename; formula cells evaluate live.</p>
+    </section>
+
+    <section aria-label="Export Flow">
+      <h2>2. Export Workbook</h2>
+      <ul>
+        <li><strong>Export .xlsx:</strong> Serializes all sheets, values, and formulas into a multi-sheet <code>.xlsx</code> download.</li>
+        <li><strong>CSV:</strong> Serializes the active sheet's evaluated values into a RFC-4180 <code>.csv</code> download.</li>
+      </ul>
+      <p>Feedback: Browser triggers immediate local file download named after workbook title.</p>
+    </section>
+
+    <section aria-label="Sample Preset">
+      <h2>3. Sample Ledger Preset</h2>
+      <p>Clicking <strong>Sample Ledger</strong> restores the 2-sheet <em>Q4 Operating Ledger</em> with cross-sheet <code>=Summary!...</code> formulas for instant exploration.</p>
+    </section>
+  </main>
+</body>
+</html>

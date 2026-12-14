@@ -1,0 +1,28 @@
+/* Measured: the icon-only bar is 512px wide and, beside the brand, needs 641px to the pixel;
+   it is used from 768px so that it never depends on the last pixels of a font. Below that
+   the three exports share a list and the sample ledger and the printer a second one (see
+   TopBar): that bar is 350px wide, 266px on a 320px phone. With the brand name it fits from
+   570px, without the name from 501px. So from 320px the bar is one row at every width:
+   nothing disappears, nothing wraps, and no button is cut by the edge. The brand mark
+   stands beside the row. */
+@media (max-width: 569px) {
+  .og-brand-name {
+    display: none;
+  }
+
+  .og-topbar-left {
+    flex-shrink: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+
+  /* The outline of a cut stays a still dashed line. */
+  .og-cell.is-cut-source::before,
+  .og-cell.is-cut-source::after {
+    animation: none;
+  }
+}

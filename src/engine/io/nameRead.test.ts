@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest';
+import { WorkbookEngine } from '../workbookEngine';
+import { normalizeImportedFormula } from './formats';
+import { odfFormulaToA1 } from './odsFormula';
+import { parseWorkbookFile } from './workbookImport';
+import { patchZipEntry, toBuffer, workbookBytes, xlsxWithNames, type WorkbookSheet } from './testFixtures';
+
+const LEDGER: WorkbookSheet[] = [
+  ['Sheet1', [[1], [2], [3]]],
+  ['Sheet2', [[10]]],
+];
+
+const namesIn = (bytes: Uint8Array, filename: string) => parseWorkbookFile(toBuffer(bytes), filename);
+
+describe('the names an Excel file defines', () => {
+  // AT-62: a formula that reads a name of the file works out, instead of showing #NAME?.
+  it('lets a formula of the file read its name, instead of showing #NAME?', () => {
+    const bytes = xlsxWithNames(
+      [['Sheet1', [[1], [2], [3], ['=SUM(Values)'], ['=SUM(Values)*2']]]],
+      [{ name: 'Values', ref: 'Sheet1!$A$1:$A$3' }]
+    );
+    const parsed = namesIn(bytes, 'names.xlsx');
+    const engine = new WorkbookEngine();
+    engine.loadWorkbook(parsed.sheets, parsed.definedNames);
+
+    expect(engine.getEvaluatedValue(0, 3, 0)).toBe(6);
+    expect(engine.getEvaluatedValue(0, 4, 0)).toBe(12);
+    expect(engine.names.list()).toMatchObject([{ name: 'Values', expression: '=Sheet1!$A$1:$A$3' }]);
+    engine.destroy();
+  });
+
+  it('keeps the sheet of a local name by its place, and a comment', () => {
+    const parsed = namesIn(
+      xlsxWithNames(LEDGER, [
+        { name: 'Rate', ref: 'Sheet2!$A$1', sheet: 1, comment: 'The rate of the second sheet' },
+        { name: 'Doubled', ref: 'SUM(Sheet1!$A$1:$A$3)*2' },
+      ]),
+      'local.xlsx'
+    );
+
+    expect(parsed.definedNames).toEqual([
+      { name: 'Rate', expression: '=Sheet2!$A$1', sheetIndex: 1, comment: 'The rate of the second sheet' },
+      { name: 'Doubled', expression: '=SUM(Sheet1!$A$1:$A$3)*2' },
+    ]);
+  });
+
+  it('hands a name over apart that leads into a column of a table', () => {
+    const parsed = namesIn(
+      xlsxWithNames(LEDGER, [
+        { name: 'Column', ref: 'Table1[Amount]', sheet: 0 },
+        { name: 'Inside', ref: 'Sheet1!$A$1' },
+      ]),
+      'table.xlsx'
+    );
+
+    expect(parsed.foreignNames).toEqual([{ name: 'Column', definition: 'Table1[Amount]', sheetIndex: 0 }]);
+    expect(parsed.definedNames).toEqual([{ name: 'Inside', expression: '=Sheet1!$A$1' }]);
+    expect(parsed.unsafeNames).toBeUndefined();
+  });
+
+  // G2-12: it is told apart from a name nobody answered for, for it gets a sentence of its own.
+  it('keeps a name that leads into another file out, and names its reason', () => {
+    const parsed = namesIn(xlsxWithNames(LEDGER, [{ name: 'Outside', ref: '[1]Sheet1!$A$1' }]), 'links.xlsx');
+
+    expect(parsed.unsafeNames).toEqual([{ name: 'Outside', risk: 'external' }]);
+    expect(parsed.foreignNames).toBeUndefined();
+    expect(parsed.definedNames).toBeUndefined();
+  });
+
+  it('leaves the names Excel keeps for its own features out of the names of the user', () => {
+    const parsed = namesIn(
+      xlsxWithNames(LEDGER, [
+        { name: '_xlnm._FilterDatabase', ref: 'Sheet1!$A$1:$A$3', sheet: 0 },
+        { name: '_xlnm.Print_Area', ref: 'Sheet1!$A$1:$A$3', sheet: 0 },
+        { name: 'Values', ref: 'Sheet1!$A$1:$A$3' },
+      ]),
+      'features.xlsx'
+    );
+
+    expect(parsed.definedNames).toEqual([{ name: 'Values', expression: '=Sheet1!$A$1:$A$3' }]);
+  });
+
+  it('reads a comment with its characters the way they were written', () => {
+    const parsed = namesIn(xlsxWithNames(LEDGER, [{ name: 'Rate', ref: 'Sheet2!$A$1', comment: 'VAT <19%> & "more"' }]), 'comment.xlsx');
+
+    expect(parsed.definedNames?.[0].comment).toBe('VAT <19%> & "more"');
+  });
+
+  it('names nothing for a file without names, and for a text table', () => {
+    expect(namesIn(workbookBytes('xlsx', [['Sheet1', [[1]]]]), 'plain.xlsx')).toEqual({
+      sheets: [expect.objectContaining({ name: 'Sheet1' })],
+    });
+    expect(namesIn(new TextEncoder().encode('a,b\n'), 'table.csv')).toEqual({
+      sheets: [expect.objectContaining({ name: 'table' })],
+    });
+  });
+});
+
+describe('the names an OpenDocument file defines', () => {
+  // The spelling is the one LibreOffice writes: a name of the workbook behind the tables,
+  // a name of one sheet inside the table of its sheet.
+  const SHARED_NAMES =
+    '<table:named-expressions>' +
+    '<table:named-range table:name="Values" table:base-cell-address="$Sheet1.$A$1" table:cell-range-address="$Sheet1.$A$1:.$A$3"/>' +
+    '<table:named-expression table:name="Doubled" table:base-cell-address="$Sheet1.$A$1" table:expression="of:=SUM([.$A$1:.$A$3])*2"/>' +
+    // A name that reads another one spells it by its letters: the grammar of the format knows a name in no other way.
+    '<table:named-expression table:name="Tripled" table:base-cell-address="$Sheet1.$A$1" table:expression="of:=SUM(Values)*3"/>' +
+    '</table:named-expressions>';
+  const LOCAL_NAME =
+    '<table:named-expressions>' +
+    '<table:named-range table:name="Local" table:base-cell-address="$Sheet2.$A$1" table:cell-range-address="$Sheet2.$A$1"/>' +
+    '</table:named-expressions>';
+
+  // A sheet whose letters are not an identifier of the format stands in quotes behind the dollar that leads it.
+  const QUOTED: WorkbookSheet[] = [
+    ['Data 2', [[1], [2], [3]]],
+    ["It's", [[10]]],
+  ];
+  const QUOTED_NAMES =
+    '<table:named-expressions>' +
+    `<table:named-range table:name="Values" table:base-cell-address="$'Data 2'.$A$1" table:cell-range-address="$'Data 2'.$A$1:.$A$3"/>` +
+    `<table:named-expression table:name="Doubled" table:base-cell-address="$'Data 2'.$A$1" table:expression="of:=SUM([.$A$1:.$A$3])*2"/>` +
+    '</table:named-expressions>';
+  const QUOTED_LOCAL =
+    '<table:named-expressions>' +
+    `<table:named-range table:name="Local" table:base-cell-address="$'It''s'.$A$1" table:cell-range-address="$'It''s'.$A$1"/>` +
+    '</table:named-expressions>';
+
+  /** A file the way LibreOffice writes it: a name of the workbook behind the tables, a name of one sheet inside the table of its sheet. */
+  function libreOfficeFile(
+    sheets: WorkbookSheet[] = LEDGER,
+    shared: string = SHARED_NAMES,
+    local: string = LOCAL_NAME
+  ): Uint8Array {
+    return patchZipEntry(workbookBytes('ods', sheets), 'content.xml', (content) => {
+      const lastTable = content.lastIndexOf('</table:table>');
+      // A function replaces: in a text, `$'` — the sheet in quotes of an address — means the rest of the file.
+      return (
+        content.slice(0, lastTable) +
+        local +
+        content
+          .slice(lastTable)
+          .replace('</office:spreadsheet>', () => `${shared}</office:spreadsheet>`)
+      );
+    });
+  }
+
+  const READ = [
+    { name: 'Values', expression: '=Sheet1!$A$1:$A$3' },
+    { name: 'Doubled', expression: '=SUM(Sheet1!$A$1:$A$3)*2' },
+    { name: 'Tripled', expression: '=SUM(Values)*3' },
+    { name: 'Local', expression: '=Sheet2!$A$1', sheetIndex: 1 },
+  ];
+
+  it('reads a name of the workbook and a name of a sheet, each where the format keeps it', () => {
+    const parsed = namesIn(libreOfficeFile(), 'names.ods');
+
+    expect(parsed.foreignNames).toBeUndefined();
+    expect(parsed.definedNames).toEqual(READ);
+  });
+
+  // AT-62, for the other format: the name of the file is read, and a formula that reads it works out.
+  it('lets a formula read a name LibreOffice spelled, instead of showing #NAME?', () => {
+    const parsed = namesIn(libreOfficeFile(), 'names.ods');
+    const engine = new WorkbookEngine();
+    const refused = engine.loadWorkbook(parsed.sheets, parsed.definedNames).refusedNames;
+    engine.setCellInput(0, 3, 0, '=SUM(Values)');
+    engine.setCellInput(1, 1, 0, '=Local*2');
+
+    expect(refused).toEqual([]);
+    expect(engine.getEvaluatedValue(0, 3, 0)).toBe(6);
+    expect(engine.getEvaluatedValue(1, 1, 0)).toBe(20);
+    engine.destroy();
+  });
+
+  it('lets a formula of the file read its name, both spelled the way the format has them', () => {
+    const parsed = namesIn(
+      libreOfficeFile([['Sheet1', [[1], [2], [3], ['=SUM(Values)'], ['=SUM(Values)*2']]]], SHARED_NAMES, ''),
+      'formula.ods'
+    );
+    const engine = new WorkbookEngine();
+    const refused = engine.loadWorkbook(parsed.sheets, parsed.definedNames).refusedNames;
+
+    expect(refused).toEqual([]);
+    expect(parsed.sheets[0].data[3][0]).toBe('=SUM(Values)');
+    expect(engine.getEvaluatedValue(0, 3, 0)).toBe(6);
+    expect(engine.getEvaluatedValue(0, 4, 0)).toBe(12);
+    engine.destroy();
+  });
+
+  // AT-62: the sample ledger's sheet is one of these, so the grid's own file is read again by this.
+  it('finds the sheet of a name where the format keeps it in quotes behind the dollar', () => {
+    const parsed = namesIn(libreOfficeFile(QUOTED, QUOTED_NAMES, QUOTED_LOCAL), 'quoted.ods');
+    const engine = new WorkbookEngine();
+    engine.loadWorkbook(parsed.sheets, parsed.definedNames);
+    engine.setCellInput(0, 3, 0, '=SUM(Values)+Doubled');
+
+    expect(parsed.foreignNames).toBeUndefined();
+    expect(parsed.definedNames).toEqual([
+      { name: 'Values', expression: "='Data 2'!$A$1:$A$3" },
+      { name: 'Doubled', expression: "=SUM('Data 2'!$A$1:$A$3)*2" },
+      { name: 'Local', expression: "='It''s'!$A$1", sheetIndex: 1 },
+    ]);
+    // A name that lost its sheet is not refused on the way in; it shows #REF! where it is read.
+    expect(engine.getEvaluatedValue(0, 3, 0)).toBe(18);
+    engine.destroy();
+  });
+
+  it('hands a name over apart that reads another file, and one whose reference is not one', () => {
+    const parsed = namesIn(
+      patchZipEntry(workbookBytes('ods', LEDGER), 'content.xml', (content) =>
+        content.replace(
+          '</office:spreadsheet>',
+          '<table:named-expressions>' +
+            '<table:named-expression table:name="Outside" table:base-cell-address="$Sheet1.$A$1" table:expression="of:=[&apos;file:///c:/other.ods&apos;#$Sheet1.A1]"/>' +
+            '<table:named-range table:name="Broken" table:base-cell-address="$Sheet1.$A$1" table:cell-range-address=":::"/>' +
+            '<table:named-range table:name="Fine" table:base-cell-address="$Sheet1.$A$1" table:cell-range-address="$Sheet1.$A$1"/>' +
+            '</table:named-expressions></office:spreadsheet>'
+        )
+      ),
+      'broken.ods'
+    );
+
+    expect(parsed.foreignNames).toEqual([
+      // The definition comes back the way the file spells it, sign included, for the names' seam to answer for.
+      { name: 'Outside', definition: "of:=['file:///c:/other.ods'#$Sheet1.A1]" },
+      { name: 'Broken', definition: ':::' },
+    ]);
+    expect(parsed.definedNames).toEqual([{ name: 'Fine', expression: '=Sheet1!$A$1' }]);
+    // A name that could not be read takes nothing from the sheets beside it.
+    expect(parsed.sheets.map((sheet) => sheet.name)).toEqual(['Sheet1', 'Sheet2']);
+    expect(parsed.sheets[0].data).toEqual([[1], [2], [3]]);
+  });
+
+  it('spells the names of a cell formula the way the engine reads them, by their letters', () => {
+    expect(normalizeImportedFormula('of:=SUM(Values)*Rate')).toBe('=SUM(Values)*Rate');
+    // A name whose letters are no identifier of the format comes quoted behind two dollars.
+    expect(normalizeImportedFormula("of:=$$'Tax.Rate'*Values")).toBe('=Tax.Rate*Values');
+    // A cell of its own keeps the dollar signs the file gives it.
+    expect(normalizeImportedFormula('of:=SUM([.$A$1:.$A$3])+[.Values]')).toBe('=SUM($A$1:$A$3)+Values');
+    // A reference Excel spells in brackets is none of the format's names, and stays as it is.
+    expect(normalizeImportedFormula('=SUM(Table1[Amount])')).toBe('=SUM(Table1[Amount])');
+  });
+
+  it('leaves a name that belongs to one sheet and is read from another as the file spells it, for the engine has no way to read it', () => {
+    // The cell keeps the text of the file and shows that it cannot work it out, in place of a number nobody can vouch for.
+    expect(normalizeImportedFormula("of:=$'Sheet2'.Local*2")).toBe("=$'Sheet2'.Local*2");
+    expect(odfFormulaToA1("of:=SUM([$'Sheet2'.Local])")).toBeNull();
+  });
+});

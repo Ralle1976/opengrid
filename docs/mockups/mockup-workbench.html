@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Wireframe — OpenGrid Main Workbench</title>
+</head>
+<body>
+  <header>
+    <strong>OpenGrid</strong> |
+    <label>Workbook Title: <input type="text" value="Q4 Operating Ledger" /></label>
+    <nav aria-label="File Actions">
+      <button type="button">Sample Ledger</button>
+      <button type="button">Import (.xlsx / .csv)</button>
+      <button type="button">CSV</button>
+      <button type="button"><strong>Export .xlsx</strong></button>
+      <button type="button" aria-label="Shortcuts & Formula Guide">?</button>
+    </nav>
+  </header>
+
+  <hr />
+
+  <section aria-label="Formatting Toolbar">
+    <button type="button">Undo</button>
+    <button type="button">Redo</button> |
+    <button type="button"><strong>B</strong></button>
+    <button type="button"><em>I</em></button> |
+    <button type="button">Align Left</button>
+    <button type="button">Align Center</button>
+    <button type="button">Align Right</button> |
+    <label>Format:
+      <select>
+        <option>General</option>
+        <option selected>Currency ($)</option>
+        <option>Percent (%)</option>
+        <option>Number</option>
+      </select>
+    </label> |
+    <button type="button">Clear</button>
+    <button type="button">Find</button>
+    <button type="button">Chart</button>
+  </section>
+
+  <section aria-label="Formula Bar">
+    <span>Active Range: <code>D3</code></span> |
+    <label>fx: <input type="text" value="=B3*1.1" size="50" /></label>
+  </section>
+
+  <main style="display: flex; gap: 16px; margin-top: 8px;">
+    <section aria-label="Spreadsheet Grid" style="flex: 1;">
+      <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+          <tr>
+            <th></th>
+            <th>A</th>
+            <th>B</th>
+            <th>C</th>
+            <th>D</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>1</th>
+            <td><strong>Category</strong></td>
+            <td><strong>Planned</strong></td>
+            <td><strong>Actual</strong></td>
+            <td><strong>Variance</strong></td>
+          </tr>
+          <tr>
+            <th>2</th>
+            <td>Cloud Infra</td>
+            <td>$4,200.00</td>
+            <td>$3,980.00</td>
+            <td><strong>-$220.00</strong></td>
+          </tr>
+          <tr>
+            <th>3</th>
+            <td>Payroll</td>
+            <td>$12,000.00</td>
+            <td>$12,000.00</td>
+            <td>$0.00</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <aside aria-label="Selection Chart Summary (Optional Rail)">
+      <h3>Selection Chart (B2:B6)</h3>
+      <p>[SVG Sparkline / Bar Chart Preview]</p>
+      <dl>
+        <dt>Sum</dt><dd>$17,150.00</dd>
+        <dt>Avg</dt><dd>$3,430.00</dd>
+      </dl>
+      <button type="button">Close</button>
+    </aside>
+  </main>
+
+  <hr />
+
+  <footer>
+    <nav aria-label="Sheet Tabs">
+      <button type="button"><strong>Operating Ledger</strong></button>
+      <button type="button">Summary</button>
+      <button type="button">+ Add sheet</button>
+    </nav>
+    <p aria-label="Selection Telemetry">
+      Count: 5 | Numeric: 5 | Sum: 17,150 | Avg: 3,430 | Min: 1,400 | Max: 6,500
+    </p>
+  </footer>
+</body>
+</html>

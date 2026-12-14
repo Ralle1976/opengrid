@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      # CI never launches a browser, so `npm ci` must not download Chromium.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      # Full history: the hygiene scan diffs every commit (`git log --all -p`), which a shallow clone hides.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      # `npm run proof` and `npm run veto` are deliberately not in CI: they need Chromium and
+      # wall-clock budgets, so they stay manual release gates.
+      - name: Zero-Leak Hygiene Guard (worktree + full git history)
+        run: npm run hygiene

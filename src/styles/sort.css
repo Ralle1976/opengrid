@@ -1,0 +1,142 @@
+/* The sort dialog: a range, the way its lines run, and up to three levels of a place and an order. */
+.og-sort-panel {
+  max-width: 520px;
+}
+
+.og-sort-form {
+  display: grid;
+  gap: 12px;
+}
+
+.og-sort-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--og-text-secondary);
+}
+
+.og-sort-range {
+  max-width: 220px;
+}
+
+/* A range that is not one is marked where it was typed. */
+.og-sort-range[aria-invalid='true'] {
+  border-color: var(--og-danger);
+}
+
+.og-sort-choices {
+  display: grid;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.og-sort-legend {
+  padding: 0;
+  font-size: 12px;
+  color: var(--og-text-secondary);
+}
+
+.og-sort-ways,
+.og-sort-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+
+.og-sort-choice,
+.og-sort-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--og-text);
+}
+
+.og-sort-choice input,
+.og-sort-check input {
+  margin: 0;
+  accent-color: var(--og-accent);
+}
+
+.og-sort-levels {
+  display: grid;
+  gap: 8px;
+}
+
+/* The order takes a list of lists, so it has more room than a place. */
+.og-sort-level {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(160px, 42%);
+  gap: 8px;
+  align-items: center;
+}
+
+.og-sort-level .og-select {
+  width: 100%;
+}
+
+/* A level that does not count is no field waiting for a choice. */
+.og-sort-level .og-select:disabled {
+  color: var(--og-text-muted);
+  background: var(--og-header);
+  border-color: var(--og-border);
+  cursor: not-allowed;
+}
+
+.og-sort-level-name {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--og-text-secondary);
+}
+
+/* The editor of the lists takes the place of the levels while it is open. */
+.og-sort-editor {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--og-border);
+  border-radius: 6px;
+}
+
+.og-sort-editor-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.og-sort-list-text {
+  height: auto;
+  min-height: 96px;
+  padding: 6px 8px;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.og-sort-list-text[aria-invalid='true'] {
+  border-color: var(--og-danger);
+}
+
+.og-sort-note {
+  margin: 0;
+  color: var(--og-text-secondary);
+  font-size: 12px;
+}
+
+.og-sort-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A narrow screen puts the name of a level over its two fields. */
+@media (max-width: 640px) {
+  .og-sort-level {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .og-sort-level-name {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "opengrid",
+  "version": "0.3.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Ralle1976",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ralle1976/opengrid.git"
+  },
+  "homepage": "https://github.com/Ralle1976/opengrid#readme",
+  "bugs": {
+    "url": "https://github.com/Ralle1976/opengrid/issues"
+  },
+  "description": "Local-first clean-room spreadsheet workbench powered by HyperFormula and SheetJS",
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "proof": "node scripts/visual-proof.mjs",
+    "proof:privacy": "node scripts/privacy-proof.mjs",
+    "veto": "node scripts/buyer-veto.mjs",
+    "hygiene": "node scripts/zero-leak-guard.mjs --worktree --history"
+  },
+  "dependencies": {
+    "hyperformula": "^3.0.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.1.0",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^25.0.1",
+    "playwright": "^1.65.2",
+    "typescript": "^5.7.2",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,107 @@
+/* Classic Excel Formula Bar */
+.og-formula-bar {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  background: var(--og-surface);
+  border-bottom: 1px solid var(--og-border-strong);
+  flex-shrink: 0;
+}
+
+.og-formula-actions {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  background: var(--og-header);
+  border-right: 1px solid var(--og-border-strong);
+  flex-shrink: 0;
+}
+
+.og-formula-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 100%;
+  border: none;
+  border-right: 1px solid var(--og-border);
+  background: transparent;
+  color: var(--og-text-secondary);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.og-formula-action-btn.is-cancel:hover {
+  background: var(--og-danger-soft);
+  color: var(--og-danger);
+}
+
+.og-formula-action-btn.is-commit:hover {
+  background: var(--og-accent-soft);
+  color: var(--og-accent);
+}
+
+.og-cell-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  height: 100%;
+  padding: 0 10px;
+  font-family: var(--og-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--og-text);
+  background: var(--og-header);
+  border-right: 1px solid var(--og-border);
+  user-select: none;
+}
+
+/* The badge is a field now: it takes an address, so it has to look like one and not like a label.
+   Its chevron (names.css) closes the field with the right edge. */
+.og-name-box {
+  width: 96px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  cursor: text;
+  user-select: text;
+}
+
+.og-name-box:focus {
+  background: var(--og-surface);
+  box-shadow: inset 0 -2px 0 var(--og-accent);
+}
+
+.og-fx-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 100%;
+  font-family: var(--og-font-mono);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--og-text-muted);
+  border-right: 1px solid var(--og-border);
+  user-select: none;
+}
+
+.og-formula-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  padding: 0 10px;
+  font-family: var(--og-font-mono);
+  font-size: 12.5px;
+  background: var(--og-surface);
+  color: var(--og-text);
+}
+
+.og-formula-input:focus {
+  outline: none;
+  background: #fcfcfa;
+}

@@ -1,0 +1,59 @@
+:root {
+  /* @open-suite/ui semantic suite tokens */
+  --os-canvas: #fafaf8;
+  --os-surface: #ffffff;
+  --os-header: #f3f2ee;
+  --os-header-hover: #eae8e1;
+  --os-border: #e2e0d8;
+  --os-border-strong: #cfccc2;
+
+  --os-text: #18181b;
+  --os-text-secondary: #474642;
+  --os-text-muted: #71706a;
+
+  --os-accent: #1b5e3f;
+  --os-accent-hover: #154b32;
+  --os-accent-soft: rgba(27, 94, 63, 0.08);
+  --os-accent-tint: rgba(27, 94, 63, 0.14);
+
+  --os-success: #15803d;
+  --os-warning: #b45309;
+  --os-danger: #b91c1c;
+  --os-danger-soft: #fef2f2;
+
+  --os-font-ui: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --os-font-mono: 'Cascadia Code', 'Consolas', 'SFMono-Regular', monospace;
+
+  --os-radius-sm: 4px;
+  --os-radius-md: 6px;
+
+  /* OpenGrid aliases & grid-specific tokens */
+  --og-canvas: var(--os-canvas);
+  --og-surface: var(--os-surface);
+  --og-header: var(--os-header);
+  --og-header-hover: var(--os-header-hover);
+  --og-border: var(--os-border);
+  --og-gridline: #d4d8dd;
+  --og-header-active: #e3efe8;
+  --og-border-strong: var(--os-border-strong);
+
+  --og-text: var(--os-text);
+  --og-text-secondary: var(--os-text-secondary);
+  --og-text-muted: var(--os-text-muted);
+
+  --og-accent: var(--os-accent);
+  --og-accent-hover: var(--os-accent-hover);
+  --og-accent-soft: var(--os-accent-soft);
+  --og-accent-tint: var(--os-accent-tint);
+
+  --og-success: var(--os-success);
+  --og-warning: var(--os-warning);
+  --og-danger: var(--os-danger);
+  --og-danger-soft: var(--os-danger-soft);
+
+  --og-font-ui: var(--os-font-ui);
+  --og-font-mono: var(--os-font-mono);
+
+  --og-radius-sm: var(--os-radius-sm);
+  --og-radius-md: var(--os-radius-md);
+}

@@ -1,0 +1,22 @@
+name: Zero-Leak Hygiene
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Run zero-leak guard across worktree and full git history
+        run: node scripts/zero-leak-guard.mjs --worktree --history

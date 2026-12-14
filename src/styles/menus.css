@@ -1,0 +1,95 @@
+/* The lists that hang off a button: the exports of a narrow top bar, the printer, the
+   language, and the kinds of chart in the head of the charts rail. A closed list takes no
+   room where its button stands, so the bar stays one row at every width.
+   Only tokens from tokens.css; a list lies above the sheet and below the notices. */
+
+.og-topbar-menu {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.og-menu-chevron {
+  flex-shrink: 0;
+  /* The gap of the button (5px) and the chevron share 14px in all. */
+  margin-left: -3px;
+  color: var(--og-text-muted);
+}
+
+.og-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  min-width: max(100%, 172px);
+  max-width: calc(100vw - 16px);
+  /* Where neither side of the button holds the list whole, the component caps its height to the
+     room of the taller side; the list then scrolls instead of leaving the window. */
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-md);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.12);
+}
+
+.og-menu--left {
+  left: 0;
+}
+
+.og-menu--center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.og-menu--right {
+  right: 0;
+}
+
+/* A list whose button stands low in the window hangs upward where there is more room. */
+.og-menu--up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.og-menu-item {
+  display: flex;
+  /* A list that scrolls keeps its rows as tall as they are elsewhere; no row is squeezed
+     to make the list fit. */
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--og-radius-sm);
+  background: transparent;
+  color: var(--og-text);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.og-menu-item:hover,
+.og-menu-item:focus-visible {
+  background: var(--og-accent-soft);
+  color: var(--og-accent);
+  outline: none;
+}
+
+.og-menu-item[aria-checked='true'] {
+  font-weight: 600;
+}
+
+/* The tick of the language that is set; the other language keeps the same room for its text. */
+.og-menu-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}

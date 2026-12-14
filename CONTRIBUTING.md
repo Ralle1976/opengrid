@@ -1,0 +1,16 @@
+# Contributing to OpenGrid
+
+Thank you for your interest in contributing. We keep this repository focused, verifiable, and free of unverified bloat.
+
+You can see the current state of `main` running at [opengrid.ralle1976.cloud](https://opengrid.ralle1976.cloud/) — but verify your own changes locally (`npm run dev`) before proposing them; the demo is a deployment of `main`, not a staging area.
+
+## Ground Rules
+
+1. **One Issue = One Focused PR:** Open or claim an issue before submitting non-trivial changes.
+2. **DCO Sign-Off Required:** Sign every commit with `git commit -s` (Developer Certificate of Origin).
+3. **Clean-Room Standard:** Never submit proprietary code, copied binaries, trademarks, or copyrighted third-party assets.
+4. **Tests & Reproduction Required:** Include automated tests and reproducible verification steps for every fix or feature.
+5. **Zero-Leak Hygiene Gate:** Run `npm run hygiene` locally before opening a PR. The guard tests its own rules first and then scans the worktree and the full history; use relative paths and keep agent workspace files out of the repository.
+6. **CI and Release Gates:** `.github/workflows/ci.yml` runs build, test and hygiene on every push — all three must pass before review or merge. `npm run proof` and `npm run veto` need a browser and are run before a release (`docs/RELEASE_CHECKLIST.md`). Nothing is tagged, deployed or published by automation.
+7. **Install from the lockfile:** Use `npm ci`. The spreadsheet library `xlsx` is not on the public npm registry in the version OpenGrid uses; the lockfile points at a tarball on the vendor's registry `cdn.sheetjs.com`, so installing needs to reach that host.
+8. **Node line:** `package.json` names `engines.node` as `^22.12.0 || ^24.0.0 || >=26.0.0`, the range that `vite` 7 and `vitest` 5 accept. An older Node installs the dependencies but fails the tool chain — use a supported line.

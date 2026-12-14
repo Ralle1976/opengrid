@@ -1,0 +1,7 @@
+/* Assistants around the sheet: the formula bar's completion popover and hint, the
+   function guide, the first-visit tour, and the footer. Only tokens from tokens.css;
+   overlays stay below the modal's z-index (100). Each partial carries one family, and
+   the order here is the cascade order. */
+@import './assistants.bar.css';
+@import './assistants.catalog.css';
+@import './assistants.chrome.css';

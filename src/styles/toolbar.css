@@ -1,0 +1,184 @@
+/* Tabbed Desktop Ribbon */
+.og-toolbar {
+  display: flex;
+  flex-direction: column;
+  background: var(--og-canvas);
+  border-bottom: 1px solid var(--og-border-strong);
+  flex-shrink: 0;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.og-ribbon-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-height: 27px;
+  padding: 2px 12px 0;
+  background: var(--og-header);
+  border-bottom: 1px solid var(--og-border-strong);
+}
+
+.og-ribbon-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  color: var(--og-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.og-ribbon-tab:hover {
+  background: var(--og-header-hover);
+  color: var(--og-text);
+}
+
+.og-ribbon-tab.is-active {
+  background: var(--og-canvas);
+  color: var(--og-accent);
+  font-weight: 600;
+  border-color: var(--og-border-strong);
+  border-top: 2px solid var(--og-accent);
+  margin-bottom: -1px;
+  height: 25px;
+}
+
+.og-ribbon-collapse-btn {
+  margin-left: auto;
+  width: 24px;
+  height: 22px;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.og-ribbon-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 54px;
+  padding: 5px 12px 4px;
+  background: var(--og-canvas);
+}
+
+.og-ribbon-group {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.og-ribbon-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  min-height: 28px;
+}
+
+.og-ribbon-group-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--og-text-muted);
+  text-align: center;
+  line-height: 1.1;
+  user-select: none;
+}
+
+.og-toolbar .og-divider-v {
+  height: auto;
+  align-self: stretch;
+  margin: 2px;
+  background: var(--og-border);
+}
+
+.og-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.og-select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-surface);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.og-select:focus {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -1px;
+}
+
+/* Colour pickers: a small dot carries the current colour, the palette opens under the button. */
+.og-color-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.og-color-btn > .og-btn-icon {
+  width: auto;
+  min-width: 38px;
+  padding: 0 6px;
+  gap: 4px;
+}
+
+.og-color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--og-border-strong);
+  background: var(--og-surface);
+}
+
+.og-color-dot.is-empty {
+  background: linear-gradient(135deg, transparent 44%, var(--og-border-strong) 46%, var(--og-border-strong) 54%, transparent 56%);
+}
+
+.og-color-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(4, 22px);
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-surface);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+}
+
+.og-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--og-border-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.og-swatch.is-empty {
+  background: linear-gradient(135deg, transparent 44%, var(--og-border-strong) 46%, var(--og-border-strong) 54%, transparent 56%);
+}
+
+.og-swatch:hover,
+.og-swatch:focus-visible {
+  outline: 2px solid var(--og-accent);
+  outline-offset: 1px;
+}

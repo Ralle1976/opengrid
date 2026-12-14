@@ -1,0 +1,133 @@
+/**
+ * The evidence of AT-43 to AT-48 of docs/ACCEPTANCE_TESTS.md: what the later waves added to the
+ * sheet — rows and columns hidden by hand, the keyboard after a command of the menu, the money
+ * of a foreign file, the other ways of a sort, the height of a row, and a cut that moves on its
+ * paste. The parts are joined in acceptanceEvidence.ts.
+ */
+export const SHEET_EVIDENCE: Record<string, { evidence: string[]; description: string }> = {
+  'AT-43': {
+    evidence: [
+      '/src/engine/hidden.ts',
+      '/src/engine/hidden.test.ts',
+      '/src/engine/workbookHidden.test.ts',
+      '/src/engine/io/hiddenRoundtrip.test.ts',
+      '/src/components/useHiddenIndices.ts',
+      '/src/components/mergeLayout.ts',
+      '/src/components/GridRowHead.tsx',
+      '/src/components/GridColumnHeads.tsx',
+      '/src/components/UnhideMarker.tsx',
+      '/scripts/lib/hiddenProof.mjs',
+      '/scripts/lib/hiddenObjections.mjs',
+      '/src/engine/hiddenSpan.ts',
+      '/src/engine/hiddenSpan.test.ts',
+      '/src/hooks/useManualHidden.ts',
+      '/src/App.hiddenChord.test.tsx',
+      '/scripts/lib/hiddenChordProof.mjs',
+      '/scripts/lib/hiddenChordObjections.mjs',
+    ],
+    description:
+      'Hiding rows and columns by hand: the marker that brings a run back, the cursor that steps over it, and the file formats that carry it',
+  },
+  'AT-44': {
+    evidence: ['/src/components/ContextMenu.tsx', '/scripts/lib/hiddenObjections.mjs'],
+    description:
+      'Keyboard after a menu command: a command of the right-click menu hands the focus back, so that undo and the shortcuts work at once',
+  },
+  'AT-45': {
+    evidence: [
+      '/src/engine/currency.ts',
+      '/src/engine/currency.test.ts',
+      '/src/engine/io/formats.ts',
+      '/src/engine/io/formatRoundtrip.test.ts',
+      '/src/engine/io/odsInject.ts',
+      '/src/engine/io/odsStyles.ts',
+      '/scripts/lib/currencyObjections.mjs',
+      '/scripts/lib/currencyProof.mjs',
+    ],
+    description:
+      'The currency code of a foreign file: the yen and the pound it names come back named, in the grid and in both formats',
+  },
+  'AT-46': {
+    evidence: [
+      '/src/engine/sort.ts',
+      '/src/engine/sortOrder.ts',
+      '/src/engine/sortStructure.ts',
+      '/src/engine/sortCaseAndList.test.ts',
+      '/src/engine/sortLeftToRight.test.ts',
+      '/src/engine/sortLeftToRightReads.test.ts',
+      '/src/engine/sortLeftToRightWorkbook.test.ts',
+      '/src/core/sortLists.ts',
+      '/src/core/sortLists.test.ts',
+      '/src/core/listFromCells.ts',
+      '/src/core/listFromCells.test.ts',
+      '/src/components/sortLevels.ts',
+      '/src/components/sortLevels.test.ts',
+      '/src/components/SortDialog.tsx',
+      '/src/components/SortDialog.test.tsx',
+      '/src/components/SortListEditor.tsx',
+      '/src/components/SortLevelFields.tsx',
+      '/src/components/SortWays.tsx',
+      '/src/hooks/useSortDialog.ts',
+      '/src/hooks/sortMessages.ts',
+      '/src/App.sortAcross.test.tsx',
+      '/scripts/lib/sortAcrossProof.mjs',
+      '/scripts/lib/sortAcrossObjections.mjs',
+    ],
+    description:
+      'The other ways of a sort: from left to right, telling the case apart, and by a custom list',
+  },
+  'AT-47': {
+    evidence: [
+      '/src/engine/rowHeights.ts',
+      '/src/engine/rowAutoFit.ts',
+      '/src/engine/rowHeight.test.ts',
+      '/src/engine/structure.ts',
+      '/src/engine/workbookHistory.ts',
+      '/src/engine/freezePanes.ts',
+      '/src/engine/io/export.ts',
+      '/src/engine/io/workbookImport.ts',
+      '/src/engine/io/odsInject.ts',
+      '/src/engine/io/odsStyles.ts',
+      '/src/engine/io/export.test.ts',
+      '/src/components/useRowResize.ts',
+      '/src/components/GridRowHead.tsx',
+      '/src/components/GridBody.tsx',
+      '/src/hooks/useSheetGeometry.ts',
+      '/src/hooks/sessionRestore.ts',
+      '/src/App.rowHeight.test.tsx',
+      '/scripts/lib/rowHeightProof.mjs',
+      '/scripts/lib/rowHeightObjections.mjs',
+    ],
+    description:
+      'The height of a row: dragged from its head, fitted by a double click, one step to undo, and carried through both file formats and the saved session',
+  },
+  'AT-48': {
+    evidence: [
+      '/src/engine/move.ts',
+      '/src/engine/move.test.ts',
+      '/src/engine/cutSource.test.ts',
+      '/src/engine/engineWrites.ts',
+      '/src/engine/clearRange.ts',
+      '/src/engine/clipboard.test.ts',
+      '/src/engine/workbookFeatures.test.ts',
+      '/src/hooks/useCellClipboard.ts',
+      '/src/components/mergeLayout.ts',
+      '/src/components/mergeLayout.test.ts',
+      '/src/components/GridCell.tsx',
+      '/src/components/GridBody.tsx',
+      '/src/components/FormatToolbar.tsx',
+      '/src/components/ToolbarSelect.tsx',
+      '/src/components/keepGridFocus.ts',
+      '/src/components/SheetTabsBar.tsx',
+      '/src/App.cutMove.test.tsx',
+      '/src/App.cutDeferral.test.tsx',
+      '/src/App.cutSource.test.tsx',
+      '/src/App.gridFocus.test.tsx',
+      '/scripts/lib/grid.mjs',
+      '/scripts/lib/cutMoveProof.mjs',
+      '/scripts/lib/cutMoveObjections.mjs',
+    ],
+    description:
+      'A cut moves on its paste: the source loses what the copy held and the cells around it stand, the cut ends when its source no longer holds the cut cells, the outline runs once around it, and the keys of the grid reach it straight after a click on the chrome',
+  },
+};

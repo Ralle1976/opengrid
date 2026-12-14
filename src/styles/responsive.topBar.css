@@ -1,0 +1,61 @@
+/* Measured: the full bar with every label fits from 1300px — with the privacy controls and
+   the data menu the labelled action row alone is 1052px wide, and the title has nowhere left
+   to shrink below 120px. Below that the buttons go icon-only (512px), the title keeps its
+   place beside them until 840px, and the product name from 570px. */
+@media (max-width: 1299px) {
+  .og-topbar-actions .og-btn-label-hide-sm {
+    display: none;
+  }
+}
+
+/* German labels are longer: that row is 1183px wide and has room for the title from 1440px. */
+@media (max-width: 1439px) {
+  :lang(de) .og-topbar-actions .og-btn-label-hide-sm {
+    display: none;
+  }
+}
+
+/* At 767px and below the bar goes icon-only; from 768px the wide layout with labels returns. */
+@media (max-width: 767px) {
+  .og-topbar-actions .og-btn-label-hide-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .og-qat,
+  .og-qat-divider {
+    display: none;
+  }
+}
+
+@media (max-width: 1480px) {
+  :lang(de) .og-qat,
+  :lang(de) .og-qat-divider {
+    display: none;
+  }
+}
+
+@media (max-width: 839px) {
+  .og-topbar-left .og-divider-v,
+  .og-doc-title {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .og-main-workspace {
+    flex-direction: column;
+  }
+
+  .og-inspector-rail {
+    width: 100%;
+    max-height: 44%;
+    border-left: none;
+    border-top: 1px solid var(--og-border);
+  }
+
+  .og-find-input {
+    width: 130px;
+  }
+}

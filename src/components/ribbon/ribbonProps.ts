@@ -1,0 +1,60 @@
+import React from 'react';
+import type { FreezeMode } from '../../engine/freezePanes';
+import type { BorderMode } from '../../engine/borders';
+import type { CellStyle, HorizontalAlign, NumberFormat } from '../../types/grid';
+
+/** Everything the ribbon can do, handed to it by the workbench; each tab reads its own part. */
+export interface FormatToolbarProps {
+  activeStyle: CellStyle;
+  /** The viewport of the grid, which keeps the focus through the clicks of the toolbar. */
+  returnFocusRef: React.RefObject<HTMLElement | null>;
+  canUndo: boolean;
+  canRedo: boolean;
+  showFind: boolean;
+  showChartPanel: boolean;
+  showGridlines: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  onCopy: () => void;
+  onCut: () => void;
+  onPaste: () => void;
+  onToggleBold: () => void;
+  onToggleItalic: () => void;
+  onSetAlign: (align: HorizontalAlign) => void;
+  onSetNumFmt: (fmt: NumberFormat) => void;
+  onSetFontColor: (color: string | null) => void;
+  onSetFillColor: (color: string | null) => void;
+  onToggleWrap: () => void;
+  mergeActive: boolean;
+  onToggleMerge: () => void;
+  onSetBorders: (mode: BorderMode) => void;
+  onClearSelection: () => void;
+  freezeMode: FreezeMode;
+  onSetFreezeMode: (mode: FreezeMode) => void;
+  onToggleFind: () => void;
+  onToggleChartPanel: () => void;
+  onToggleGridlines: () => void;
+  onSortAscending: () => void;
+  onSortDescending: () => void;
+  onSortOpen: () => void;
+  onInsertRows: () => void;
+  onDeleteRows: () => void;
+  onInsertColumns: () => void;
+  onDeleteColumns: () => void;
+  filterActive: boolean;
+  onToggleAutoFilter: () => void;
+  onOpenConditionalFormatting: () => void;
+  onInsertPivot: () => void;
+  onRefreshPivot: () => void;
+  pivotDisabled: boolean;
+  pivotRefreshDisabled: boolean;
+  onOpenFunctionCatalog: () => void;
+  onQuickFormula: (canonicalName: string) => void;
+  onDefineName: () => void;
+  onOpenNameManager: () => void;
+  onRequestImport: () => void;
+  onExportXlsx: () => void;
+  onExportOds: () => void;
+  onExportCsv: () => void;
+  onToggleHelp: () => void;
+}

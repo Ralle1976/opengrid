@@ -1,0 +1,281 @@
+/* Pivot Dialog styles - Token System */
+
+.pivot-dialog {
+  max-width: 720px;
+  width: 100%;
+}
+
+.pivot-dialog__section {
+  margin-bottom: 16px;
+}
+
+.pivot-dialog__section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--og-text);
+  margin-bottom: 8px;
+}
+
+.pivot-dialog__source-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.pivot-dialog__source-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-family: var(--og-font-mono);
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-surface);
+  color: var(--og-text);
+}
+
+.pivot-dialog__source-input:focus {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -1px;
+}
+
+.pivot-dialog__checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--og-text);
+  cursor: pointer;
+}
+
+.pivot-dialog__fields {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.pivot-dialog__field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* The menu of fields a list can add hangs from its list; without a positioned list it
+     would hang from the page and stand under the dialog, outside of the window. */
+  position: relative;
+}
+
+.pivot-dialog__field-list-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--og-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.pivot-dialog__field-list-add {
+  font-size: 11px;
+  padding: 2px 6px;
+}
+
+.pivot-dialog__field-list-items {
+  min-height: 60px;
+  border: 1px solid var(--og-border);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-surface);
+}
+
+.pivot-dialog__field-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--og-text);
+  border-bottom: 1px solid var(--og-border);
+}
+
+.pivot-dialog__field-item:last-child {
+  border-bottom: none;
+}
+
+.pivot-dialog__field-item-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pivot-dialog__field-item-remove {
+  padding: 2px 6px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.pivot-dialog__field-item-remove:hover {
+  opacity: 1;
+}
+
+.pivot-dialog__field-item-agg {
+  font-size: 11px;
+  padding: 1px 6px;
+  background: var(--og-header);
+  border: 1px solid var(--og-border);
+  border-radius: 3px;
+  color: var(--og-text-secondary);
+}
+
+.pivot-dialog__field-list-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--og-text-muted);
+}
+
+.pivot-dialog__totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--og-border);
+  border-bottom: 1px solid var(--og-border);
+  margin: 8px 0;
+}
+
+.pivot-dialog__format-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--og-text);
+}
+
+.pivot-dialog__format-select {
+  padding: 5px 8px;
+  font-size: 13px;
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-surface);
+  color: var(--og-text);
+  min-height: 32px;
+}
+
+.pivot-dialog__format-select:focus {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -1px;
+}
+
+.pivot-dialog__btn--refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  border-color: var(--og-accent);
+  color: var(--og-accent);
+  font-weight: 600;
+}
+
+.pivot-dialog__btn--refresh:hover {
+  background: var(--og-accent-soft);
+}
+
+.pivot-dialog__total-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--og-text);
+  cursor: pointer;
+}
+
+.pivot-dialog__target {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pivot-dialog__target-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--og-text);
+}
+
+.pivot-dialog__target-input {
+  padding: 6px 8px;
+  font-size: 13px;
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-sm);
+  background: var(--og-surface);
+  color: var(--og-text);
+}
+
+.pivot-dialog__target-input:focus {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -1px;
+}
+
+/* What the pivot does not do, said where it is made: quiet, but not hidden. */
+.pivot-dialog__limits {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--og-text-muted);
+}
+
+.pivot-dialog__limits p {
+  margin: 0;
+}
+
+.pivot-dialog__refusal {
+  padding: 10px 12px;
+  background: var(--og-danger-soft);
+  border: 1px solid var(--og-danger);
+  border-radius: var(--og-radius-sm);
+  color: var(--og-danger);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.pivot-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--og-border);
+}
+
+.pivot-dialog__btn {
+  padding: 6px 16px;
+  font-size: 13px;
+  border-radius: var(--og-radius-sm);
+  border: 1px solid var(--og-border-strong);
+  background: var(--og-surface);
+  color: var(--og-text);
+  cursor: pointer;
+}
+
+.pivot-dialog__btn:hover {
+  background: var(--og-header);
+}
+
+.pivot-dialog__btn--primary {
+  background: var(--og-accent);
+  border-color: var(--og-accent);
+  color: #fff;
+}
+
+.pivot-dialog__btn--primary:hover {
+  background: var(--og-accent-hover);
+  border-color: var(--og-accent-hover);
+}
+
+.pivot-dialog__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

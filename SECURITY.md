@@ -1,0 +1,84 @@
+# Security Policy
+
+## Reporting a Vulnerability
+
+Please report security issues privately via GitHub Security Advisories for `Ralle1976` instead of opening a public issue.
+
+Include:
+- Affected component and version/commit
+- Minimal reproduction steps
+- Impact assessment
+
+We will acknowledge receipt and coordinate a fix before public disclosure.
+
+## Threat Model
+
+OpenGrid is a static single-page app: once it has loaded it makes no network calls and sends nothing anywhere (AT-14). There is no server, no account and no remote code execution path. What it does handle is untrusted input:
+
+- **Files the user opens** — `.ods`, `.xlsx`, `.xls`, `.csv` and other delimited text. They may be damaged, enormous or crafted.
+- **Text the user pastes** into the grid.
+- **The stored session** — the browser's own storage, read back at start. It can be truncated or come from an older version.
+- **Files OpenGrid writes** — a CSV that another spreadsheet opens. Text in it must not run as a formula there.
+
+The risks are denial of service in the tab (a hang, exhausted memory), losing the open workbook, and formula injection through exported files.
+
+## The Live Demo
+
+[opengrid.ralle1976.cloud](https://opengrid.ralle1976.cloud/) serves the current `main` as static files. The response headers, read from the live target on 2026-12-10:
+
+| Header | Value |
+| :--- | :--- |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'` |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` |
+| `X-Frame-Options` | `DENY` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+
+The policy is set by the web server; the `index.html` in this repository carries no CSP of its own, so a page served elsewhere starts without one. The widths the app uses: inline style attributes (the grid, like most React pages, writes them directly on the elements) need `style-src 'unsafe-inline'`, and the favicon in `index.html` is a `data:` URL, so `img-src` takes `data:` and `blob:`. The `build-meta.json` beside the page names the commit the bundle was built from; the status bar shows the same badge.
+
+Storage on the demo follows the privacy gate below: with the "Keep local copy" switch off — its state at every start — nothing of a workbook is written to the browser's storage, and the "Delete all" button removes the open workbook and everything the browser keeps of it.
+
+## Hardening
+
+### Import
+
+- Size is bounded before anything is parsed: 16 MiB per file. An archive whose directory declares more than 64 MiB of uncompressed data is refused before it is inflated.
+- Sheet limits apply to imports, pastes and single edits alike: 10,000 rows, 256 columns and 100,000 cells per sheet, 100 sheets per workbook. Only real cells count, so a declared range of `A1:XFD1048576` with a handful of cells is not expanded (K1).
+- Files are read by their bytes, not by their names. Empty files, binary data, archives that hold no workbook, encrypted workbooks and broken containers are refused with a plain message (K2).
+- The parsing library's SYLK, DIF, RTF and SocialCalc readers trust the coordinates in a file and are never used; such files are refused before they are parsed. HTML tables are bounded by their row and cell tags first.
+- Delimited text is measured by walking it once, so a line with millions of fields is refused without parsing it.
+
+### Rollback
+
+- Every refused import ends with "The open workbook was not changed." — nothing is replaced, cleared or pushed onto the undo stack.
+- Loading is transactional: the new workbook is built and validated completely, and only then replaces the open one (K3).
+- A stored session is validated field by field before it is opened. If it cannot be read, the sample workbook opens with a notice and the stored data is kept until the user changes the workbook.
+- Sheets grow with their data, so a pasted block or a cell below the default grid is never cut off silently (K5). Anything beyond the limits is refused before anything is written.
+
+### Export
+
+- CSV export neutralises formula injection: text that starts with `=`, `+`, `-`, `@`, tab or carriage return — also after leading spaces — is written with a leading apostrophe. Numbers and booleans are not touched (K6).
+- Sheet names are validated on rename and made valid and unique, 31 characters at most, on import and export, so no format's writer receives a name it cannot store (K7, K8).
+- ODS export declares every column once with a style that is defined, and decodes XML entities exactly once (K9, K10, M1).
+
+### Session data
+
+- The workbook is stored only in the browser's own storage, and only after the first change. Nothing is written before the user changes something, so a stored workbook that cannot be opened is not overwritten by merely looking at the sample one.
+
+### Dependencies
+
+- The bundle is built from nine packages, listed with their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). A test compares that list with the lockfile, so a version bump that leaves it behind fails the suite.
+- Files are parsed by `xlsx` 0.20.3 (since 2026-12-05; 0.18.5 before). Its changelog names the fix for a prototype pollution in its parsing functions (CVE-2023-30533) and for regular expressions a crafted file could make slow (CVE-2024-22363). `npm audit` reports no known vulnerability in the dependencies.
+
+## Known Limitations
+
+- **The grid is not virtualised.** Sheets up to the limits import and calculate; rendering a sheet with tens of thousands of cells is slow. Virtualisation is a non-goal for now ([docs/SPEC_WALL.md](docs/SPEC_WALL.md)).
+- **The archive check trusts the directory.** The 64 MiB bound is computed from the sizes an archive declares about itself. It is a pre-check, not a measurement, and archives without a plain ZIP32 directory are not pre-checked.
+- **HTML imports are bounded by their tags.** Markup just below the limits still costs as much to parse as the 16 MiB file cap allows.
+- **A false refusal is possible.** A CSV whose header starts with `ID;P…` and whose first column holds only SYLK record names is taken for a SYLK file. Renaming the header makes it importable.
+- **Structure has no undo.** Adding, renaming and deleting sheets and loading a workbook cannot be undone, by design.
+- **Excel 5.0 and 95 workbooks lose characters beyond Latin-1.** Such a file keeps its strings in its code page, and the code page tables of the parsing library are not loaded. `€`, typographic quotes and dashes and every non-Latin script come out wrong; Latin-1 text, numbers and formulas are kept. Loading the tables is not the fix it looks like: measured with 0.20.3, they make the library read the UTF-16 text of an ordinary Excel 97-2003 file byte by byte (`src/engine/io/legacyExcel.test.ts` keeps that case). Open and re-save such a file in a current spreadsheet program first.
+- **Encrypted workbooks are not supported.** The import says so instead of failing.
+- **Saving is best-effort and silent.** If the browser's storage is blocked or full, the session is not saved and the app does not say so. Export the workbook to keep it.
+- **XLSX export carries values, formulas, cell styles, number formats and column widths.** The styles part of the package is written by hand, because the spreadsheet library writes the number format alone; a file that resists the rewrite keeps the bytes the library wrote, so a workbook with more styles than Excel can hold is exported without its look.

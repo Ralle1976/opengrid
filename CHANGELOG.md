@@ -1,0 +1,146 @@
+# Changelog
+
+All notable changes to OpenGrid are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are dated when they
+are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
+
+## [Unreleased]
+
+### Changed — wave 21
+
+- **Every `src` file stands under the 350-line mark.** The eleven files the
+  housekeeping list still held above it split behavior-equivalently, each behind the
+  import surface it had, in the parts of their own: the demo workbooks
+  (`exampleWorkbooks.ts` 698 → 108, the five books in `exampleWorkbookBudget.ts` 170,
+  `exampleWorkbookCatalog.ts` 86, `exampleWorkbookLoan.ts` 138, `exampleWorkbookRevenue.ts`
+  101 and `exampleWorkbookSchedule.ts` 115, the parts they share in
+  `exampleWorkbookShared.ts` 20), the formula handbook (`formulaDocs.ts` 443 → 239, its
+  data in `formulaDocsData.ts` 214), the conditional formats (`conditionalFormat.ts` 405 →
+  24, the rules in `conditionalFormatRules.ts` 191 and the style in
+  `conditionalFormatStyle.ts` 225), the xlsx feature reader (`xlsxFeaturesRead.ts` 397 →
+  116, the filter in `xlsxFilterRead.ts` 93 and the rules in `xlsxRulesRead.ts` 209) and
+  the workbench shell (`App.tsx` 419 → 341, the empty-start hint in
+  `EmptyStarterHint.tsx` 58 and the pivot bar in `PivotBar.tsx` 57). The five big test
+  files split into aspects over the fixture they share: `pivotSheet.test.ts` (458 → 111,
+  the refusals in `pivotSheet.refusals.test.ts` 168 and the source sheet in
+  `pivotSheet.sources.test.ts` 108), `ChartSvg.test.tsx` (458 → 123, the look in
+  `ChartSvg.look.test.tsx` 81, the areas and doughnuts in `ChartSvg.areas.test.tsx` 191
+  and the registry in `ChartSvg.registry.test.tsx` 54), `pivotRoundtrip.test.ts` (447 →
+  151, the charts and names beside the pivot in `pivotRoundtrip.context.test.ts` 118 and
+  the XML in `pivotRoundtrip.xml.test.ts` 90), `formulaGuard.test.ts` (395 → 251, the
+  names in `formulaGuard.names.test.ts` 118 and the notice in
+  `formulaGuard.notice.test.ts` 31), and `App.test.tsx` (360 → 256, the dialogs in
+  `App.dialogs.test.tsx` 119). `filter.css` (353 → 5) holds only its import list now,
+  the auto-filter in `filter.autoFilter.css` 163 and the rule builder in
+  `filter.rules.css` 189, the parts in the original cascade order. The acceptance
+  evidence names the new test files. The suite stands at 185 files and 1,691 tests,
+  all green.
+
+### Added — wave 20
+
+- **A cut of a merged block carries the merge.** Cutting a whole merged block and
+  pasting it takes the values, the formulas, the looks and the merge itself to the
+  landing: the source stands unmerged and empty, the landing holds one block of the
+  cut's own shape with its covered cells cleared under the anchor, and the whole move
+  is one step of the undo history that puts the merge back home. A cut that would take
+  only part of a block, or a block on a hidden row, is refused before anything is
+  copied and no cut stands; a paste that would transpose the merge, cross a frozen
+  band or land on an existing merge is refused before anything is written; a copy
+  carries no merge; an unmerge or an insert that takes the block apart ends the
+  standing cut; bystander formulas follow the anchor; and the merge travels with both
+  file round trips. (`src/engine/mergeCarry.ts`, `src/engine/move.ts`,
+  `src/engine/engineMoves.ts`, `src/engine/engineWrites.ts`,
+  `src/engine/workbookEngine.ts`, `src/hooks/useCellClipboard.ts`; engine tests in
+  `src/engine/moveMerges.test.ts`, workbench tests in `src/App.cutMerge.test.tsx`;
+  the ledger's AT-73 names it)
+
+### Changed — wave 20
+
+- **The last six files of the housekeeping list went under the 300-line mark.**
+  `io/features.test.ts` (508 → three files: `featuresRoundtrip.test.ts` 76,
+  `featuresFilter.test.ts` 192, `featuresRules.test.ts` 226, the sheet they share in
+  `featuresFixture.ts` 46), `App.filter.test.tsx` (486 → 343, the filter list's search
+  box and custom filter in `App.filterList.test.tsx` 186), and the four style files in
+  parts of their own — `responsive.css` (455 → four parts), `grid.css` (415 → three),
+  `pivot.css` (380 → two), `assistants.css` (454 → three) — the parents now hold only
+  the import list, the parts keep the original cascade order, and every rule is the
+  one it was. The acceptance evidence names the new test files.
+
+### Changed — wave 19
+
+- **The candidate clipboard tails are verified, pinned and named.** A paste of a cut onto
+  a merged cell is refused with exactly the sentence a paste of a copy says — one wording
+  for copy, cut and paste special alike; a fill beside a standing cut leaves it standing
+  and the move after it takes the block whole, while a fill that writes into the source
+  ends the cut the way any write into it does; and a cut whose copy holds only styled,
+  valueless cells moves the look and leaves the source plain. Engine tests
+  (`src/engine/clipboardTails.test.ts`) and workbench tests
+  (`src/App.clipboardTails.test.tsx`) hold all three, and the acceptance ledger's AT-48
+  names them.
+- **The files above the 300-line mark went under it.** `FormatToolbar.tsx` (837 → 69,
+  its tabs and props in `src/components/ribbon/`), `useWorkbookController.ts` (437 → 347,
+  the pivots in `src/hooks/useWorkbookPivots.ts`), `SpreadsheetGrid.tsx` (408 → 346, the
+  selection gestures in `src/components/useGridGestures.ts`), `engine/workbook.ts`
+  (392 → 261, the state in `engine/workbookCore.ts`), `io/odsFeaturesRead.ts` (470 → 138,
+  the filter and the rules in `odsFilterRead.ts` and `odsRulesRead.ts`),
+  `scripts/visual-proof.mjs` (474 → 310, the helpers and the phone scenes in
+  `scripts/lib/shootHelpers.mjs` and `scripts/lib/phoneProof.mjs`) and
+  `scripts/privacy-proof.mjs` (407 → 292, the probes in
+  `scripts/lib/privacyProbes.mjs`) — split behavior-preserving, the import surfaces
+  unchanged.
+
+### Added — wave 17
+
+- **A formula that travels with the cut keeps what it read.** A formula the move carries
+  holds its reads outside the block — `=A13` standing beside the copy lands unchanged —
+  and reads a cell that travelled with it at the place the landing puts it; landing on
+  another sheet, it names the sheet it left in front of the reads it keeps, and a reader
+  elsewhere names the landing sheet. Sheet names of every alphabet stand inside that:
+  `Übersicht!A1`, bare `2025!A1` and quoted `'2025'!A1` alike are read and kept — the
+  reader accepts what the engine's own serializer writes. The move and its kept reads are
+  one step of the undo history.
+  (`src/engine/moveFormulas.ts`, `src/engine/formulaRefs.ts`, `src/engine/bystanders.ts`,
+  `src/engine/sheetNames.ts`, `src/engine/formulaLocale.ts`)
+- **Bystander ranges move endpoint by endpoint.** Each end of a range in a formula beside
+  the move follows its cell when the cell travelled and keeps its place when it stood —
+  the pair is written smaller address first — and a formula the landing wrote over is
+  gone rather than rewritten. (`src/engine/bystanders.ts`)
+- **A cut refuses a selection wider than itself.** The paste lands on a single cell,
+  which takes the whole block, or on a block of the cut's own shape; a larger or
+  differently shaped selection is refused before anything is written and the cut stands.
+  This tightens wave 16's once rule, which wrote the block once at a wider selection's
+  top-left. (`src/engine/move.ts`, `src/engine/paste.ts`, `src/engine/engineMoves.ts`)
+
+### Added — wave 16
+
+- **Bystander formulas follow a move.** A formula that stood outside a moved block and
+  read a cell inside it is rewritten to read the cell's landing address: `=B13*2` reads
+  `=E13*2` after B13 lands at E13, a reference written with dollars included, on the
+  sheet of the move and on the sheets around it (a reader on another sheet finds the
+  landing named by its sheet). A formula the landing wrote over is gone rather than
+  rewritten. The move and its rewrites are one step of the undo history — one step that
+  holds every sheet when a bystander lives on one.
+  (`src/engine/bystanders.ts`, `src/engine/engineMoves.ts`)
+- **A cut lands once, however wide the selection.** A paste of a cut over a selection
+  wider than the copy writes its block once at the selection's top-left instead of
+  tiling it the way a copy tiles, and the selection afterwards names exactly the cells
+  the move wrote. (`src/engine/engineMoves.ts`, `src/engine/paste.ts`)
+- **The right click of the context menu stands for the selection it lands in.** A right
+  click inside the current selection works on the whole selection — copy, cut, paste and
+  clear — the way the reference spreadsheet behaves; a right click outside works on the
+  single cell. (`src/components/useContextMenu.ts`)
+
+### Fixed
+
+- **Copies under the auto-filter keep to the shown rows on every path.** A cut of a
+  filtered table moves only the rows the filter shows and leaves the hidden row
+  standing; the copy the menu takes holds to the shown rows as the keys do. Both are
+  held by tests in the running app. (`src/App.filter.test.tsx`)
+
+## [0.3.0] — shipped baseline
+
+The state `main` serves: the cut that waits for its paste with the marching outline,
+row heights by drag, sorts in all their ways, hiding by hand, conditional formatting,
+freeze panes, the auto-filter with its file round trips, and everything the waves
+before it carried. See `docs/wave-3-opengrid.md` through `docs/wave-15-opengrid.md`
+for the handovers of that work.

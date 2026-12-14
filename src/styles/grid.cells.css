@@ -1,0 +1,148 @@
+/* The body cell, its states, the editor on it, and the frozen band that pins rows and
+   columns while the rest of the sheet scrolls. */
+.og-cell {
+  position: relative;
+  height: var(--og-row-height);
+  padding: 0 7px;
+  border-right: 1px solid var(--og-gridline);
+  border-bottom: 1px solid var(--og-gridline);
+  background: var(--og-surface);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: cell;
+  vertical-align: middle;
+}
+
+.og-grid-viewport.og-hide-gridlines .og-cell {
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+/* A wrapped cell lets the row grow with its text; the row height above is a table minimum. */
+.og-cell.og-cell-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.og-cell.is-numeric {
+  font-family: var(--og-font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.og-cell.is-error {
+  color: var(--og-danger);
+  background: var(--og-danger-soft);
+  font-family: var(--og-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.og-cell.is-in-range {
+  background: var(--og-accent-soft);
+}
+
+.og-cell.is-active {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -2px;
+  z-index: 5;
+}
+
+.og-cell-databar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 2px;
+  opacity: 0.24;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.og-cell-databar-text {
+  position: relative;
+  z-index: 1;
+}
+
+.og-cell-editor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  padding: 0 6px;
+  font-family: var(--og-font-mono);
+  font-size: 12.5px;
+  background: #ffffff;
+  color: var(--og-text);
+  outline: 2px solid var(--og-accent);
+  outline-offset: -2px;
+  z-index: 10;
+}
+
+/* Frozen band: the pinned rows and columns stay put while the rest of the sheet scrolls.
+   A pinned cell has to paint over the cells sliding beneath it, so it needs an opaque
+   background of its own and a z-index above the active cell's outline. */
+.og-cell.is-frozen-col {
+  z-index: 6;
+  background: var(--og-surface);
+}
+
+.og-cell.is-frozen-row {
+  z-index: 7;
+  background: var(--og-surface);
+}
+
+.og-cell.is-frozen-row.is-frozen-col {
+  z-index: 8;
+}
+
+/* The selection tint is translucent, which would let scrolled content show through a pinned
+   cell; this is the same tint already blended onto the surface. */
+.og-cell.is-frozen-row.is-in-range,
+.og-cell.is-frozen-col.is-in-range {
+  background: #edf2f0;
+}
+
+.og-cell.is-frozen-row.is-error,
+.og-cell.is-frozen-col.is-error {
+  background: var(--og-danger-soft);
+}
+
+/* The edge of the band reads as a seam rather than a gridline. A shadow keeps the layout
+   still, where a wider border would shift every column behind it. */
+.og-cell.is-freeze-edge-col,
+.og-col-header.is-freeze-edge-col {
+  box-shadow: 2px 0 0 0 var(--og-border-strong);
+}
+
+.og-cell.is-freeze-edge-row,
+.og-row-header.is-freeze-edge-row {
+  box-shadow: 0 2px 0 0 var(--og-border-strong);
+}
+
+.og-cell.is-freeze-edge-row.is-freeze-edge-col {
+  box-shadow: 2px 2px 0 0 var(--og-border-strong);
+}
+
+/* Headers of the band sit above the band's cells but below the corner. */
+.og-row-header.is-frozen-row {
+  z-index: 16;
+}
+
+.og-col-header.is-frozen-col {
+  z-index: 21;
+}
+
+.og-col-header.is-frozen-row,
+.og-row-header.is-frozen-col {
+  z-index: 22;
+}
+
+/* The handle is the only way to size a column, so it must stay reachable on a pinned header. */
+.og-col-header.is-frozen-col .og-col-resize {
+  z-index: 23;
+}

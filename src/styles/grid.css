@@ -1,0 +1,6 @@
+/* The grid: the heads that name its rows and columns, the cells with their states and
+   the frozen band, and the overlays that sit on a cell. The order here is the cascade
+   order. */
+@import './grid.heads.css';
+@import './grid.cells.css';
+@import './grid.overlays.css';

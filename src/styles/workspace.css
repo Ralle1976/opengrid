@@ -1,0 +1,22 @@
+/* Main Workspace Split (Grid + Optional Chart Inspector Rail) */
+.og-main-workspace {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+
+.og-grid-area {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.og-btn-xs {
+  height: 22px;
+  padding: 0 6px;
+  font-size: 11px;
+}

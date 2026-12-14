@@ -1,0 +1,104 @@
+/* The print dialog: the page a sheet goes to the paper with, and a small map of it. */
+.og-print-panel {
+  max-width: 520px;
+}
+
+.og-print-form {
+  display: grid;
+  gap: 12px;
+}
+
+.og-print-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+
+.og-print-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--og-text-secondary);
+}
+
+/* The four edges of the paper, side by side. */
+.og-print-margins {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.og-print-margins legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  font-size: 12px;
+  color: var(--og-text-secondary);
+}
+
+.og-print-margin {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--og-text-secondary);
+}
+
+.og-print-margin .og-input {
+  min-width: 0;
+}
+
+/* A small map of the paper: the page, the margins around the printed part, and its name. */
+.og-print-sheet-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.og-print-sheet {
+  position: relative;
+  width: min(180px, 40%);
+  border: 1px solid var(--og-border);
+  border-radius: 2px;
+  background: var(--og-surface);
+  box-shadow: var(--og-shadow-sm);
+}
+
+.og-print-sheet-margin {
+  position: absolute;
+  border: 1px dashed var(--og-border-strong, var(--og-border));
+  border-radius: 1px;
+}
+
+.og-print-sheet-label {
+  position: absolute;
+  inset: auto 0 2px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--og-text-muted);
+}
+
+.og-print-limits {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--og-text-muted);
+}
+
+.og-print-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* A phone puts the two columns of the form under each other and keeps the margins in one row. */
+@media (max-width: 520px) {
+  .og-print-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .og-print-margins {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

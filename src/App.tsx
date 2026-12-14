@@ -1,0 +1,341 @@
+import React, { useRef, useState } from 'react';
+import { TopBar } from './components/TopBar';
+import { FormatToolbar } from './components/FormatToolbar';
+import { FormulaBar } from './components/FormulaBar';
+import { SpreadsheetGrid } from './components/SpreadsheetGrid';
+import { SheetTabsBar } from './components/SheetTabsBar';
+import { SelectionChartPanel } from './components/SelectionChartPanel';
+import { FindReplaceBar } from './components/FindReplaceBar';
+import { EmptyStarterHint } from './components/EmptyStarterHint';
+import { PivotBar } from './components/PivotBar';
+import { WorkbenchDialogs } from './components/WorkbenchDialogs';
+import { NoticeBanner } from './components/NoticeBanner';
+import { AppFooter } from './components/AppFooter';
+import { OnboardingTour } from './components/OnboardingTour';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
+import { useWorkbookController } from './hooks/useWorkbookController';
+import { toLocalizedFormula } from './engine/formulaLocale';
+
+export const App: React.FC = () => (
+  <I18nProvider>
+    <Workbench />
+  </I18nProvider>
+);
+
+const TOUR_SEEN_KEY = 'opengrid:tourSeen';
+
+const Workbench = () => {
+  const { locale, setLocale, t } = useI18n();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const formulaInputRef = useRef<HTMLInputElement>(null);
+  // A sort ends in the sheet: the dialog gives the focus back to the grid and not to its button.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const ctrl = useWorkbookController({
+    onRequestImport: () => fileInputRef.current?.click(),
+    locale,
+    t,
+  });
+
+  // Never block startup with an unsolicited tour popup; accessible anytime via Help -> Tour.
+  const [tourStep, setTourStep] = useState<number | null>(null);
+  const [showGridlines, setShowGridlines] = useState(true);
+  const [showFunctionCatalog, setShowFunctionCatalog] = useState(false);
+  const [emptyHintDismissed, setEmptyHintDismissed] = useState(false);
+
+  const activeContent = ctrl.engine.contentSize(ctrl.activeSheetIndex);
+  const showEmptyStarterHint =
+    !emptyHintDismissed &&
+    ctrl.sheets.length === 1 &&
+    activeContent.rows === 0 &&
+    activeContent.cols === 0;
+
+  const finishTour = () => {
+    setTourStep(null);
+    window.localStorage.setItem(TOUR_SEEN_KEY, '1');
+  };
+
+  const handleQuickFormula = (canonicalName: string) => {
+    const localized = toLocalizedFormula(`=${canonicalName}()`, locale);
+    if (ctrl.editingCell) {
+      ctrl.setEditBuffer(localized);
+    } else {
+      ctrl.setFormulaBarValue(localized);
+    }
+    requestAnimationFrame(() => {
+      const input = formulaInputRef.current;
+      if (input) {
+        input.focus();
+        const caretAt = localized.length - 1;
+        input.setSelectionRange(caretAt, caretAt);
+      }
+    });
+  };
+
+  return (
+    <div className="og-workbench">
+      <TopBar
+        title={ctrl.docTitle}
+        fileInputRef={fileInputRef}
+        onTitleChange={ctrl.setDocTitle}
+        onImportFile={ctrl.handleImportFile}
+        onExportXlsx={ctrl.handleExportXlsx}
+        onExportOds={ctrl.handleExportOds}
+        onExportCsv={ctrl.handleExportCsv}
+        onOpenExamples={() => {
+          ctrl.setShowHelp(false);
+          ctrl.setShowCommandPalette(false);
+          ctrl.setShowExamples(true);
+        }}
+        onPrint={ctrl.handlePrint}
+        keepLocalCopy={ctrl.keepLocalCopy}
+        onToggleKeepLocal={() => void ctrl.handleToggleKeepLocal()}
+        onDeleteAllLocal={() => void ctrl.handleDeleteEverything()}
+        locale={locale}
+        onSetLocale={setLocale}
+        returnFocusRef={gridRef}
+        onOpenCommandPalette={() => {
+          ctrl.setShowHelp(false);
+          ctrl.setShowExamples(false);
+          ctrl.setShowCommandPalette(true);
+        }}
+        onToggleHelp={() => {
+          ctrl.setShowCommandPalette(false);
+          ctrl.setShowExamples(false);
+          ctrl.setShowHelp((prev) => !prev);
+        }}
+        onInsertPivot={ctrl.openPivotDialog}
+        onRefreshPivot={() => ctrl.refreshPivot(ctrl.activeSheetIndex)}
+        pivotDisabled={ctrl.getPivotDisabled()}
+        pivotRefreshDisabled={ctrl.getPivotRefreshDisabled()}
+        canUndo={ctrl.engine.canUndo()}
+        canRedo={ctrl.engine.canRedo()}
+        onUndo={ctrl.handleUndo}
+        onRedo={ctrl.handleRedo}
+      />
+
+      {ctrl.notice && <NoticeBanner notice={ctrl.notice} onDismiss={ctrl.dismissNotice} />}
+
+      <FormatToolbar
+        activeStyle={ctrl.activeStyle}
+        returnFocusRef={gridRef}
+        canUndo={ctrl.engine.canUndo()}
+        canRedo={ctrl.engine.canRedo()}
+        showFind={ctrl.showFind}
+        showChartPanel={ctrl.showChartPanel}
+        showGridlines={showGridlines}
+        onUndo={ctrl.handleUndo}
+        onRedo={ctrl.handleRedo}
+        onCopy={() => ctrl.handleCopy()}
+        onCut={() => ctrl.handleCut()}
+        onPaste={() => void ctrl.handlePasteFromClipboard()}
+        onToggleBold={ctrl.handleToggleBold}
+        onToggleItalic={ctrl.handleToggleItalic}
+        onSetAlign={ctrl.handleSetAlign}
+        onSetNumFmt={ctrl.handleSetNumFmt}
+        onSetFontColor={ctrl.handleSetFontColor}
+        onSetFillColor={ctrl.handleSetFillColor}
+        onToggleWrap={ctrl.handleToggleWrap}
+        mergeActive={ctrl.mergeActive}
+        onToggleMerge={ctrl.handleToggleMerge}
+        onSetBorders={ctrl.handleSetBorders}
+        onClearSelection={() => ctrl.handleClearRange(ctrl.selection)}
+        freezeMode={ctrl.freezeMode}
+        onSetFreezeMode={ctrl.handleSetFreezeMode}
+        onToggleFind={() => ctrl.setShowFind((prev) => !prev)}
+        onToggleChartPanel={() => ctrl.setShowChartPanel((prev) => !prev)}
+        onToggleGridlines={() => setShowGridlines((prev) => !prev)}
+        onSortAscending={() => ctrl.handleSort('asc')}
+        onSortDescending={() => ctrl.handleSort('desc')}
+        onSortOpen={() => ctrl.openSortDialog()}
+        onInsertRows={() => ctrl.runStructureOp('row', 'insert')}
+        onDeleteRows={() => ctrl.runStructureOp('row', 'delete')}
+        onInsertColumns={() => ctrl.runStructureOp('col', 'insert')}
+        onDeleteColumns={() => ctrl.runStructureOp('col', 'delete')}
+        filterActive={ctrl.filterActive}
+        onToggleAutoFilter={ctrl.handleToggleAutoFilter}
+        onOpenConditionalFormatting={() => ctrl.setShowRulePanel(true)}
+        onInsertPivot={ctrl.openPivotDialog}
+        onRefreshPivot={() => ctrl.refreshPivot(ctrl.activeSheetIndex)}
+        pivotDisabled={ctrl.getPivotDisabled()}
+        pivotRefreshDisabled={ctrl.getPivotRefreshDisabled()}
+        onOpenFunctionCatalog={() => setShowFunctionCatalog((prev) => !prev)}
+        onQuickFormula={handleQuickFormula}
+        onDefineName={ctrl.openDefineName}
+        onOpenNameManager={ctrl.openNameManager}
+        onRequestImport={() => fileInputRef.current?.click()}
+        onExportXlsx={ctrl.handleExportXlsx}
+        onExportOds={ctrl.handleExportOds}
+        onExportCsv={ctrl.handleExportCsv}
+        onToggleHelp={() => {
+          ctrl.setShowCommandPalette(false);
+          ctrl.setShowExamples(false);
+          ctrl.setShowHelp((prev) => !prev);
+        }}
+      />
+
+      <FormulaBar
+        rangeLabel={ctrl.rangeLabel}
+        selectionName={ctrl.selectionName}
+        names={ctrl.sheetNames}
+        value={ctrl.editingCell ? ctrl.editBuffer : ctrl.formulaBarValue}
+        locale={locale}
+        onChange={(val) => {
+          if (ctrl.editingCell) ctrl.setEditBuffer(val);
+          else ctrl.setFormulaBarValue(val);
+        }}
+        onCommit={ctrl.handleFormulaBarCommit}
+        onCancel={() => ctrl.syncFormulaBar(ctrl.activeSheetIndex, ctrl.activeCell)}
+        onInsert={(formula) => ctrl.handleInsertFormula(formula)}
+        onJump={(text) => {
+          ctrl.jumpTo(text);
+          // The sheet keeps the keyboard, so the next key goes to the cell that was jumped to.
+          gridRef.current?.focus();
+        }}
+        onJumpName={(name) => {
+          ctrl.jumpToName(name);
+          gridRef.current?.focus();
+        }}
+        onDefineName={ctrl.openDefineName}
+        onOpenNameManager={ctrl.openNameManager}
+        returnFocusRef={gridRef}
+        onJumpCancel={() => gridRef.current?.focus()}
+        showCatalog={showFunctionCatalog}
+        onToggleCatalog={setShowFunctionCatalog}
+        formulaInputRef={formulaInputRef}
+      />
+
+      {showEmptyStarterHint && (
+        <EmptyStarterHint ctrl={ctrl} onDismiss={() => setEmptyHintDismissed(true)} />
+      )}
+
+      <PivotBar ctrl={ctrl} />
+
+      <div className="og-main-workspace">
+        <div className="og-grid-area">
+          {ctrl.showFind && (
+            <FindReplaceBar
+              query={ctrl.findQuery}
+              replacement={ctrl.replaceText}
+              matchCase={ctrl.matchCase}
+              showReplace={ctrl.showReplace}
+              matchCount={ctrl.findMatches.length}
+              currentMatchIndex={ctrl.currentMatchIndex}
+              onQueryChange={ctrl.handleFindQueryChange}
+              onReplacementChange={ctrl.setReplaceText}
+              onToggleMatchCase={() => ctrl.setMatchCase((prev) => !prev)}
+              onToggleShowReplace={() => ctrl.setShowReplace((prev) => !prev)}
+              onPrev={ctrl.handleFindPrev}
+              onNext={ctrl.handleFindNext}
+              onReplaceOne={ctrl.handleReplaceOne}
+              onReplaceAll={ctrl.handleReplaceAll}
+              onClose={() => ctrl.setShowFind(false)}
+            />
+          )}
+
+          {ctrl.activeSheet && (
+            <SpreadsheetGrid
+              engine={ctrl.engine}
+              sheet={ctrl.activeSheet}
+              sheetIndex={ctrl.activeSheetIndex}
+              version={ctrl.version}
+              viewportRef={gridRef}
+              activeCell={ctrl.activeCell}
+              selection={ctrl.selection}
+              editingCell={ctrl.editingCell}
+              editBuffer={ctrl.editBuffer}
+              findMatches={ctrl.findMatches}
+              currentMatchIndex={ctrl.currentMatchIndex}
+              onSelect={ctrl.handleSelect}
+              onStartEdit={ctrl.handleStartEdit}
+              onChangeEditBuffer={(val) => {
+                ctrl.setEditBuffer(val);
+                ctrl.setFormulaBarValue(val);
+              }}
+              onCommitEdit={ctrl.handleCommitEdit}
+              onCancelEdit={ctrl.handleCancelEdit}
+              onClearRange={ctrl.handleClearRange}
+              onResizeColumn={ctrl.handleResizeColumn}
+              onAutoFitColumn={ctrl.handleAutoFitColumn}
+              onResizeRow={ctrl.handleResizeRow}
+              onAutoFitRow={ctrl.handleAutoFitRow}
+              onCopy={ctrl.handleCopy}
+              onCut={ctrl.handleCut}
+              onPaste={ctrl.handlePaste}
+              onPasteFromSystem={ctrl.handlePasteFromClipboard}
+              onOpenPasteSpecial={ctrl.openPasteSpecial}
+              canPasteSpecial={ctrl.clipboardInfo !== null}
+              onUndo={ctrl.handleUndo}
+              onRedo={ctrl.handleRedo}
+              onFill={ctrl.handleFill}
+              onFillDoubleClick={ctrl.handleFillFromHandle}
+              onFillDown={ctrl.handleFillDown}
+              onFillRight={ctrl.handleFillRight}
+              onFilterValuesChange={ctrl.handleFilterValuesChange}
+              onFilterCriteriaChange={ctrl.handleFilterCriteriaChange}
+              onInsertRow={ctrl.handleInsertRow}
+              onDeleteRow={ctrl.handleDeleteRow}
+              onInsertColumn={ctrl.handleInsertColumn}
+              onDeleteColumn={ctrl.handleDeleteColumn}
+              onHideRows={ctrl.handleHideRows}
+              onUnhideRows={ctrl.handleUnhideRows}
+              onHideCols={ctrl.handleHideCols}
+              onUnhideCols={ctrl.handleUnhideCols}
+              onSort={(row, col) => ctrl.openSortDialog({ row, col })}
+              onSortFilter={ctrl.sortFilterColumn}
+              onDismissNotice={ctrl.dismissNotice}
+              cutSource={
+                ctrl.cutSource && ctrl.activeSheet && ctrl.cutSource.sheetId === ctrl.activeSheet.id
+                  ? ctrl.cutSource.range
+                  : null
+              }
+              onCancelCut={ctrl.cancelCut}
+              onOpenSortDialog={ctrl.openFilterSortDialog}
+              showGridlines={showGridlines}
+            />
+          )}
+        </div>
+
+        {ctrl.showChartPanel && (
+          <SelectionChartPanel
+            rangeLabel={ctrl.rangeLabel}
+            stats={ctrl.stats}
+            charts={ctrl.charts}
+            chartData={ctrl.chartData}
+            onAddChart={ctrl.handleAddChart}
+            onUpdateChart={ctrl.handleUpdateChart}
+            onRemoveChart={ctrl.handleRemoveChart}
+            onExportFailed={() => ctrl.show(t('chart.exportFailed'))}
+            returnFocusRef={gridRef}
+            onClose={() => ctrl.setShowChartPanel(false)}
+          />
+        )}
+      </div>
+
+      <SheetTabsBar
+        sheets={ctrl.sheets}
+        activeSheetIndex={ctrl.activeSheetIndex}
+        stats={ctrl.stats}
+        filterNote={ctrl.filterNote}
+        hasPivot={ctrl.sheets.some((s) => Boolean(s.pivot))}
+        onRefreshPivot={() => ctrl.refreshPivot(ctrl.activeSheetIndex)}
+        onSelectSheet={ctrl.handleSelectSheet}
+        onAddSheet={ctrl.handleAddSheet}
+        onRenameSheet={ctrl.handleRenameSheet}
+        onDeleteSheet={ctrl.handleDeleteSheet}
+        onDuplicateSheet={ctrl.handleDuplicateSheet}
+        onMoveSheet={ctrl.handleMoveSheet}
+      />
+
+      <AppFooter />
+
+      <WorkbenchDialogs
+        ctrl={ctrl}
+        returnFocusRef={gridRef}
+        onStartTour={() => setTourStep(0)}
+        onOpenFunctionCatalog={() => setShowFunctionCatalog(true)}
+      />
+
+      {tourStep !== null && <OnboardingTour onDone={finishTour} />}
+    </div>
+  );
+};

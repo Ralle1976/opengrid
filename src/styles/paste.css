@@ -1,0 +1,52 @@
+/* The paste special: what of the copy is written into the sheet, and whether it is mirrored. */
+.og-paste-panel {
+  max-width: 360px;
+}
+
+.og-paste-form {
+  display: grid;
+  gap: 12px;
+}
+
+.og-paste-choices {
+  display: grid;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.og-paste-legend {
+  padding: 0;
+  font-size: 12px;
+  color: var(--og-text-secondary);
+}
+
+.og-paste-choice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--og-text);
+}
+
+.og-paste-choice input {
+  margin: 0;
+  accent-color: var(--og-accent);
+}
+
+/* A choice the copy cannot offer is said, not shown as a dead box. */
+.og-paste-choice input:disabled + span {
+  color: var(--og-text-muted);
+}
+
+.og-paste-note {
+  margin: 0;
+  color: var(--og-text-secondary);
+  font-size: 12px;
+}
+
+.og-paste-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}

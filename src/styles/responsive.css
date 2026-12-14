@@ -1,0 +1,7 @@
+/* The sheet folds for small windows and phones: the top bar, the ribbon, the status
+   bar, the popovers, and the motion. Each partial carries one breakpoint family, and
+   the order here is the cascade order. */
+@import './responsive.topBar.css';
+@import './responsive.phone.css';
+@import './responsive.landscape.css';
+@import './responsive.narrow.css';

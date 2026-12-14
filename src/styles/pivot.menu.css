@@ -1,0 +1,100 @@
+/* The keyboard states of the field list, the menu that adds a field, and the folding
+   of the dialog on a phone. */
+/* Field list as listbox for keyboard navigation */
+.pivot-dialog__field-list[role="listbox"] .pivot-dialog__field-item {
+  cursor: default;
+}
+
+.pivot-dialog__field-list[role="listbox"] .pivot-dialog__field-item[aria-selected="true"] {
+  background: var(--og-accent-soft);
+}
+
+.pivot-dialog__add-menu-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-sm);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.12);
+  margin-top: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.pivot-dialog__add-menu-item {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--og-text);
+  cursor: pointer;
+  border-bottom: 1px solid var(--og-border);
+}
+
+.pivot-dialog__add-menu-item:last-child {
+  border-bottom: none;
+}
+
+.pivot-dialog__add-menu-item:hover {
+  background: var(--og-header);
+}
+
+.pivot-dialog__add-menu-item[aria-selected="true"] {
+  background: var(--og-accent-soft);
+}
+
+/* A phone folds the four lists into one column and lets the source row wrap:
+   the hint stands under the input instead of squeezing it off the dialog. */
+
+@media (max-width: 640px) {
+  .pivot-dialog__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .pivot-dialog__format-option {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pivot-dialog__format-select,
+  .pivot-dialog__field-list-add,
+  .pivot-dialog__field-item-agg,
+  .pivot-dialog__field-item-remove,
+  .pivot-dialog__btn,
+  .pivot-dialog__add-menu-item {
+    min-height: 44px;
+  }
+
+  .pivot-dialog__field-item-remove {
+    min-width: 44px;
+  }
+
+  .pivot-dialog__source-row {
+    flex-wrap: wrap;
+  }
+
+  .pivot-dialog__source-row .pivot-dialog__field-list-empty {
+    flex-basis: 100%;
+  }
+
+  /* The form stands taller than a phone's window, and a phone has neither an Escape key nor a
+     scrollbar to say so: what the form ends by — its refusal and its row of buttons — keeps its
+     place at the lower edge of the box that scrolls. The margins carry it out to the edges of the
+     box, whose padding it takes over, and the line that parted the buttons from the form parts
+     the standing end from what scrolls under it. */
+  .pivot-dialog__footer {
+    position: sticky;
+    bottom: -14px;
+    margin: 8px -16px -14px;
+    padding: 8px 16px 14px;
+    border-top: 1px solid var(--og-border);
+    background: var(--og-surface);
+  }
+
+  .pivot-dialog__actions {
+    border-top: none;
+    padding-top: 0;
+  }
+}

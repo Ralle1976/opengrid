@@ -1,0 +1,26 @@
+/* OpenGrid's stylesheet only imports. The parts below are its sections in cascade order: a rule
+   overrides what was read before it, so a part may only move together with every rule it relies on. */
+@import './base.css';
+@import './topBar.css';
+@import './buttons.css';
+@import './toolbar.css';
+@import './formulaBar.css';
+@import './grid.css';
+@import './filter.css';
+@import './contextMenu.css';
+@import './statusBar.css';
+@import './popover.css';
+@import './palette.css';
+@import './workspace.css';
+@import './notice.css';
+@import './findBar.css';
+@import './chartRail.css';
+@import './assistants.css';
+@import './menus.css';
+@import './sort.css';
+@import './paste.css';
+@import './names.css';
+@import './printSetup.css';
+@import './pivot.css';
+@import './responsive.css';
+@import './print.css';

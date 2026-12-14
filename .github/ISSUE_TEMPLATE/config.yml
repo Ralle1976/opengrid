@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Ralle1976/opengrid/security/advisories/new
+    about: Report a security issue privately instead of opening a public issue.
+  - name: Documentation & Roadmap
+    url: https://github.com/Ralle1976/opengrid/wiki
+    about: Features, architecture, and roadmap details are maintained in the repository Wiki and README.

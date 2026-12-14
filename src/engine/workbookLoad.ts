@@ -1,0 +1,131 @@
+import { HyperFormula } from 'hyperformula';
+import type { ParsedDefinedName, ParsedSheetData, RawCellValue, SheetMeta } from '../types/grid';
+import { sanitizeFilter } from './autofilter';
+import { sanitizeConditionalRules } from './conditionalFormat';
+import { sanitizeCharts } from './chartFormat';
+import { COLUMN_BUFFER, DEFAULT_COLS, DEFAULT_ROWS, ROW_BUFFER } from './gridDefaults';
+import { clampFreeze } from './freezePanes';
+import { sanitizeHidden } from './hidden';
+import { MAX_COLUMNS, MAX_ROWS, MAX_SHEETS, sheetSizeProblem } from './limits';
+import { sanitizeMerges } from './merges';
+import { sanitizeRowHeights } from './rowHeights';
+import { sanitizePageSetup } from './pageSetup';
+import { loadNames } from './names';
+import { sanitizePivot } from './pivot/pivotDefinition';
+import { rewriteSheetReferences, uniqueSheetNames } from './sheetNames';
+
+/** What loading leaves behind: an engine that holds the sheets and the names, and the names it could not take. */
+export interface LoadedEngine {
+  hf: HyperFormula;
+  sheets: SheetMeta[];
+  refusedNames: string[];
+}
+
+/**
+ * Builds a fresh engine that holds the given sheets and names. When a sheet is refused,
+ * nothing comes back: the engine is dropped and with it every trace of the failed load.
+ */
+export function buildWorkbook(source: ParsedSheetData[], definedNames: ParsedDefinedName[]): LoadedEngine {
+  const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' });
+  try {
+    const sheets = fillWorkbook(hf, source);
+    const refusedNames = loadNames(hf, sheets, definedNames);
+    // Loading is the first entry of the new history; undoing it would empty every sheet.
+    hf.clearUndoStack();
+    return { hf, sheets, refusedNames };
+  } catch (error) {
+    // Only half filled, so the engine is dropped.
+    hf.destroy();
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`${reason} The open workbook was not changed.`);
+  }
+}
+
+function redirectFormulas(cell: RawCellValue, renames: Map<string, string>): RawCellValue {
+  return typeof cell === 'string' && cell.startsWith('=')
+    ? `=${rewriteSheetReferences(cell.slice(1), renames)}`
+    : cell;
+}
+
+/** Fills a fresh formula engine from the given sheets; throws before returning anything unusable. */
+export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): SheetMeta[] {
+  if (source.length > MAX_SHEETS) {
+    throw new Error(
+      `The workbook has ${source.length} sheets, which is more than the ${MAX_SHEETS} sheets supported.`
+    );
+  }
+  // Names are fixed first: a formula may point at a sheet whose name changes on the way.
+  const names = uniqueSheetNames(
+    source.map((sheet, index) =>
+      typeof sheet?.name === 'string' && sheet.name.trim() ? sheet.name : `Sheet${index + 1}`
+    )
+  );
+  const renames = new Map<string, string>();
+  source.forEach((sheet, index) => {
+    if (typeof sheet?.name === 'string' && names[index] !== sheet.name) {
+      renames.set(sheet.name, names[index]);
+    }
+  });
+  const stamp = Date.now();
+
+  return source.map((sheetData, index) => {
+    const name = names[index];
+    if (!sheetData || !Array.isArray(sheetData.data) || sheetData.data.some((row) => !Array.isArray(row))) {
+      throw new Error(`Sheet "${name}" is not a table of rows and columns.`);
+    }
+    const cols = sheetData.data.reduce((widest, row) => Math.max(widest, row.length), 0);
+    const problem = sheetSizeProblem(`Sheet "${name}"`, sheetData.data.length, cols);
+    if (problem) throw new Error(problem);
+
+    const added = hf.addSheet(name);
+    const sheetId = hf.getSheetId(added);
+    if (sheetId === undefined) throw new Error(`Sheet "${name}" could not be created.`);
+    if (sheetData.data.length > 0) {
+      hf.setSheetContent(
+        sheetId,
+        sheetData.data.map((row) => row.map((cell) => redirectFormulas(cell, renames)))
+      );
+    }
+    const rows = Math.min(MAX_ROWS, Math.max(DEFAULT_ROWS, sheetData.data.length + ROW_BUFFER));
+    const columns = Math.min(MAX_COLUMNS, Math.max(DEFAULT_COLS, cols + COLUMN_BUFFER));
+    // A saved band belongs to the sheet it was saved from; the grid may have grown or shrunk since.
+    const freeze = clampFreeze(sheetData.frozenRows, sheetData.frozenCols, { rows, cols: columns });
+    const sheet = {
+      id: `sheet-${index + 1}-${stamp}`,
+      name: added,
+      rows,
+      cols: columns,
+      colWidths: { ...sheetData.colWidths },
+      rowHeights: sanitizeRowHeights(sheetData.rowHeights, rows),
+      styles: { ...sheetData.styles },
+      frozenRows: freeze.rows,
+      frozenCols: freeze.cols,
+      merges: sanitizeMerges(sheetData.merges, { rows, cols: columns, frozenRows: freeze.rows, frozenCols: freeze.cols }),
+    };
+    const charts = sanitizeCharts(sheetData.charts, sheet);
+    const redirectedRules =
+      renames.size > 0 && sheetData.conditionalFormats
+        ? sheetData.conditionalFormats.map((rule) => ({
+            ...rule,
+            value: rule.value.startsWith('=')
+              ? `=${rewriteSheetReferences(rule.value.slice(1), renames)}`
+              : rule.value,
+            ...(rule.value2?.startsWith('=')
+              ? { value2: `=${rewriteSheetReferences(rule.value2.slice(1), renames)}` }
+              : {}),
+          }))
+        : sheetData.conditionalFormats;
+    return {
+      ...sheet,
+      // A filter, its rules and the charts come from a file or a saved session, so they are cut to the sheet.
+      filter: sanitizeFilter(sheetData.filter, sheet),
+      hiddenRows: sanitizeHidden(sheetData.hiddenRows, rows),
+      hiddenCols: sanitizeHidden(sheetData.hiddenCols, columns),
+      conditionalFormats: sanitizeConditionalRules(redirectedRules, sheet),
+      charts: charts.length > 0 ? charts : undefined,
+      pageSetup: sanitizePageSetup(sheetData.pageSetup, sheet),
+      // A source sheet that got another name on the way in is found under that name again.
+      pivot: sanitizePivot(sheetData.pivot, renames),
+    };
+  });
+}

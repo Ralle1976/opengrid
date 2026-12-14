@@ -1,0 +1,231 @@
+/* The chevron beside the Name Box and the list it opens, the manager of the names and the
+   form that defines or changes one. Only tokens from tokens.css; the two dialogs lie in a
+   SuiteModal and so above the sheet. */
+
+/* --- The chevron beside the Name Box -------------------------------------- */
+/* The box and its chevron are one field: the box gives up its right edge, the chevron carries it. */
+.og-name-list {
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 100%;
+}
+
+.og-name-list .og-menu-btn {
+  justify-content: center;
+  width: 24px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--og-border);
+  border-radius: 0;
+  background: var(--og-header);
+  color: var(--og-text-muted);
+}
+
+.og-name-list .og-menu-btn:hover,
+.og-name-list .og-menu-btn[aria-expanded='true'] {
+  background: var(--og-header-hover);
+  color: var(--og-text);
+}
+
+.og-name-list .og-menu-chevron {
+  margin-left: 0;
+}
+
+/* A long name is cut with an ellipsis; the tooltip of its item says what it stands for. */
+.og-names-entry {
+  display: block;
+  max-width: 280px;
+  overflow: hidden;
+  line-height: 30px;
+  text-overflow: ellipsis;
+}
+
+/* --- The manager and the form --------------------------------------------- */
+.og-names-panel {
+  max-width: 660px;
+}
+
+.og-names-intro {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--og-text-secondary);
+}
+
+.og-names-problem {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--og-danger);
+}
+
+.og-names-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.og-names-empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--og-text-secondary);
+}
+
+/* Fixed columns: a long expression or comment wraps in its own column instead of
+   pushing the buttons of its row out of the dialog. */
+.og-names-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.og-names-table th,
+.og-names-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--og-gridline);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.og-names-table th:nth-child(1) {
+  width: 22%;
+}
+
+.og-names-table th:nth-child(2) {
+  width: 26%;
+}
+
+.og-names-table th:nth-child(3) {
+  width: 14%;
+}
+
+.og-names-table th:nth-child(4) {
+  width: 22%;
+}
+
+.og-names-table thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--og-text-muted);
+}
+
+.og-names-name {
+  display: block;
+  font-weight: 600;
+}
+
+.og-names-scope {
+  display: block;
+  font-size: 11.5px;
+  color: var(--og-text-muted);
+}
+
+.og-names-refers {
+  font-family: var(--og-font-mono);
+  font-size: 12px;
+}
+
+.og-names-comment {
+  color: var(--og-text-secondary);
+}
+
+.og-names-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.og-names-footer {
+  margin-top: 14px;
+}
+
+/* The question about a deletion stands under the row of its name, on the colour of the danger. */
+.og-names-ask td {
+  padding: 8px 10px;
+  background: var(--og-danger-soft);
+}
+
+.og-names-ask p {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--og-danger);
+}
+
+.og-names-form {
+  display: grid;
+  gap: 12px;
+}
+
+.og-names-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--og-text-secondary);
+}
+
+.og-names-field .og-input,
+.og-names-field .og-select {
+  width: 100%;
+  color: var(--og-text);
+}
+
+/* The field whose answer was refused is marked where the answer was typed. */
+.og-names-field [aria-invalid='true'] {
+  border-color: var(--og-danger);
+}
+
+.og-names-note {
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: var(--og-text-muted);
+}
+
+/* A narrow screen stacks the cells of a row; each cell says its column itself. */
+@media (max-width: 640px) {
+  .og-names-table,
+  .og-names-table tbody,
+  .og-names-table tr,
+  .og-names-table th,
+  .og-names-table td {
+    display: block;
+    width: auto;
+  }
+
+  .og-names-table thead {
+    display: none;
+  }
+
+  .og-names-table tbody tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--og-border);
+  }
+
+  .og-names-table th,
+  .og-names-table td {
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .og-names-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11.5px;
+    color: var(--og-text-muted);
+  }
+
+  .og-names-ask {
+    padding: 0;
+    border: 0;
+  }
+
+  .og-names-ask td {
+    padding: 8px 10px;
+    border-radius: var(--og-radius-sm);
+  }
+
+  .og-names-ask td::before {
+    content: none;
+  }
+}

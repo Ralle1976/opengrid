@@ -1,0 +1,249 @@
+/* Mobile responsiveness */
+@media (max-width: 640px) {
+  .og-topbar {
+    height: 50px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  .og-topbar-actions {
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .og-topbar-actions .og-btn {
+    height: 44px;
+    min-width: 31px;
+    padding: 0 5px;
+  }
+
+  .og-ribbon-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    align-items: stretch;
+    height: auto;
+    min-height: 44px;
+    padding: 2px 6px 0;
+    gap: 2px;
+  }
+
+  .og-ribbon-tab {
+    padding: 0 12px;
+    font-size: 13px;
+    height: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .og-ribbon-tab.is-active {
+    height: 44px;
+  }
+
+  .og-ribbon-collapse-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .og-ribbon-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px 8px;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .og-ribbon-group {
+    flex-shrink: 0;
+  }
+
+  .og-ribbon-controls {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-height: 44px;
+  }
+
+  .og-toolbar .og-btn,
+  .og-toolbar .og-select {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .og-toolbar .og-btn-icon {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .og-color-btn > .og-btn-icon {
+    min-width: 48px;
+    height: 44px;
+  }
+
+  .og-color-pop {
+    grid-template-columns: repeat(4, 32px);
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .og-swatch {
+    width: 32px;
+    height: 32px;
+  }
+
+  .og-ribbon-group-label,
+  .og-toolbar .og-divider-v {
+    display: none;
+  }
+
+  .og-statusbar {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    padding: 4px 8px;
+    gap: 4px;
+  }
+
+  .og-sheet-tabs {
+    overflow-x: auto;
+    max-width: 100%;
+    align-items: center;
+  }
+
+  .og-sheet-tab {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 12px;
+  }
+
+  .og-sheet-add {
+    width: 40px;
+    height: 40px;
+  }
+
+  .og-sheet-pivot-refresh {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 10px;
+  }
+
+  .og-pivot-bar {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .og-pivot-bar .og-btn {
+    min-height: 44px;
+  }
+
+  .og-telemetry {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .og-telemetry-hide-sm {
+    display: none;
+  }
+
+  .og-formula-bar {
+    height: 44px;
+  }
+
+  .og-cell-badge {
+    min-width: 56px;
+    padding: 0 6px;
+  }
+
+  .og-name-box {
+    width: 62px;
+  }
+
+  .og-name-list .og-menu-btn {
+    width: 28px;
+  }
+
+  .og-formula-action-btn {
+    width: 36px;
+  }
+
+  .og-fx-button {
+    width: 38px;
+  }
+
+  .og-popover-backdrop {
+    padding: 12px;
+    align-items: flex-start;
+    padding-top: 24px;
+  }
+
+  .og-popover {
+    padding: 14px 16px;
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+  }
+
+  .og-command-palette {
+    padding: 0;
+  }
+
+  /* A phone has no room for a command name next to its shortcut; wrap the name instead of cutting it. */
+  .og-command-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .og-command-item .og-kbd {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Floating, the bar would span the whole grid and sit on top of the match it points at. */
+  .og-grid-area {
+    flex-direction: column;
+  }
+
+  .og-findbar {
+    position: static;
+    flex-shrink: 0;
+    margin: 6px 8px;
+    max-width: none;
+    box-shadow: none;
+  }
+}
+
+/* Wider portrait phones (390px+) can spare wider horizontal touch targets while staying on 1 row. */
+@media (min-width: 385px) and (max-width: 640px) {
+  .og-topbar-actions .og-btn {
+    min-width: 36px;
+    padding: 0 6px;
+  }
+}
+
+/* Narrow 320px phones keep all 8 top-bar actions on a single row with zero overflow. */
+@media (max-width: 359px) {
+  .og-topbar {
+    height: 42px;
+    padding: 0 4px;
+    gap: 2px;
+  }
+
+  .og-topbar-actions {
+    gap: 2px;
+  }
+
+  .og-topbar-actions .og-btn {
+    height: 34px;
+    min-width: 0;
+    padding: 0 4px;
+    gap: 2px;
+  }
+
+  .og-topbar-actions .og-btn-icon {
+    width: 28px;
+  }
+}

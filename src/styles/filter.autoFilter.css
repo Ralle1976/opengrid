@@ -1,0 +1,163 @@
+/* The auto-filter: the button in the head cell of a column and the list of its values. */
+
+/* The button in the head cell of the filter range; it sits at the right edge of the cell. */
+.og-filter-button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--og-radius-sm);
+  background: transparent;
+  color: var(--og-text-secondary);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.og-filter-button:hover {
+  border-color: var(--og-border-strong);
+  background: var(--og-header);
+  color: var(--og-accent);
+}
+
+.og-filter-button.is-active {
+  background: var(--og-accent-soft);
+  border-color: var(--og-accent);
+  color: var(--og-accent);
+}
+
+/* The list of the values of a column, hanging under the button that opened it. */
+.og-filter-menu {
+  position: fixed;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  width: min(210px, calc(100vw - 16px));
+  /* Tall enough for the boxes of the values under the two sort commands, the search and the
+     conditions in either language, and never taller than the window. */
+  max-height: min(490px, calc(100vh - 16px));
+  /* A window too short for all of it scrolls the whole list, the conditions included. */
+  overflow-y: auto;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-md);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.12);
+  font-size: 12.5px;
+}
+
+.og-filter-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--og-gridline);
+  font-weight: 600;
+}
+
+.og-filter-search {
+  padding: 7px 10px;
+}
+
+.og-filter-search .og-input {
+  width: 100%;
+  height: 26px;
+  font-size: 12px;
+}
+
+/* The two sort commands over the list of values, one under the other the way a spreadsheet lists
+   them. They give with their words: a long label wraps instead of running past the list. */
+.og-filter-sort {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px 2px;
+}
+
+.og-filter-sort .og-btn {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 26px;
+  padding: 3px 8px;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+}
+
+.og-filter-sort .og-btn:hover:not(:disabled) {
+  border-color: var(--og-border-strong);
+  background: var(--og-header-hover);
+}
+
+.og-filter-menu-list {
+  overflow-y: auto;
+  /* Never fewer than three boxes in view: ticking them is what the list is for. */
+  min-height: 98px;
+  padding: 6px 10px;
+  display: grid;
+  gap: 4px;
+}
+
+.og-filter-menu-foot {
+  padding: 7px 10px;
+  border-top: 1px solid var(--og-gridline);
+  color: var(--og-text-secondary);
+  font-size: 11.5px;
+}
+
+.og-filter-criteria {
+  border-top: 1px solid var(--og-gridline);
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.og-filter-criteria-title {
+  font-size: 11px;
+  color: var(--og-text-secondary);
+}
+
+.og-filter-cond {
+  display: grid;
+  /* minmax(0, …) keeps an input's own width from blowing the menu open; the
+     comparison needs the wider share, its value is usually a short text. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 6px;
+}
+
+.og-filter-cond .og-select,
+.og-filter-cond .og-input {
+  min-width: 0;
+  width: 100%;
+}
+
+.og-filter-criteria-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.og-filter-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.og-filter-check input {
+  margin: 0;
+  accent-color: var(--og-accent);
+}
+
+.og-filter-empty {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--og-text-secondary);
+}

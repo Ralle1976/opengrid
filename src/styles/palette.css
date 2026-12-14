@@ -1,0 +1,102 @@
+/* Ctrl+K Command Palette */
+.og-command-palette {
+  max-width: 540px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.og-command-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--og-border);
+  background: var(--og-canvas);
+}
+
+.og-command-search-icon {
+  color: var(--og-text-muted);
+  flex-shrink: 0;
+}
+
+.og-command-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--og-text);
+  font-size: 13.5px;
+  outline: none;
+}
+
+.og-command-input::placeholder {
+  color: var(--og-text-muted);
+}
+
+.og-command-list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  /* Every command stays on screen without scrolling; the cap only bounds very long lists.
+     The list grows with the command count and the screen is its limit, not a fixed height:
+     a command added later must not push the last one out of sight. */
+  max-height: calc(100vh - 160px);
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.og-command-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--og-radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--og-text);
+}
+
+.og-command-item.is-active {
+  background: var(--og-accent-soft);
+  color: var(--og-accent);
+}
+
+.og-command-item-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.og-command-category {
+  font-family: var(--og-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--og-text-muted);
+  min-width: 42px;
+}
+
+.og-command-item.is-active .og-command-category {
+  color: var(--og-accent);
+}
+
+.og-command-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.og-command-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--og-text-muted);
+}

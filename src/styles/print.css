@@ -1,0 +1,81 @@
+/* What lands on the paper: the sheet and nothing else. The window around it - the bars,
+   the menus, the rail - is not part of the sheet, so it does not print. The grid gives up
+   its scroll window, so every row of the sheet reaches the paper. The page itself - paper,
+   margins and scale - comes from the sheet's page setup, which the app writes as an @page
+   rule beside this sheet; with no setup it is the ledger's wide A4. */
+@media print {
+  /* A cell or a column the print area leaves out takes no room on the paper. */
+  .og-print-outside {
+    display: none !important;
+  }
+
+  .og-grid-table col.og-print-outside {
+    width: 0 !important;
+  }
+
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  .og-topbar,
+  .og-toolbar,
+  .og-formula-bar,
+  .og-statusbar,
+  .og-app-footer,
+  .og-inspector-rail,
+  .og-findbar,
+  .og-notice,
+  .og-popover-backdrop,
+  .og-popover,
+  .og-command-palette,
+  .og-context-menu,
+  .og-filter-menu {
+    display: none !important;
+  }
+
+  .og-workbench,
+  .og-main-workspace,
+  .og-grid-area,
+  .og-grid-viewport {
+    display: block;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  .og-grid-table {
+    width: 100%;
+    table-layout: auto;
+    user-select: text;
+  }
+
+  .og-col-header,
+  .og-row-header,
+  .og-corner-header {
+    background: #fff;
+    color: var(--og-text-muted);
+  }
+
+  .og-cell {
+    height: 20px;
+    padding: 2px 5px;
+    font-size: 10pt;
+  }
+
+  .og-cell-editor,
+  .og-fill-handle,
+  .og-filter-button,
+  .og-col-resize {
+    display: none !important;
+  }
+
+  .og-cell.is-active {
+    outline: none;
+  }
+}

@@ -1,0 +1,235 @@
+import React, { useState } from 'react';
+import { Plus, RefreshCw, X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
+import type { SelectionStats, SheetMeta } from '../types/grid';
+import { BuildVersion } from './BuildVersion';
+import { ContextMenu, type ContextMenuEntry } from './ContextMenu';
+import { keepGridFocus } from './keepGridFocus';
+
+interface SheetTabsBarProps {
+  sheets: SheetMeta[];
+  activeSheetIndex: number;
+  stats: SelectionStats;
+  /** How much of its table the auto-filter still shows; nothing when it hides no row. */
+  filterNote?: string;
+  onSelectSheet: (index: number) => void;
+  onAddSheet: () => void;
+  onRenameSheet: (index: number, name: string) => void;
+  onDeleteSheet: (index: number) => void;
+  /** Copies the sheet, with its content and its look. */
+  onDuplicateSheet: (index: number) => void;
+  /** Moves the sheet to another place among the tabs. */
+  onMoveSheet: (index: number, direction: 'left' | 'right') => void;
+  /** Whether the workbook contains at least one pivot sheet for 1-click refresh. */
+  hasPivot?: boolean;
+  /** Recalculates the active/matching pivot sheet(s) from their source range. */
+  onRefreshPivot?: () => void;
+}
+
+function fmtStat(val: number): string {
+  return Number.isInteger(val) ? val.toLocaleString('en-US') : val.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+export const SheetTabsBar: React.FC<SheetTabsBarProps> = ({
+  sheets,
+  activeSheetIndex,
+  stats,
+  filterNote,
+  onSelectSheet,
+  onAddSheet,
+  onRenameSheet,
+  onDeleteSheet,
+  onDuplicateSheet,
+  onMoveSheet,
+  hasPivot = false,
+  onRefreshPivot,
+}) => {
+  const { t } = useI18n();
+  const [renamingIndex, setRenamingIndex] = useState<number | null>(null);
+  const [renameText, setRenameText] = useState('');
+  // The menu of a right click on a tab.
+  const [tabMenu, setTabMenu] = useState<{ index: number; anchor: { left: number; top: number } } | null>(null);
+
+  const tabEntries = (index: number): ContextMenuEntry[] => [
+    {
+      id: 'rename',
+      label: t('menu.renameSheet'),
+      onSelect: () => {
+        setRenamingIndex(index);
+        setRenameText(sheets[index].name);
+      },
+    },
+    { id: 'duplicate', label: t('menu.duplicateSheet'), onSelect: () => onDuplicateSheet(index) },
+    { id: 'sep-1', label: '', separator: true },
+    {
+      id: 'move-left',
+      label: t('menu.moveSheetLeft'),
+      disabled: index === 0,
+      onSelect: () => onMoveSheet(index, 'left'),
+    },
+    {
+      id: 'move-right',
+      label: t('menu.moveSheetRight'),
+      disabled: index === sheets.length - 1,
+      onSelect: () => onMoveSheet(index, 'right'),
+    },
+    { id: 'sep-2', label: '', separator: true },
+    {
+      id: 'delete',
+      label: t('menu.deleteSheet'),
+      disabled: sheets.length <= 1,
+      onSelect: () => onDeleteSheet(index),
+    },
+  ];
+
+  const commitRename = () => {
+    if (renamingIndex !== null) {
+      onRenameSheet(renamingIndex, renameText);
+      setRenamingIndex(null);
+    }
+  };
+
+  return (
+    <footer className="og-statusbar">
+      <div
+        className="og-sheet-tabs"
+        role="tablist"
+        aria-label={t('tabs.aria')}
+        onMouseDown={(e) => {
+          // A name being typed is committed by the blur of its field, which a click elsewhere causes.
+          if (renamingIndex === null) keepGridFocus(e);
+        }}
+      >
+        {sheets.map((sheet, idx) => {
+          const isActive = idx === activeSheetIndex;
+          return (
+            <div
+              key={sheet.id}
+              role="tab"
+              aria-selected={isActive}
+              tabIndex={0}
+              className={`og-sheet-tab ${isActive ? 'is-active' : ''}`}
+              onClick={() => onSelectSheet(idx)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setTabMenu({ index: idx, anchor: { left: e.clientX, top: e.clientY } });
+              }}
+              onDoubleClick={() => {
+                setRenamingIndex(idx);
+                setRenameText(sheet.name);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectSheet(idx);
+                }
+              }}
+            >
+              {renamingIndex === idx ? (
+                <input
+                  type="text"
+                  autoFocus
+                  value={renameText}
+                  onChange={(e) => setRenameText(e.target.value)}
+                  onBlur={commitRename}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitRename();
+                    if (e.key === 'Escape') setRenamingIndex(null);
+                  }}
+                  style={{ width: 90, fontSize: 12, padding: '0 4px' }}
+                />
+              ) : (
+                <span>{sheet.name}</span>
+              )}
+              {sheets.length > 1 && (
+                <span
+                  className="og-sheet-close"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={t('tabs.deleteAria', { name: sheet.name })}
+                  title={t('tabs.deleteAria', { name: sheet.name })}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteSheet(idx);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    // The tab is the focus target of the row; the delete is its own.
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onDeleteSheet(idx);
+                  }}
+                >
+                  <X size={11} />
+                </span>
+              )}
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          className="og-btn og-btn-icon og-sheet-add"
+          onClick={onAddSheet}
+          title={t('tabs.add')}
+          aria-label={t('tabs.add')}
+        >
+          <Plus size={13} />
+        </button>
+        {hasPivot && onRefreshPivot && (
+          <button
+            type="button"
+            className="og-btn og-btn-xs og-sheet-pivot-refresh"
+            data-sheet-pivot-refresh
+            onClick={onRefreshPivot}
+            title={t('topbar.pivotRefreshTitle')}
+            aria-label={t('topbar.pivotRefresh')}
+          >
+            <RefreshCw size={12} aria-hidden="true" />
+            <span>{t('topbar.pivotRefresh')}</span>
+          </button>
+        )}
+      </div>
+
+      {tabMenu ? (
+        <ContextMenu
+          anchor={tabMenu.anchor}
+          entries={tabEntries(tabMenu.index)}
+          ariaLabel={t('tabs.aria')}
+          onClose={() => setTabMenu(null)}
+        />
+      ) : null}
+
+      <div className="og-telemetry" aria-label={t('telemetry.aria')}>
+        <span className="og-status-ready og-telemetry-hide-sm">
+          <span className="og-status-dot" aria-hidden="true" />
+          {t('status.ready')}
+        </span>
+        <span>
+          {t('telemetry.count')} <strong>{stats.count}</strong>
+        </span>
+        {stats.numericCount > 0 && (
+          <>
+            <span>
+              {t('telemetry.sum')} <strong>{fmtStat(stats.sum)}</strong>
+            </span>
+            <span className="og-telemetry-hide-sm">
+              {t('telemetry.avg')} <strong>{fmtStat(stats.avg)}</strong>
+            </span>
+            <span className="og-telemetry-hide-sm">
+              {t('telemetry.min')} <strong>{fmtStat(stats.min)}</strong>
+            </span>
+            <span className="og-telemetry-hide-sm">
+              {t('telemetry.max')} <strong>{fmtStat(stats.max)}</strong>
+            </span>
+          </>
+        )}
+        {filterNote ? (
+          <span className="og-filter-note" role="status">
+            {filterNote}
+          </span>
+        ) : null}
+        <BuildVersion />
+      </div>
+    </footer>
+  );
+};

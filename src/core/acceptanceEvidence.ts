@@ -1,0 +1,24 @@
+/**
+ * Where each acceptance criterion of docs/ACCEPTANCE_TESTS.md is proven. The table is kept
+ * apart from the test that reads it, so that the test stays small while the list grows, and
+ * in parts by the sections of the document, so that none of them outgrows a file.
+ */
+import { BASE_EVIDENCE } from './acceptanceEvidence.base';
+import { FEATURE_EVIDENCE } from './acceptanceEvidence.features';
+import { SHEET_EVIDENCE } from './acceptanceEvidence.sheet';
+import { GATE_EVIDENCE } from './acceptanceEvidence.gates';
+import { WAVE18_EVIDENCE } from './acceptanceEvidence.wave18';
+import { G2_EVIDENCE } from './acceptanceEvidence.g2';
+import { G3_EVIDENCE } from './acceptanceEvidence.g3';
+import { WAVE20_EVIDENCE } from './acceptanceEvidence.wave20';
+
+export const AT_TRACEABILITY: Record<string, { evidence: string[]; description: string }> = {
+  ...BASE_EVIDENCE,
+  ...GATE_EVIDENCE,
+  ...FEATURE_EVIDENCE,
+  ...SHEET_EVIDENCE,
+  ...WAVE18_EVIDENCE,
+  ...G2_EVIDENCE,
+  ...G3_EVIDENCE,
+  ...WAVE20_EVIDENCE,
+};

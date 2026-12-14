@@ -1,0 +1,197 @@
+/* The row and header geometry. src/engine/gridDefaults.ts reads the same numbers to place a
+   frozen band, and gridGeometry.test.ts fails when the two drift apart. */
+:root {
+  --og-row-height: 26px;
+  --og-header-height: 26px;
+  --og-row-header-width: 46px;
+}
+
+/* Grid Container */
+.og-grid-viewport {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  background: var(--og-surface);
+  outline: none;
+}
+
+.og-grid-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  width: max-content;
+  user-select: none;
+}
+
+.og-corner-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  width: var(--og-row-header-width);
+  min-width: var(--og-row-header-width);
+  height: var(--og-header-height);
+  background: var(--og-header);
+  border-right: 1px solid var(--og-border-strong);
+  border-bottom: 1px solid var(--og-border-strong);
+  cursor: pointer;
+}
+
+.og-corner-header::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 0 7px 7px;
+  border-color: transparent transparent var(--og-border-strong) transparent;
+}
+
+.og-corner-header:hover::after {
+  border-color: transparent transparent var(--og-accent) transparent;
+}
+
+.og-col-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--og-header-height);
+  padding: 0 6px;
+  background: var(--og-header);
+  border-right: 1px solid var(--og-border);
+  border-bottom: 1px solid var(--og-border-strong);
+  font-family: var(--og-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--og-text-secondary);
+  text-align: center;
+  position: sticky;
+}
+
+.og-col-header.is-selected {
+  background: var(--og-header-active);
+  color: var(--og-accent);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--og-accent);
+}
+
+.og-col-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.og-col-resize:hover {
+  background: var(--og-accent);
+}
+
+/* The handle on the lower edge of a row head, the way a column's handle sits on its right edge. */
+.og-row-resize {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5px;
+  cursor: row-resize;
+}
+
+.og-row-resize:hover {
+  background: var(--og-accent);
+}
+
+/* The marker on a header beside a run of hidden rows or columns; a click shows them again.
+   It sits on the edge the hidden run begins behind, so it names the run it brings back. */
+.og-unhide-marker {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: var(--og-radius-sm);
+  background: transparent;
+  color: var(--og-text-secondary);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.og-unhide-marker::before {
+  content: '▸';
+}
+
+.og-unhide-marker:hover {
+  background: var(--og-accent-soft);
+  color: var(--og-accent);
+}
+
+/* The rows hidden behind a row head lie below it. */
+.og-row-header .og-unhide-marker {
+  left: 2px;
+  bottom: 0;
+  height: 12px;
+}
+
+.og-row-header .og-unhide-marker::before {
+  content: '▾';
+}
+
+/* The columns hidden behind a column head lie to its right, behind the handle that sizes it. */
+.og-col-header .og-unhide-marker {
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+}
+
+/* A run that begins at the first row or column has no head in front of it: its marker
+   hangs on the head behind it and points back at the run it brings back. */
+.og-row-header .og-unhide-marker.is-leading {
+  bottom: auto;
+  top: 0;
+}
+
+.og-row-header .og-unhide-marker.is-leading::before {
+  content: '▴';
+}
+
+.og-col-header .og-unhide-marker.is-leading {
+  right: auto;
+  left: 2px;
+}
+
+.og-col-header .og-unhide-marker.is-leading::before {
+  content: '◂';
+}
+
+.og-row-header {
+  position: sticky;
+  left: 0;
+  z-index: 15;
+  width: var(--og-row-header-width);
+  min-width: var(--og-row-header-width);
+  height: var(--og-row-height);
+  padding: 0 6px;
+  background: var(--og-header);
+  border-right: 1px solid var(--og-border-strong);
+  border-bottom: 1px solid var(--og-gridline);
+  font-family: var(--og-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--og-text-muted);
+  text-align: right;
+}
+
+.og-row-header.is-selected {
+  background: var(--og-header-active);
+  color: var(--og-accent);
+  font-weight: 700;
+  box-shadow: inset -2px 0 0 var(--og-accent);
+}
