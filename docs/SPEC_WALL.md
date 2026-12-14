@@ -180,7 +180,28 @@ OpenGrid is a local-first, browser-based spreadsheet workbench built with clean-
 - Macros / VBA execution, and the evaluation of any formula that reaches a program outside the page.
 - A **live** pivot table: the pivot of section 2.19 writes a sheet of values and is rebuilt by an explicit refresh. Drill-down, `GETPIVOTDATA`, pivot filter fields, calculated fields and more than one column field are out of scope, each named in the form.
 - Reading or writing a native pivot object of Excel or Calc (`pivotCache`, `pivotTable`), as the charts of a sheet are not written as native chart objects either.
-- DOM grid virtualization for 100k+ rows, and chart objects floating on the grid canvas; the charts of a sheet live in the rail beside the grid.
+- Chart objects floating directly over the grid cells (charts live in the side rail beside the grid).
 
 ## 5. Verification Gates
 A release candidate passes five commands: `npm run build`, `npm test`, `npm run proof` (rendered desktop and mobile screenshots), `npm run veto` (the buyer objections decided against the production build in a real browser) and `npm run hygiene` (zero-leak guard over the worktree and the full history). `ci.yml` runs the first two and the last on every push; proof and veto need a browser and are run by hand. The release steps and gates are in `docs/RELEASE_CHECKLIST.md`. The G2 wave adds the objections BV-34 to BV-39 for the pivot, the two chart kinds and the two safety gates; the criteria are recorded in `docs/ACCEPTANCE_TESTS.md`.
+
+## 6. Wave G4 — Excel Pro Parity Scope (`v0.4.0`)
+
+Every feature in this wave preserves zero external network calls (`AT-14`), opt-in local storage (`keep`), DE/EN localization, `<= 350 LOC` per `src/` file, and responsive Desktop (`1440×900`), Mobile (`390×844`), and Landscape (`852×393`) UX (`>= 44×44 px` touch targets, WCAG AA contrast).
+
+1. **Data Validation & In-Cell Dropdowns (`src/engine/validation.ts`, `src/engine/io/xlsxValidation.ts`, `src/components/ValidationDialog.tsx`):**
+   - Rules: List (comma-separated values or sheet range e.g. `=Sheet1!$A$2:$A$10` with interactive in-cell dropdown arrow + `Alt+Down`), Whole Number, Decimal, Date, Text Length; optional Input Prompt tooltip and Error Alert (`stop` / `warning` / `info`).
+   - Full Undo/Redo, session persistence, and `.xlsx` (`<dataValidations>`) / `.ods` round-trip.
+2. **Cell Comments / Notes (`src/engine/comments.ts`, `src/engine/io/xlsxComments.ts`, `src/components/CommentPopover.tsx`):**
+   - Red corner triangle indicator, hover preview, add/edit/delete via context menu / Review ribbon / `Shift+F2`, comments drawer, `.xlsx` (`xl/comments1.xml`) & `.ods` (`office:annotation`) round-trip.
+3. **Cell Hyperlinks (`src/engine/hyperlinks.ts`, `src/components/HyperlinkDialog.tsx`):**
+   - Insert/Edit/Remove hyperlink (`Ctrl+Shift+K` / Insert ribbon / context menu) for strict `https://`, `http://`, `mailto:` URLs (explicitly rejecting `javascript:`/`data:`) or internal sheet/cell jumps (`#Summary!A1`), styled clickable link trigger, `.xlsx`/`.ods` round-trip.
+4. **Data Tools Pro, Goal Seek & Formatting Depth (`src/engine/dataTools.ts`, `src/engine/goalSeek.ts`, `src/components/DataToolsDialogs.tsx`):**
+   - **Remove Duplicates** (column checkboxes, header toggle, summary banner, 1-step Undo).
+   - **Text to Columns** (delimited: comma/semicolon/tab/space/custom, live preview table, split into right columns, 1-step Undo).
+   - **Goal Seek / Zielwertsuche** (Set cell, To value, By changing cell — iterative bisection/secant solver over HyperFormula DAG with convergence guard & max iterations + 1-step Undo).
+   - **Formatting Depth:** Underline, Strikethrough, Vertical alignment (`top`/`middle`/`bottom`), Scientific (`0.00E+00`) & Accounting/Custom number formats persisted in `.xlsx`/`.ods`.
+5. **Sheet Protection & Grid Virtualization (`src/engine/protection.ts`, `src/components/useVirtualGrid.ts`):**
+   - Toggle Sheet Protection (per-cell `locked` flag, unlocked cells editable, protected edit shows clear notice, `.xlsx` `<sheetProtection>` round-trip).
+   - Row/column viewport windowing (virtualization with overscan) keeping large sheets responsive while preserving selection, keyboard jumps, freeze panes, and merged cells.
+6. **Traceability:** New acceptance criteria (`AT-*`) and `src/core/acceptanceEvidence*.ts` entries are added atomically with their tests (`src/core/acceptanceCoverage.test.ts` stays green).
