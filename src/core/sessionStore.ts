@@ -1,6 +1,8 @@
 import type {
   AutoFilter,
   CellAddress,
+  CellComment,
+  CellHyperlink,
   CellRange,
   CellStyle,
   ConditionalFormatRule,
@@ -8,6 +10,8 @@ import type {
   PageSetup,
   ParsedDefinedName,
   RawCellValue,
+  SheetProtection,
+  ValidationRule,
 } from '../types/grid';
 import type { SheetChart } from '../types/chart';
 import type { PivotDefinition } from '../types/pivot';
@@ -52,6 +56,13 @@ export interface SheetSnapshot {
   pageSetup?: PageSetup;
   /** The definition of the pivot that writes into the sheet; absent where the sheet is no target of one. */
   pivot?: PivotDefinition;
+  /** The rules that hold a value given to a cell; absent in snapshots written before they existed. */
+  validations?: ValidationRule[];
+  /** The notes and the links of the cells, keyed "row:col"; absent where no cell carries one. */
+  comments?: Record<string, CellComment>;
+  hyperlinks?: Record<string, CellHyperlink>;
+  /** The lock of the sheet; absent where the sheet is open. */
+  protection?: SheetProtection;
 }
 
 export interface WorkbookSnapshot {

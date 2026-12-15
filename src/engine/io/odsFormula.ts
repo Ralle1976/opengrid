@@ -64,7 +64,7 @@ function bracketEnd(text: string, from: number): number {
 }
 
 /** A sheet the way an A1 formula spells it: in quotes where the bare spelling would not hold. */
-function sheetInAddress(sheet: string): string {
+export function sheetInAddress(sheet: string): string {
   return /^[A-Za-z_][A-Za-z0-9_]*$/.test(sheet) ? sheet : `'${sheet.split("'").join("''")}'`;
 }
 

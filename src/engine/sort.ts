@@ -1,5 +1,6 @@
 import type { HyperFormula, RawCellContent } from 'hyperformula';
 import { colIndexToLabel, formatCellRef, normalizeRange } from './address';
+import { moveLineExtras } from './sheetExtras';
 import { formulaReadsCell, ownSheetLinesRead, shiftFormulaRefs, type MovingLines } from './formulaShift';
 import { planSortOrder } from './sortOrder';
 import type { CellRange, SheetMeta } from '../types/grid';
@@ -259,7 +260,10 @@ export function sortSheetRange(
   blockLines.push(...lines.slice(headerLines + order.length));
 
   hf.setCellContents({ sheet: sheetId, row: minRow, col: minCol }, across ? transpose(blockLines) : blockLines);
-  moveStyles(sheet, { firstLine: firstDataLine, lastLine: lastMovingLine, minPlace, maxPlace }, order, across);
+  const sorted = { firstLine: firstDataLine, lastLine: lastMovingLine, minPlace, maxPlace };
+  moveStyles(sheet, sorted, order, across);
+  // A note or a link on a sorted cell travels with its line, the way its look does.
+  moveLineExtras(sheet, sorted, order, across);
 
   return {
     sortedLines: order.length,

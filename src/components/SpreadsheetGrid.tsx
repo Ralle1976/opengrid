@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { colIndexToLabel, normalizeRange, styleKey } from '../engine/address';
-import { FilterColumnMenu } from './FilterColumnMenu';
+import { normalizeRange, styleKey } from '../engine/address';
 import { GridColumnHeads } from './GridColumnHeads';
 import { GridBody } from './GridBody';
 import { GridMenuHost } from './GridMenuHost';
-import { handleEditorKeyDown, handleGridViewportKeyDown } from './gridKeyboard';
+import { GridFilterMenu } from './GridFilterMenu';
+import { useGridKeyHandlers } from './useGridKeyHandlers';
 import { useRevealActiveCell } from './gridScroll';
+import { handleEditorKeyDown } from './gridKeyboard';
 import { anchorOf } from './mergeLayout';
 import { useI18n } from '../i18n/I18nContext';
 import { useColumnResize } from './useColumnResize';
@@ -68,6 +69,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
   onCancelCut,
   onOpenSortDialog,
   showGridlines = true,
+  cells,
   viewportRef: givenViewportRef,
 }) => {
   const ownViewportRef = useRef<HTMLDivElement>(null);
@@ -124,15 +126,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
   const startResizeRow = useRowResize({ sheet, onResize: onResizeRow });
   const fill = useFillDrag(selection, sheet.rows, sheet.cols, onFill);
 
-  const {
-    filterMenu: openFilter,
-    openFilterMenu,
-    handleScroll: handleFilterScroll,
-    closeFilterMenu,
-    allowedValuesOf: allowedOf,
-    criteriaOf: criteriaFor,
-    valuesOf,
-  } = useFilterMenu({
+  const filterMenu = useFilterMenu({
     engine,
     sheet,
     sheetIndex,
@@ -176,13 +170,37 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
   const showFilterMenu = (col: number, anchor: DOMRect) => {
     const vp = viewportRef.current;
     const currentScroll = vp ? { left: vp.scrollLeft, top: vp.scrollTop } : { left: 0, top: 0 };
-    openFilterMenu(col, anchor, currentScroll);
+    filterMenu.openFilterMenu(col, anchor, currentScroll);
   };
 
   const handleViewportScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const vp = e.currentTarget;
-    handleFilterScroll(vp.scrollLeft, vp.scrollTop);
+    filterMenu.handleScroll(vp.scrollLeft, vp.scrollTop);
   };
+
+  const keyHandlers = useGridKeyHandlers({
+    engine,
+    sheet,
+    sheetIndex,
+    activeCell,
+    selection,
+    editingCell,
+    hiddenRows,
+    hiddenCols,
+    onSelect,
+    onStartEdit,
+    onClearRange,
+    onCopy,
+    onCut,
+    onPaste,
+    onUndo,
+    onRedo,
+    onFillDown,
+    onFillRight,
+    onDismissNotice,
+    onCancelCut,
+    cells,
+  });
 
   return (
     <div
@@ -194,45 +212,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
       aria-rowcount={sheet.rows}
       aria-colcount={sheet.cols}
       onScroll={handleViewportScroll}
-      onKeyDown={(e) =>
-        handleGridViewportKeyDown(e, {
-          sheet,
-          activeCell,
-          selection,
-          editingCell,
-          hiddenRows,
-          hiddenCols,
-          // What the workbook stores (skipping hidden rows), so style-only cells read as empty.
-          cellFilled: (row, col) => !hiddenRows.has(row) && engine.getRawInput(sheetIndex, row, col) !== '',
-          onSelect,
-          onStartEdit,
-          onClearRange,
-          onCopy,
-          onCut,
-          onPaste,
-          onUndo,
-          onRedo,
-          onFillDown,
-          onFillRight,
-          onDismissNotice,
-          onCancelCut,
-        })
-      }
-      onCopy={(e) => {
-        if (editingCell) return;
-        e.preventDefault();
-        e.clipboardData.setData('text/plain', onCopy());
-      }}
-      onCut={(e) => {
-        if (editingCell) return;
-        e.preventDefault();
-        e.clipboardData.setData('text/plain', onCut());
-      }}
-      onPaste={(e) => {
-        if (editingCell) return;
-        e.preventDefault();
-        onPaste(e.clipboardData.getData('text/plain'));
-      }}
+      {...keyHandlers}
     >
       <table ref={tableRef} className="og-grid-table">
         <GridColumnHeads
@@ -273,6 +253,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
           cutSource={cutSource}
           editorRef={editorRef}
           freezeOf={freezeOf}
+          cells={cells}
           onRowSelect={selectRow}
           onRowContextMenu={(e, row) => menu.openContextMenu(e, { kind: 'row', row })}
           onRowUnhide={(run) => onUnhideRows({ run })}
@@ -313,32 +294,18 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
         onSort={onSort}
         onOpenPasteSpecial={onOpenPasteSpecial}
         canPasteSpecial={canPasteSpecial}
+        cells={cells}
         onClose={menu.closeContextMenu}
       />
-      {openFilter && filter ? (
-        <FilterColumnMenu
-          columnLabel={colIndexToLabel(openFilter.col)}
-          // Read on every render, so the list follows the sheet while it is open.
-          values={valuesOf(openFilter.col)}
-          allowed={allowedOf(openFilter.col)}
-          criteria={criteriaFor(openFilter.col)}
-          onCriteriaChange={(criteria) => onFilterCriteriaChange(openFilter.col, criteria)}
+      {filter ? (
+        <GridFilterMenu
+          menu={filterMenu}
           hiddenCount={filterHiddenRows.size}
-          anchor={openFilter.anchor}
-          onChange={(values) => onFilterValuesChange(openFilter.col, values)}
-          onClose={closeFilterMenu}
-          onSort={(direction) => {
-            // The sorted rows are what the list was after: it steps aside, and the keys go back
-            // to the grid instead of staying on a button that is gone.
-            onSortFilter(direction, openFilter.col);
-            closeFilterMenu();
-            viewportRef.current?.focus();
-          }}
-          onSortDialog={() => {
-            // The list steps aside before the dialog opens, so that only one of them is on the screen.
-            closeFilterMenu();
-            onOpenSortDialog(openFilter.col);
-          }}
+          onChange={onFilterValuesChange}
+          onCriteriaChange={onFilterCriteriaChange}
+          onSort={onSortFilter}
+          onSortDialog={onOpenSortDialog}
+          returnFocusRef={viewportRef}
         />
       ) : null}
     </div>

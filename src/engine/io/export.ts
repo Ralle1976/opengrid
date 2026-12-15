@@ -6,6 +6,9 @@ import { injectOdsMerges } from './odsMerges';
 import { injectOdsNames } from './odsNames';
 import { injectOdsSettings } from './odsSettings';
 import { injectOdsCharts, injectOdsFeatures } from './odsFeatures';
+import { injectOdsComments } from './odsComments';
+import { injectOdsProtection } from './odsProtection';
+import { injectOdsValidations } from './odsValidation';
 import { buildSheetJsWorkbook } from './sheetJsWorkbook';
 import { injectOdsPivots, injectXlsxPivots } from './pivotXml';
 import type { UnsafeSheetCells } from './unsafeCells';
@@ -17,6 +20,7 @@ import {
 } from './xlsxFeatures';
 import { injectXlsxNames } from './xlsxNames';
 import { injectXlsxPageSetup } from './xlsxPageSetup';
+import { injectXlsxValidations } from './xlsxValidation';
 
 /**
  * Writes the frozen band into each sheet's `<sheetView>`, which the library does not do.
@@ -93,15 +97,21 @@ export function buildWorkbookFile(
     const styled = injectOdsStylesAndColWidths(new Uint8Array(rawOds), engine);
     // The merged blocks travel as span counts and covered cells inside content.xml.
     const merged = injectOdsMerges(styled, engine);
+    // The rules that hold the cells name every cell they hold, so they go in before anything else rebuilds the rows.
+    const validated = injectOdsValidations(merged, engine);
     // The filter of a table and the rules of its cells travel as well.
-    const featured = injectOdsFeatures(merged, engine);
+    const featured = injectOdsFeatures(validated, engine);
     // The charts of a sheet travel in the content of the file.
     const charted = injectOdsCharts(featured, engine);
     // The names travel in the content too: the ones of the workbook behind the tables, the ones of a sheet inside it.
     const named = injectOdsNames(charted, engine, sheetNames, unsafeNames);
     // The definition of a pivot stands on the sheet it writes into, behind everything else of the sheet.
     const pivoted = injectOdsPivots(named, engine);
-    return { bytes: injectOdsSettings(pivoted, engine), unsafe, unsafeNames };
+    // The library writes the notes as annotations and the links as text:a; the author of a note goes in behind it.
+    const commented = injectOdsComments(pivoted, engine);
+    // Protection travels as table:protected on the table.
+    const protected_ = injectOdsProtection(commented, engine);
+    return { bytes: injectOdsSettings(protected_, engine), unsafe, unsafeNames };
   }
 
   // Despite the option's name the library returns an ArrayBuffer, which a byte array's set() ignores.
@@ -112,12 +122,15 @@ export function buildWorkbookFile(
   // The filter and the rules of the cells travel as well, in the parts the schema names.
   const filtered = injectXlsxAutoFilter(panned, engine);
   const ruled = injectXlsxConditionalFormats(filtered, engine, sheetNames);
+  // The rules that hold the cells go behind the ones that colour them, ahead of the links.
+  const validated = injectXlsxValidations(ruled, engine, sheetNames);
   // The names travel in the workbook part, the charts of a sheet in the extension of its worksheet.
-  const named = injectXlsxNames(ruled, engine, sheetNames, unsafeNames);
+  const named = injectXlsxNames(validated, engine, sheetNames, unsafeNames);
   // The page of a sheet travels in its worksheet, its print area as a name of the workbook.
   const paged = injectXlsxPageSetup(named, engine, sheetNames);
   const charted = injectXlsxCharts(paged, engine);
   // The definition of a pivot travels in the extension of the worksheet it writes into.
+  // The notes, the links and the protection of a sheet the library writes itself, from the cells and the view.
   return { bytes: injectXlsxPivots(charted, engine), unsafe, unsafeNames };
 }
 

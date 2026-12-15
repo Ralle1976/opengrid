@@ -7,6 +7,7 @@ import type { WorkbookEngine } from '../workbookEngine';
 import { excelNumFmt } from './formats';
 import { fileSheets } from './fileNames';
 import { inspectFormula } from './formulaSafety';
+import { attachNotesAndLinks } from './notesWrite';
 import type { UnsafeSheetCells } from './unsafeCells';
 
 // The codes Excel writes for its error values; an error outside this table is stored as its text.
@@ -88,6 +89,10 @@ export function buildSheetJsWorkbook(
       }
     }
 
+    // A cell that carries only a note or a link gets an element of its own; the library
+    // writes nothing for a hole, and what the cell carried would go with it.
+    if (meta) attachNotesAndLinks(ws, meta, format);
+
     // The ODS post-processing declares the columns itself; the library would declare them again.
     if (format === 'xlsx' && meta) {
       // Gaps stay holes: an empty entry makes the library name a style that does not exist.
@@ -122,6 +127,8 @@ export function buildSheetJsWorkbook(
       // element for it - the colour would be lost. A cell with a format is enough for the
       // library to write one, so the style has a place to go.
       addStyleCells(ws, meta.styles);
+      // A locked sheet names its lock; the lock of a single cell travels in the styles part.
+      if (meta.protection?.enabled) ws['!protect'] = {};
     }
 
     XLSX.utils.book_append_sheet(wb, ws, finalNames[idx]);

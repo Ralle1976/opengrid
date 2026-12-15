@@ -2,9 +2,12 @@ import * as XLSX from 'xlsx';
 import type { AutoFilter, ConditionalFormatRule } from '../../types/grid';
 import type { SheetChart } from '../../types/chart';
 import type { PivotDefinition } from '../../types/pivot';
+import type { ValidationRule } from '../../types/validation';
 import { parseChartsXml } from './chartXml';
 import { parseOdsAutoFilter } from './odsFilterRead';
 import { parseOdsConditionalFormats } from './odsRulesRead';
+import { parseOdsProtection } from './odsProtection';
+import { parseOdsValidations } from './odsValidationRead';
 import { parsePivotXml } from './pivotXml';
 import { getXmlAttr } from './xml';
 import { MAX_COLUMNS, MAX_ROWS } from '../limits';
@@ -12,8 +15,9 @@ import { MAX_COLUMNS, MAX_ROWS } from '../limits';
 export { parseOdsAutoFilter } from './odsFilterRead';
 export { parseOdsConditionalFormats } from './odsRulesRead';
 /**
- * Reads the auto-filter and the conditional formatting back out of an .ods. A file that
- * cannot be read simply has neither - the import never fails because of them.
+ * Reads the auto-filter, the rules of the cells, their validations and the protection
+ * back out of an .ods. A file that cannot be read simply has none - the import never
+ * fails because of them.
  */
 
 /**
@@ -63,8 +67,9 @@ export function parseOdsHidden(
 }
 
 /**
- * The auto-filter and the rules of every sheet of a package, keyed by the name of the
- * sheet. A package that cannot be read gives neither.
+ * The auto-filter, the rules of the cells, their validations and the protection of
+ * every sheet of a package, keyed by the name of the sheet. A package that cannot be
+ * read gives none of them.
  */
 export function parseOdsFeatures(
   buffer: ArrayBuffer
@@ -75,6 +80,8 @@ export function parseOdsFeatures(
   hiddenRows: Map<string, number[]>;
   hiddenCols: Map<string, number[]>;
   pivots: Map<string, PivotDefinition>;
+  validations: Map<string, ValidationRule[]>;
+  protected: Map<string, true>;
 } {
   const filter = new Map<string, AutoFilter>();
   const rules = new Map<string, ConditionalFormatRule[]>();
@@ -82,6 +89,8 @@ export function parseOdsFeatures(
   const hiddenRows = new Map<string, number[]>();
   const hiddenCols = new Map<string, number[]>();
   const pivots = new Map<string, PivotDefinition>();
+  const validations = new Map<string, ValidationRule[]>();
+  const protected_ = new Map<string, true>();
   try {
     const cfb = XLSX.CFB.read(new Uint8Array(buffer), { type: 'array' });
     const read = (path: string): string | undefined => {
@@ -92,7 +101,7 @@ export function parseOdsFeatures(
       );
     };
     const contentXml = read('content.xml');
-    if (!contentXml) return { filter, rules, charts, hiddenRows, hiddenCols, pivots };
+    if (!contentXml) return { filter, rules, charts, hiddenRows, hiddenCols, pivots, validations, protected: protected_ };
     const stylesXml = read('styles.xml') ?? '';
     for (const [name, value] of parseOdsAutoFilter(contentXml)) filter.set(name, value);
     for (const [name, value] of parseOdsConditionalFormats(contentXml, stylesXml)) rules.set(name, value);
@@ -102,10 +111,14 @@ export function parseOdsFeatures(
       if (value.rows.length > 0) hiddenRows.set(name, value.rows);
       if (value.cols.length > 0) hiddenCols.set(name, value.cols);
     }
+    for (const [name, value] of parseOdsValidations(contentXml)) validations.set(name, value);
+    for (const table of contentXml.matchAll(/<table:table\b([^>]*)>/g)) {
+      if (parseOdsProtection(table[1])) protected_.set(getXmlAttr(table[1], 'table:name') ?? '', true);
+    }
   } catch {
-    // A package that cannot be read simply has neither.
+    // A package that cannot be read simply has none.
   }
-  return { filter, rules, charts, hiddenRows, hiddenCols, pivots };
+  return { filter, rules, charts, hiddenRows, hiddenCols, pivots, validations, protected: protected_ };
 }
 
 /**

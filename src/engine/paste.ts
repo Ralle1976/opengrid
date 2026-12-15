@@ -1,5 +1,6 @@
 import type { HyperFormula } from 'hyperformula';
 import { parseUserInput, styleKey } from './address';
+import { setKeyed } from './cellMeta';
 import { shiftFormulaRefs } from './formulaShift';
 import { transposeFormulaRefs } from './formulaTranspose';
 import { moveFormulaRefs, type MoveFollow } from './moveFormulas';
@@ -266,6 +267,12 @@ export function pasteInto(
         const key = styleKey(placement.targetRow, placement.targetCol);
         if (source.style) sheet.styles[key] = { ...source.style };
         else delete sheet.styles[key];
+        // A link lands with a copy the way the look does; a note lands only with a
+        // move, the way a spreadsheet leaves a note where it was written.
+        if (mode === 'all') {
+          sheet.hyperlinks = setKeyed(sheet.hyperlinks, key, source.link ? { ...source.link } : undefined);
+          if (follow) sheet.comments = setKeyed(sheet.comments, key, source.note ? { ...source.note } : undefined);
+        }
       }
     }
   });

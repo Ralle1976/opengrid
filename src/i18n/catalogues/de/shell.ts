@@ -184,4 +184,5 @@ export const shellDe: Record<keyof typeof shellEn, string> = {
   'examples.newBlankBtn': 'Leeres Blatt starten',
   'examples.close': 'Schließen',
   'examples.loadedNotice': 'Beispiel-Arbeitsmappe geladen: {title}',
+  'common.close': 'Schließen',
 };

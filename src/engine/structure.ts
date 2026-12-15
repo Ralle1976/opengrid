@@ -1,43 +1,17 @@
 import { HyperFormula } from 'hyperformula';
-import { styleKey } from './address';
 import { shiftFilter } from './autofilter';
 import { shiftConditionalRules } from './conditionalFormat';
 import { copyChart } from './chartFormat';
+import { placeAfterRemoval, removeKeyedLines, shiftKeyed } from './cellMeta';
 import { shiftHidden } from './hidden';
 import { shiftMerges } from './merges';
 import { sheetSizeProblem } from './limits';
-import type { CellAddress, CellStyle, SheetMeta } from '../types/grid';
+import { shiftRules } from './validation';
+import type { CellAddress, SheetMeta } from '../types/grid';
 import type { SheetChart } from '../types/chart';
 
 export type StructureAxis = 'row' | 'col';
 export type StructureOp = 'insert' | 'delete';
-
-/** Moves the "row:col"-keyed cell styles along when rows or columns are inserted or deleted. */
-export function shiftStyles(
-  styles: Record<string, CellStyle>,
-  axis: StructureAxis,
-  at: number,
-  count: number,
-  op: StructureOp
-): Record<string, CellStyle> {
-  const next: Record<string, CellStyle> = {};
-  for (const [key, style] of Object.entries(styles)) {
-    const [rawRow, rawCol] = key.split(':');
-    let row = Number(rawRow);
-    let col = Number(rawCol);
-    const index = axis === 'row' ? row : col;
-    if (op === 'delete' && index >= at && index < at + count) continue;
-    if (op === 'insert' && index >= at) {
-      if (axis === 'row') row += count;
-      else col += count;
-    } else if (op === 'delete' && index >= at + count) {
-      if (axis === 'row') row -= count;
-      else col -= count;
-    }
-    next[styleKey(row, col)] = style;
-  }
-  return next;
-}
 
 /** Moves the sizes keyed by row or column index the same way the rows or columns themselves move. */
 export function shiftSizes(
@@ -54,6 +28,19 @@ export function shiftSizes(
     if (op === 'insert' && index >= at) moved = index + count;
     else if (op === 'delete' && index >= at + count) moved = index - count;
     next[moved] = width;
+  }
+  return next;
+}
+
+/** The sizes after lines were taken away at many places in one go; `gone` names them from the smallest on. */
+export function removeSizes(
+  widths: Record<number, number>,
+  gone: readonly number[]
+): Record<number, number> {
+  const next: Record<number, number> = {};
+  for (const [rawIndex, width] of Object.entries(widths)) {
+    const landed = placeAfterRemoval(gone, Number(rawIndex));
+    if (landed >= 0) next[landed] = width;
   }
   return next;
 }
@@ -142,15 +129,20 @@ export function applyStructureOp(
     if (axis === 'row') hf.removeRows(sheetId, [start, moved]);
     else hf.removeColumns(sheetId, [start, moved]);
   }
-  sheet.styles = shiftStyles(sheet.styles, axis, start, moved, op);
+  // The styles and what single cells carry - a note, a link - are keyed by "row:col"
+  // and move with the cells they belong to.
+  sheet.styles = shiftKeyed(sheet.styles, axis, start, moved, op) ?? {};
   if (axis === 'col') {
     sheet.colWidths = shiftSizes(sheet.colWidths, start, moved, op);
   } else if (sheet.rowHeights) {
     sheet.rowHeights = shiftSizes(sheet.rowHeights, start, moved, op);
   }
   sheet.merges = shiftMerges(sheet.merges, axis, start, moved, op);
+  sheet.comments = shiftKeyed(sheet.comments, axis, start, moved, op);
+  sheet.hyperlinks = shiftKeyed(sheet.hyperlinks, axis, start, moved, op);
   // The filter and the rules point at cells, so they follow the cells they cover.
   sheet.filter = shiftFilter(sheet.filter, axis, start, moved, op);
+  sheet.validations = shiftRules(sheet.validations, axis, start, moved, op);
   sheet.conditionalFormats = shiftConditionalRules(sheet.conditionalFormats, axis, start, moved, op);
   sheet.charts = shiftCharts(sheet.charts, axis, start, moved, op);
   // The rows and columns hidden by hand follow the ones that were hidden before the move.
@@ -162,4 +154,54 @@ export function applyStructureOp(
     sheet.cols = Math.max(1, sheet.cols + (op === 'insert' ? wanted : -moved));
   }
   return true;
+}
+
+/**
+ * Takes rows or columns away at many places in one go: `lines` names each one that goes,
+ * numbered as the sheet stands before. What a single take does - moving the cells, rewriting
+ * the references, moving the look and the rest of the sheet meta - happens the same way,
+ * only in one pass over the sheet instead of one per line. Returns how many lines went; the
+ * grid keeps at least one row and one column, the way a single take does.
+ */
+export function applyStructureRemoval(
+  hf: HyperFormula,
+  sheetId: number,
+  sheet: SheetMeta,
+  axis: StructureAxis,
+  lines: readonly number[]
+): number {
+  const { height, width } = hf.getSheetDimensions(sheetId);
+  const span = axis === 'row' ? height : width;
+  const gone = [...new Set(lines)].filter((line) => line >= 0 && line < span).sort((a, b) => a - b);
+  if (gone.length >= span) gone.pop();
+  if (gone.length === 0) return 0;
+  // Lines that lie next to each other go as one run.
+  const runs: [number, number][] = [];
+  for (const line of gone) {
+    const last = runs[runs.length - 1];
+    if (last && last[0] + last[1] === line) last[1] += 1;
+    else runs.push([line, 1]);
+  }
+  if (axis === 'row') hf.removeRows(sheetId, ...runs);
+  else hf.removeColumns(sheetId, ...runs);
+  sheet.styles = removeKeyedLines(sheet.styles, axis, gone) ?? {};
+  sheet.comments = removeKeyedLines(sheet.comments, axis, gone);
+  sheet.hyperlinks = removeKeyedLines(sheet.hyperlinks, axis, gone);
+  if (axis === 'col') sheet.colWidths = removeSizes(sheet.colWidths, gone);
+  else if (sheet.rowHeights) sheet.rowHeights = removeSizes(sheet.rowHeights, gone);
+  // The rest is short - merged blocks, the filter, the rules, the charts, the hidden lines -
+  // so each run moves it the way a single take would.
+  for (let index = runs.length - 1; index >= 0; index--) {
+    const [start, count] = runs[index];
+    sheet.merges = shiftMerges(sheet.merges, axis, start, count, 'delete');
+    sheet.filter = shiftFilter(sheet.filter, axis, start, count, 'delete');
+    sheet.validations = shiftRules(sheet.validations, axis, start, count, 'delete');
+    sheet.conditionalFormats = shiftConditionalRules(sheet.conditionalFormats, axis, start, count, 'delete');
+    sheet.charts = shiftCharts(sheet.charts, axis, start, count, 'delete');
+    sheet.hiddenRows = axis === 'row' ? shiftHidden(sheet.hiddenRows, start, count, 'delete') : sheet.hiddenRows;
+    sheet.hiddenCols = axis === 'col' ? shiftHidden(sheet.hiddenCols, start, count, 'delete') : sheet.hiddenCols;
+  }
+  if (axis === 'row') sheet.rows = Math.max(1, sheet.rows - gone.length);
+  else sheet.cols = Math.max(1, sheet.cols - gone.length);
+  return gone.length;
 }

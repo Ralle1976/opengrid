@@ -4,6 +4,11 @@ import { printEn } from './catalogues/en/print';
 import { shellEn } from './catalogues/en/shell';
 import { sortingEn } from './catalogues/en/sorting';
 import { workbenchEn } from './catalogues/en/workbench';
+import { commentsEn } from './catalogues/en/comments';
+import { dataToolsEn } from './catalogues/en/dataTools';
+import { hyperlinksEn } from './catalogues/en/hyperlinks';
+import { protectionEn } from './catalogues/en/protection';
+import { validationEn } from './catalogues/en/validation';
 import { de } from './de';
 import { en } from './en';
 import type { Messages } from './messages';
@@ -29,10 +34,21 @@ describe('locale dictionaries', () => {
     }
   });
 
-  // The dictionary is the spread of five catalogues: a key that two of them carry would
+  // The dictionary is the spread of ten catalogues: a key that two of them carry would
   // be heard from the last one only, and the compiler would not say a word.
   it('keeps every key in one catalogue', () => {
-    const catalogues = [shellEn, workbenchEn, dataEn, sortingEn, printEn];
+    const catalogues = [
+      shellEn,
+      workbenchEn,
+      dataEn,
+      sortingEn,
+      printEn,
+      validationEn,
+      commentsEn,
+      hyperlinksEn,
+      dataToolsEn,
+      protectionEn,
+    ];
     const seen = new Map<string, number>();
     catalogues.forEach((catalogue, index) => {
       for (const key of Object.keys(catalogue)) {

@@ -1,6 +1,8 @@
 import * as XLSX from 'xlsx';
 import type {
   AutoFilter,
+  CellComment,
+  CellHyperlink,
   CellStyle,
   ConditionalFormatRule,
   MergeRect,
@@ -8,6 +10,7 @@ import type {
   PageSetup,
   RawCellValue,
   UnsafeCell,
+  ValidationRule,
 } from '../../types/grid';
 import type { SheetChart } from '../../types/chart';
 import { styleKey } from '../address';
@@ -18,6 +21,30 @@ import { ImportError } from './errors';
 import { inspectFormula } from './formulaSafety';
 import type { OdsSheetExtras } from './odsStyles';
 import { fillColorFromXlsxStyle } from './xlsxStyle';
+import { decodeXmlEntities } from './xml';
+
+/**
+ * What the package of the spreadsheet format says of a sheet that the library
+ * leaves out. Each part is read by its own reader and handed over beside the
+ * library's read of the sheet.
+ */
+export interface FileSheetExtras {
+  styles?: Record<string, CellStyle>;
+  filter?: AutoFilter;
+  rules?: ConditionalFormatRule[];
+  charts?: SheetChart[];
+  hiddenRows?: number[];
+  hiddenCols?: number[];
+  pageSetup?: PageSetup;
+  /** The validation rules the worksheet names. */
+  validations?: ValidationRule[];
+  /** Comments on cells. */
+  comments?: Record<string, CellComment>;
+  /** Hyperlinks on cells. */
+  hyperlinks?: Record<string, CellHyperlink>;
+  /** Set when the lock of the sheet is on. */
+  protected?: boolean;
+}
 
 function valueOf(cell: XLSX.CellObject): RawCellValue {
   if (cell.f) return normalizeImportedFormula(cell.f);
@@ -59,26 +86,23 @@ export function readSheet(
   name: string,
   filename: string,
   extra?: OdsSheetExtras,
-  fileStyles?: Record<string, CellStyle>,
-  fileFilter?: AutoFilter,
-  fileRules?: ConditionalFormatRule[],
-  fileCharts?: SheetChart[],
-  fileHiddenRows?: number[],
-  fileHiddenCols?: number[],
-  filePageSetup?: PageSetup,
+  file: FileSheetExtras = {},
   inOds = false
 ): ParsedSheetData {
   const sheet = workbook.Sheets[rawName];
   // The declared !ref may claim the whole grid; only real cells decide the size.
+  // An empty cell the library kept for a note or a link is one; one kept for a style alone is not.
   let rows = 0;
   let cols = 0;
   for (const address of Object.keys(sheet)) {
-    if (address.startsWith('!') || sheet[address]?.t === 'z') continue;
-    const cell = XLSX.utils.decode_cell(address);
-    rows = Math.max(rows, cell.r + 1);
-    cols = Math.max(cols, cell.c + 1);
+    if (address.startsWith('!')) continue;
+    const cell = sheet[address];
+    if (cell?.t === 'z' && !cell.c && !cell.l) continue;
+    const at = XLSX.utils.decode_cell(address);
+    rows = Math.max(rows, at.r + 1);
+    cols = Math.max(cols, at.c + 1);
   }
-  const styles: Record<string, CellStyle> = { ...(extra?.styles ?? {}), ...(fileStyles ?? {}) };
+  const styles: Record<string, CellStyle> = { ...(extra?.styles ?? {}), ...(file.styles ?? {}) };
   // A cell that only wears a style reaches beyond the values; the sheet is that big.
   for (const key of Object.keys(styles)) {
     const [row, col] = key.split(':').map(Number);
@@ -118,12 +142,23 @@ export function readSheet(
 
   const data: RawCellValue[][] = [];
   const unsafeCells: UnsafeCell[] = [];
+  const comments: Record<string, CellComment> = {};
+  const hyperlinks: Record<string, CellHyperlink> = {};
   for (let r = 0; r < rows; r++) {
     const row: RawCellValue[] = [];
     for (let c = 0; c < cols; c++) {
       const cell = sheet[XLSX.utils.encode_cell({ r, c })];
       row.push(keptValueOf(cell ? valueOf(cell) : null, r, c, unsafeCells, inOds));
       const key = styleKey(r, c);
+      // A note hangs on its cell whether or not the cell holds a value; a text document forgets who wrote it.
+      const note = cell?.c?.[0];
+      if (note?.t) comments[key] = note.a ? { text: note.t, author: note.a } : { text: note.t };
+      const link = cell?.l;
+      if (link?.Target) {
+        // The library hands the tooltip of the spreadsheet format over the way the part spells it, entities and all.
+        const tooltip = link.Tooltip && !inOds ? decodeXmlEntities(link.Tooltip) : link.Tooltip;
+        hyperlinks[key] = tooltip ? { target: link.Target, tooltip } : { target: link.Target };
+      }
       // The file's own styles part knows more than the library hands over; it comes first.
       const style: CellStyle = { ...(styles[key] ?? {}) };
       const numFmt = excelFormatToNumFmt(cell?.z);
@@ -149,6 +184,7 @@ export function readSheet(
       merges.push(rect);
     }
   }
+  const protectedSheet = file.protected || extra?.protection?.enabled;
   return {
     name,
     data,
@@ -158,12 +194,16 @@ export function readSheet(
     merges,
     frozenRows: extra?.freeze?.rows ?? 0,
     frozenCols: extra?.freeze?.cols ?? 0,
-    filter: fileFilter ?? extra?.filter,
-    conditionalFormats: fileRules ?? extra?.conditionalFormats,
-    charts: fileCharts ?? extra?.charts,
+    filter: file.filter ?? extra?.filter,
+    conditionalFormats: file.rules ?? extra?.conditionalFormats,
+    charts: file.charts ?? extra?.charts,
     ...(unsafeCells.length > 0 ? { unsafeCells } : {}),
-    hiddenRows: fileHiddenRows ?? extra?.hiddenRows,
-    hiddenCols: fileHiddenCols ?? extra?.hiddenCols,
-    pageSetup: filePageSetup,
+    hiddenRows: file.hiddenRows ?? extra?.hiddenRows,
+    hiddenCols: file.hiddenCols ?? extra?.hiddenCols,
+    pageSetup: file.pageSetup,
+    validations: file.validations ?? extra?.validations,
+    comments: Object.keys(comments).length > 0 ? comments : undefined,
+    hyperlinks: Object.keys(hyperlinks).length > 0 ? hyperlinks : undefined,
+    protection: protectedSheet ? { enabled: true } : undefined,
   };
 }

@@ -1,4 +1,8 @@
 import { type CellValue } from 'hyperformula';
+import type { CellComment } from '../types/comments';
+import type { CellHyperlink } from '../types/hyperlinks';
+import type { SheetProtection } from '../types/protection';
+import type { ValidationRule } from '../types/validation';
 import type {
   AutoFilter,
   CellBounds,
@@ -18,6 +22,7 @@ import { hiddenRowsOf } from './autofilter';
 import { type BorderMode } from './borders';
 import { type FormulaLocale } from './formulaLocale';
 import { inspectFormula } from './io/formulaSafety';
+import { ValidationGate } from './validationRead';
 import { WorkbookCore } from './workbookCore';
 import {
   columnExtentOf,
@@ -35,6 +40,13 @@ import {
  * The state and the plumbing of the history are WorkbookCore's.
  */
 export class Workbook extends WorkbookCore {
+  /** Holds what a user types up to the rules of validation; the interface asks before it writes. */
+  public readonly gate = new ValidationGate({
+    sheets: () => this.book.live(),
+    display: (sheetIndex, row, col) => this.cellDisplay(sheetIndex, row, col),
+    evaluate: (sheetIndex, formula) => this.evaluateFormula(sheetIndex, formula),
+    locale: () => this.locale,
+  });
   /**
    * What a column shows, row by row, for as far as the sheet holds data. A column that is
    * fitted reads its content from here, so it never walks the empty rest of the grid.
@@ -233,6 +245,31 @@ export class Workbook extends WorkbookCore {
   /** The conditional formatting rules of a sheet, in the order they are applied. */
   public conditionalRulesOf(sheetIndex: number): ConditionalFormatRule[] {
     return this.features.conditionalRulesOf(sheetIndex);
+  }
+
+  /** Sets the rules of validation of a sheet; an empty list takes them all off. */
+  public setValidations(sheetIndex: number, rules: readonly ValidationRule[]): SheetMeta[] {
+    return this.features.setValidations(sheetIndex, rules);
+  }
+
+  /** Puts a note on a cell, or takes it off when nothing is given. */
+  public setCellComment(sheetIndex: number, row: number, col: number, note?: CellComment): SheetMeta[] {
+    return this.features.setComment(sheetIndex, row, col, note);
+  }
+
+  /** Puts a link on a cell, or takes it off when nothing is given. */
+  public setCellHyperlink(
+    sheetIndex: number,
+    row: number,
+    col: number,
+    link?: CellHyperlink
+  ): SheetMeta[] {
+    return this.features.setHyperlink(sheetIndex, row, col, link);
+  }
+
+  /** Locks a sheet against changes to its cells, or takes the lock off. */
+  public setSheetProtection(sheetIndex: number, protection?: SheetProtection): SheetMeta[] {
+    return this.features.setProtection(sheetIndex, protection);
   }
 
   /** Adds a chart to a sheet; it reads its series from the range it is given. */

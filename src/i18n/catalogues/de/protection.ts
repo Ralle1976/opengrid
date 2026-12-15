@@ -1,0 +1,30 @@
+// Wave G4 - Protection (German)
+import type { protectionEn } from '../en/protection';
+
+export const protectionDe: Record<keyof typeof protectionEn, string> = {
+  'cmd.data.protection.toggle': 'Blatt schützen',
+  'protection.blocked': 'Dieses Blatt ist geschützt. Hebe den Schutz auf, um seine Zellen zu ändern.',
+  'toolbar.protection': 'Schützen',
+  'toolbar.protectionTitle': 'Blatt schützen oder Schutz aufheben',
+  'protection.dialog.title': 'Blattschutz',
+  'protection.dialog.currentlyProtected': 'Dieses Blatt ist geschützt.',
+  'protection.dialog.currentlyUnprotected': 'Dieses Blatt ist nicht geschützt.',
+  'protection.dialog.protect': 'Blatt schützen',
+  'protection.dialog.unprotect': 'Schutz aufheben',
+  'protection.dialog.password': 'Kennwort (optional)',
+  'protection.dialog.passwordPlaceholder': 'Kennwort eingeben',
+  'protection.dialog.confirmPassword': 'Kennwort bestätigen',
+  'protection.dialog.confirmPlaceholder': 'Kennwort wiederholen',
+  'protection.dialog.passwordHint': 'Wenn Sie das Kennwort vergessen, können Sie den Schutz nicht aufheben.',
+  'protection.dialog.selectLockedCells': 'Gesperrte Zellen auswählen',
+  'protection.dialog.selectUnlockedCells': 'Entsperrte Zellen auswählen',
+  'protection.dialog.formatCells': 'Zellen formatieren',
+  'protection.dialog.formatColumns': 'Spalten formatieren',
+  'protection.dialog.formatRows': 'Zeilen formatieren',
+  'protection.dialog.insertColumns': 'Spalten einfügen',
+  'protection.dialog.insertRows': 'Zeilen einfügen',
+  'protection.dialog.insertHyperlinks': 'Hyperlinks einfügen',
+  'protection.dialog.deleteColumns': 'Spalten löschen',
+  'protection.dialog.deleteRows': 'Zeilen löschen',
+  'protection.passwordMismatch': 'Kennwörter stimmen nicht überein.',
+};

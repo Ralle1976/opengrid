@@ -1,8 +1,9 @@
 import type { HyperFormula, RawCellContent } from 'hyperformula';
 import { styleKey } from './address';
+import { moveKeyedLines, type LineBlock } from './cellMeta';
 import { readsOwnColumnSpan, readsOwnRowSpan } from './formulaShift';
 import { toCanonicalFormula } from './formulaLocale';
-import type { CellBounds, CellStyle, SheetMeta } from '../types/grid';
+import type { CellBounds, SheetMeta } from '../types/grid';
 
 /** At most this many lines at the top of a block stay where they are. */
 const MAX_HEADER_LINES = 3;
@@ -171,29 +172,6 @@ export function countFormulas(lines: RawCellContent[][], fromLine: number, toLin
  * The look of a line travels with it: the styles of the sorted cells move to the lines
  * that took their place, and the cells that had none lose their style.
  */
-export function moveStyles(
-  sheet: SheetMeta,
-  block: { firstLine: number; lastLine: number; minPlace: number; maxPlace: number },
-  order: number[],
-  across = false
-): void {
-  const keyOf = (line: number, place: number) =>
-    across ? styleKey(place, line) : styleKey(line, place);
-  const carried = order.map((pos) => {
-    const source = block.firstLine + pos;
-    const styles: (CellStyle | undefined)[] = [];
-    for (let place = block.minPlace; place <= block.maxPlace; place++) {
-      styles.push(sheet.styles[keyOf(source, place)]);
-    }
-    return styles;
-  });
-  for (let line = block.firstLine; line <= block.lastLine; line++) {
-    for (let place = block.minPlace; place <= block.maxPlace; place++) delete sheet.styles[keyOf(line, place)];
-  }
-  carried.forEach((styles, index) => {
-    const target = block.firstLine + index;
-    styles.forEach((style, offset) => {
-      if (style) sheet.styles[keyOf(target, block.minPlace + offset)] = style;
-    });
-  });
+export function moveStyles(sheet: SheetMeta, block: LineBlock, order: number[], across = false): void {
+  sheet.styles = moveKeyedLines(sheet.styles, block, order, across) ?? {};
 }

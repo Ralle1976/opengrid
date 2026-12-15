@@ -1,0 +1,125 @@
+import type { ValidationRule } from '../../types/validation';
+import { MAX_COLUMNS, MAX_ROWS } from '../limits';
+import { parseOdsCondition } from './validationOdsFormat';
+import { decodeXmlEntities, getXmlAttr } from './xml';
+
+/**
+ * The validation rules of every sheet of an .ods, keyed by the name of the sheet. The
+ * format keeps a rule as one named definition in front of the tables and a name on
+ * every cell the rule holds, so the cells of a name are read back into the rectangles
+ * they lie in. A rule the grid has no spelling for, and a cell of no definition, are
+ * left out.
+ */
+
+type RuleFields = Omit<ValidationRule, 'minRow' | 'maxRow' | 'minCol' | 'maxCol'>;
+interface Run {
+  row: number;
+  from: number;
+  to: number;
+}
+
+const ROW_RE = /<table:table-row\b([^>]*?)\/>|<table:table-row\b([^>]*)>([\s\S]*?)<\/table:table-row>/g;
+const CELL_RE = /<table:(?:table-cell|covered-table-cell)\b([^>]*?)(?:\/>|>[\s\S]*?<\/table:[a-z-]*cell>)/g;
+
+/** The words of a message of the format: a line break stays one, the markup around them goes. */
+function messageText(xml: string): string {
+  return decodeXmlEntities(xml.replace(/<text:line-break\/>/g, '\n').replace(/<[^>]+>/g, '')).trim();
+}
+
+/** The words of a message and its title; `undefined` where the file says nothing to show. */
+function messageOf(body: string, tag: string): { title?: string; text?: string } | undefined {
+  const match = new RegExp(`<table:${tag}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</table:${tag}>)`).exec(body);
+  if (!match || getXmlAttr(match[1], 'table:display') === 'false') return undefined;
+  const title = getXmlAttr(match[1], 'table:title');
+  const text = messageText(match[2] ?? '');
+  return title || text ? { ...(title ? { title } : {}), ...(text ? { text } : {}) } : undefined;
+}
+
+/** A definition without its cells. An alert a file turned off lets the value stand, as a warning does. */
+function definitionFields(attrs: string, body: string): RuleFields | null {
+  const parsed = parseOdsCondition(getXmlAttr(attrs, 'table:condition') ?? '');
+  if (!parsed) return null;
+  const alert = /<table:error-message\b[^>]*>/.exec(body)?.[0] ?? '';
+  const help = messageOf(body, 'help-message');
+  const error = messageOf(body, 'error-message');
+  const style = getXmlAttr(alert, 'table:message-type');
+  return {
+    ...parsed,
+    ...(getXmlAttr(attrs, 'table:allow-empty-cell') === 'true' ? { allowBlank: true } : {}),
+    ...(getXmlAttr(attrs, 'table:display-list') === 'none' ? { hideDropdown: true } : {}),
+    ...(help ? { ...(help.title ? { promptTitle: help.title } : {}), ...(help.text ? { prompt: help.text } : {}) } : {}),
+    errorStyle: !error || style === 'warning' ? 'warning' : style === 'information' ? 'info' : 'stop',
+    ...(error ? { ...(error.title ? { errorTitle: error.title } : {}), ...(error.text ? { error: error.text } : {}) } : {}),
+  };
+}
+
+/** The cells of a table that carry one of the names, as a run of columns per row. */
+function markedRuns(body: string): Map<string, Run[]> {
+  const runs = new Map<string, Run[]>();
+  let row = 0;
+  for (const tableRow of body.matchAll(ROW_RE)) {
+    const repeat = Math.min(
+      Number(getXmlAttr(tableRow[1] ?? tableRow[2], 'table:number-rows-repeated') ?? '1') || 1,
+      MAX_ROWS
+    );
+    const cells = tableRow[3] ?? '';
+    if (cells.includes('table:content-validation-name')) {
+      let col = 0;
+      for (const cell of cells.matchAll(CELL_RE)) {
+        const count = Math.min(Number(getXmlAttr(cell[1], 'table:number-columns-repeated') ?? '1') || 1, MAX_COLUMNS);
+        const name = getXmlAttr(cell[1], 'table:content-validation-name');
+        if (name) {
+          // A cell the row repeats stands once in every row of the band.
+          const list = runs.get(name) ?? [];
+          for (let at = row; at < row + repeat; at++) list.push({ row: at, from: col, to: col + count - 1 });
+          runs.set(name, list);
+        }
+        col += count;
+      }
+    }
+    row += repeat;
+    if (row >= MAX_ROWS) break;
+  }
+  return runs;
+}
+
+/** The runs of one name joined into rectangles: rows of equal columns become one block. */
+function rectanglesOf(runs: Run[]): Pick<ValidationRule, 'minRow' | 'maxRow' | 'minCol' | 'maxCol'>[] {
+  const rects: Pick<ValidationRule, 'minRow' | 'maxRow' | 'minCol' | 'maxCol'>[] = [];
+  const sorted = [...runs].sort((a, b) => a.from - b.from || a.to - b.to || a.row - b.row);
+  for (const run of sorted) {
+    const last = rects[rects.length - 1];
+    if (last && last.minCol === run.from && last.maxCol === run.to && last.maxRow === run.row - 1) last.maxRow = run.row;
+    else rects.push({ minRow: run.row, maxRow: run.row, minCol: run.from, maxCol: run.to });
+  }
+  return rects;
+}
+
+/**
+ * The validation rules of every sheet of the content, keyed by the name of the sheet.
+ * A rule comes back in the order of the definitions, so the first of them holds a cell
+ * two of them name - the way the grid reads it.
+ */
+export function parseOdsValidations(contentXml: string): Map<string, ValidationRule[]> {
+  const result = new Map<string, ValidationRule[]>();
+  const definitions = new Map<string, RuleFields>();
+  const block = /<table:content-validations\b[^>]*>([\s\S]*?)<\/table:content-validations>/.exec(contentXml)?.[1];
+  if (block === undefined) return result;
+  for (const match of block.matchAll(/<table:content-validation\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:content-validation>)/g)) {
+    const fields = definitionFields(match[1], match[2] ?? '');
+    if (fields) definitions.set(getXmlAttr(match[1], 'table:name') ?? '', fields);
+  }
+  if (definitions.size === 0) return result;
+
+  for (const table of contentXml.matchAll(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g)) {
+    const sheet = getXmlAttr(table[1], 'table:name');
+    if (!sheet) continue;
+    const runs = markedRuns(table[2]);
+    const rules: ValidationRule[] = [];
+    for (const [name, fields] of definitions) {
+      for (const rect of rectanglesOf(runs.get(name) ?? [])) rules.push({ ...rect, ...fields });
+    }
+    if (rules.length > 0) result.set(sheet, rules);
+  }
+  return result;
+}

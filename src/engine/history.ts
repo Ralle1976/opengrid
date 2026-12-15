@@ -154,6 +154,10 @@ export function copyMeta(sheet: SheetMeta): SheetMeta {
     hiddenRows: sheet.hiddenRows ? [...sheet.hiddenRows] : undefined,
     hiddenCols: sheet.hiddenCols ? [...sheet.hiddenCols] : undefined,
     conditionalFormats: sheet.conditionalFormats?.map((rule) => ({ ...rule })),
+    validations: sheet.validations?.map((rule) => ({ ...rule })),
+    comments: sheet.comments ? { ...sheet.comments } : undefined,
+    hyperlinks: sheet.hyperlinks ? { ...sheet.hyperlinks } : undefined,
+    protection: sheet.protection ? { ...sheet.protection } : undefined,
     charts: sheet.charts?.map(copyChart),
     pageSetup: copyPageSetup(sheet.pageSetup),
     pivot: copyPivot(sheet.pivot),
@@ -195,6 +199,10 @@ export function metaDiffers(before: SheetMeta, after: SheetMeta): boolean {
     JSON.stringify(before.hiddenCols ?? null) !== JSON.stringify(after.hiddenCols ?? null) ||
     JSON.stringify(before.conditionalFormats ?? null) !==
       JSON.stringify(after.conditionalFormats ?? null) ||
+    JSON.stringify(before.comments ?? null) !== JSON.stringify(after.comments ?? null) ||
+    JSON.stringify(before.hyperlinks ?? null) !== JSON.stringify(after.hyperlinks ?? null) ||
+    JSON.stringify(before.validations ?? null) !== JSON.stringify(after.validations ?? null) ||
+    JSON.stringify(before.protection ?? null) !== JSON.stringify(after.protection ?? null) ||
     // A chart that an edit rebuilt lists its parts in another order than one that was
     // added, so the order of the parts does not count.
     JSON.stringify(inNameOrder(before.charts ?? null)) !== JSON.stringify(inNameOrder(after.charts ?? null)) ||
@@ -266,6 +274,10 @@ export function applyMeta(sheet: SheetMeta, meta: SheetMeta): void {
   sheet.hiddenRows = meta.hiddenRows ? [...meta.hiddenRows] : undefined;
   sheet.hiddenCols = meta.hiddenCols ? [...meta.hiddenCols] : undefined;
   sheet.conditionalFormats = meta.conditionalFormats?.map((rule) => ({ ...rule }));
+  sheet.validations = meta.validations?.map((rule) => ({ ...rule }));
+  sheet.comments = meta.comments ? { ...meta.comments } : undefined;
+  sheet.hyperlinks = meta.hyperlinks ? { ...meta.hyperlinks } : undefined;
+  sheet.protection = meta.protection ? { ...meta.protection } : undefined;
   sheet.charts = meta.charts?.map(copyChart);
   sheet.pageSetup = copyPageSetup(meta.pageSetup);
   sheet.pivot = copyPivot(meta.pivot);

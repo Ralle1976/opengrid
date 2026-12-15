@@ -182,4 +182,5 @@ export const shellEn = {
   'examples.newBlankBtn': 'Start blank sheet',
   'examples.close': 'Close',
   'examples.loadedNotice': 'Loaded showcase workbook: {title}',
+  'common.close': 'Close',
 };

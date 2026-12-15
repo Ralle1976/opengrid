@@ -3,6 +3,7 @@ import type { HiddenRun } from '../engine/hidden';
 import type { SortDirection } from '../engine/sort';
 import type { WorkbookEngine } from '../engine/workbookEngine';
 import type { CellAddress, CellRange, ColumnFilterCriteria, SheetMeta } from '../types/grid';
+import type { GridCellExtras } from './gridExtras';
 
 /** What the grid is given: the sheet it shows, where the cursor is, and what the user can do with it. */
 export interface SpreadsheetGridProps {
@@ -81,4 +82,12 @@ export interface SpreadsheetGridProps {
   onOpenSortDialog: (col: number) => void;
   /** Whether to draw cell gridlines (true by default). */
   showGridlines?: boolean;
+  /** The notes, links and lists of the cells, and what the keys and the menu do with them. */
+  cells?: GridCellExtras;
+}
+
+/** The rows the body draws when the viewport shows a window of the sheet; without it, the body draws every row. */
+export interface RowWindow {
+  first: number;
+  last: number;
 }

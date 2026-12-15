@@ -190,6 +190,10 @@ export function snapshotOfWorkbook(engine: WorkbookEngine, cursor: WorkbookCurso
       pageSetup: sheet.pageSetup ? { ...sheet.pageSetup, area: sheet.pageSetup.area && { ...sheet.pageSetup.area } } : undefined,
       // Without it the copy would bring the table of a pivot back as plain values, with no refresh to offer.
       pivot: sheet.pivot ? copyPivot(sheet.pivot) : undefined,
+      validations: sheet.validations?.map((rule) => ({ ...rule })),
+      comments: sheet.comments ? { ...sheet.comments } : undefined,
+      hyperlinks: sheet.hyperlinks ? { ...sheet.hyperlinks } : undefined,
+      protection: sheet.protection ? { ...sheet.protection } : undefined,
     })),
     definedNames: namesOf(engine),
     activeSheetIndex: cursor.activeSheetIndex,

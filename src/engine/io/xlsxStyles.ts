@@ -12,6 +12,7 @@ import {
   escapeXml,
   fillXml,
   fontXml,
+  protectionXml,
   hexColor,
   showsSomething,
   signatureOf,
@@ -79,6 +80,7 @@ class StyleRegistry {
         ? this.addNumFmt(excelNumFmt(style.numFmt, this.locale, style.currencyCode, style.decimals))
         : 0;
     const alignment = alignmentXml(style);
+    const protection = protectionXml(style);
 
     const attrs = [
       `numFmtId="${numFmtId}"`,
@@ -91,11 +93,13 @@ class StyleRegistry {
       fillId === 0 ? '' : 'applyFill="1"',
       borderId === 0 ? '' : 'applyBorder="1"',
       alignment === null ? '' : 'applyAlignment="1"',
+      protection === null ? '' : 'applyProtection="1"',
     ]
       .filter(Boolean)
       .join(' ');
     const index = this.xfs.length;
-    this.xfs.push(alignment ? `<xf ${attrs}>${alignment}</xf>` : `<xf ${attrs}/>`);
+    const children = `${alignment ?? ''}${protection ?? ''}`;
+    this.xfs.push(children ? `<xf ${attrs}>${children}</xf>` : `<xf ${attrs}/>`);
     this.xfIds.set(signature, index);
     return index;
   }

@@ -49,6 +49,8 @@ function parseFonts(stylesXml: string): CellStyle[] {
     const style: CellStyle = {};
     if (/<b\s*\/>|<b\b[^>]*>[^<]*<\/b>/.test(body)) style.bold = true;
     if (/<i\s*\/>|<i\b[^>]*>[^<]*<\/i>/.test(body)) style.italic = true;
+    if (/<u\s*\/>|<u\b[^>]*>[^<]*<\/u>/.test(body)) style.underline = true;
+    if (/<strike\s*\/>|<strike\b[^>]*>[^<]*<\/strike>/.test(body)) style.strike = true;
     const color = /<color\b([^>]*)\/?>/.exec(body);
     if (color) {
       const rgb = rgbOf(color[1]);
@@ -150,7 +152,13 @@ function parseCellXfs(
         style.align = horizontal;
       }
       if (getXmlAttr(alignment[1], 'wrapText') === '1') style.wrap = true;
+      const vertical = getXmlAttr(alignment[1], 'vertical');
+      // The grid spells the middle of the cell the way a table does; the file the way a page does.
+      if (vertical === 'top' || vertical === 'bottom') style.valign = vertical;
+      else if (vertical === 'center') style.valign = 'middle';
     }
+    // Every cell of the file is locked until its entry opens it.
+    if (/<protection\b[^>]*\blocked="0"/.test(body)) style.locked = false;
     xfs.push(style);
   }
   return xfs;

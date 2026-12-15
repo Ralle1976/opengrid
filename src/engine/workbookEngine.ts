@@ -9,6 +9,7 @@ import { normalizeRange } from './address';
 import type { ClipboardPayload } from './clipboard';
 import type { PasteRequest } from './paste';
 import { rangeTouchesMerge } from './merges';
+import { assertOpen } from './protection';
 import { sourceHoldsCopy } from './move';
 import type { FormulaLocale } from './formulaLocale';
 import { createSampleLedger } from './sampleLedger';
@@ -28,6 +29,7 @@ import { WorkbookNames } from './workbookNames';
 import { EngineSheets, type SheetHost } from './engineSheets';
 import { EngineWrites, type WriteHost } from './engineWrites';
 import { EngineMoves } from './engineMoves';
+import { EngineTools, type ToolHost } from './engineTools';
 import { PivotSheets } from './pivot/pivotSheet';
 import { pivotEngineOf } from './pivot/createPivotEngine';
 import { extensionRegistry } from '../extensions/registry';
@@ -39,9 +41,9 @@ import { extensionRegistry } from '../extensions/registry';
  * format that was set, a row that was inserted and a sheet that was added are all
  * steps the user can take back. The writes of the cells live in EngineWrites, the
  * moves of a cut in EngineMoves, the changes of the sheets themselves in
- * EngineSheets, the pivots in PivotSheets and the names in WorkbookNames; this class
- * stays their door to the rest of the app and keeps the loading of a workbook and the
- * sorting of a range.
+ * EngineSheets, the data tools in EngineTools, the pivots in PivotSheets and the names
+ * in WorkbookNames; this class stays their door to the rest of the app and keeps the
+ * loading of a workbook and the sorting of a range.
  */
 const NOTHING_SORTED: SortSummary = Object.freeze({
   sortedLines: 0,
@@ -58,10 +60,11 @@ export class WorkbookEngine extends Workbook {
   private sheets: EngineSheets;
   public readonly names: WorkbookNames;
   public readonly pivots: PivotSheets;
+  public readonly tools: EngineTools;
 
   constructor(locale: FormulaLocale = 'en') {
     super(locale);
-    const host: WriteHost & SheetHost = {
+    const host: WriteHost & SheetHost & ToolHost = {
       book: this.book,
       hf: () => this.hf,
       sheetId: (sheetIndex: number) => this.sheetId(sheetIndex),
@@ -69,6 +72,7 @@ export class WorkbookEngine extends Workbook {
         this.fitSheet(sheetIndex, sheetId, rows, cols),
       hiddenRows: (sheetIndex: number) => this.effectiveHiddenRows(sheetIndex),
       locale: () => this.locale,
+      display: (sheetIndex: number, row: number, col: number) => this.cellDisplay(sheetIndex, row, col),
       rawInput: (sheetIndex: number, row: number, col: number) =>
         this.getRawInput(sheetIndex, row, col),
       extractMatrix: (sheetIndex: number, includeFormulas?: boolean) =>
@@ -91,6 +95,7 @@ export class WorkbookEngine extends Workbook {
     this.writes = new EngineWrites(host);
     this.moves = new EngineMoves(host);
     this.sheets = new EngineSheets(host);
+    this.tools = new EngineTools(host);
     this.pivots = new PivotSheets(host);
     // Register this workbook's pivot reader with the shared pivot engine
     if (!extensionRegistry.pivotEngine) {
@@ -250,6 +255,8 @@ export class WorkbookEngine extends Workbook {
         'Sorting needs a range without merged cells. Select the rows below the merged block, or open the sort dialog and enter that range.'
       );
     }
+    // A sort moves the cells of the range one by one; a locked sheet keeps them where they are.
+    assertOpen(sheet, normalizeRange(range));
     let summary: SortSummary = NOTHING_SORTED;
     this.inCells(sheetIndex, range, () => {
       summary = sortSheetRange(this.hf, this.sheetId(sheetIndex), sheet, range, keys, hasHeader, options);

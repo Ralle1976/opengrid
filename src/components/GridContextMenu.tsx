@@ -1,6 +1,7 @@
 import React from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { ContextMenu, type ContextMenuEntry } from './ContextMenu';
+import type { GridCellExtras } from './gridExtras';
 
 /** What a right click was on: a cell, a row of heads or a column of heads. */
 export type MenuTarget =
@@ -35,6 +36,8 @@ interface GridContextMenuProps {
   canUnhideRows: boolean;
   /** Whether the sheet holds columns hidden by hand. */
   canUnhideCols: boolean;
+  /** The notes, links and lists of the cell the menu stands on. */
+  cells?: GridCellExtras;
   onClose: () => void;
 }
 

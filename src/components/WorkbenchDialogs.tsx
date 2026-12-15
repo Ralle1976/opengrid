@@ -13,6 +13,8 @@ import { PasteSpecialDialog } from './PasteSpecialDialog';
 import { NameManagerDialog } from './NameManagerDialog';
 import { PrintSetupDialog } from './PrintSetupDialog';
 import { PivotDialog } from './PivotDialog';
+import { CellExtrasDialogs } from './CellExtrasDialogs';
+import { ProToolsDialogs } from './ProToolsDialogs';
 import type { useWorkbookController } from '../hooks/useWorkbookController';
 
 interface WorkbenchDialogsProps {
@@ -151,5 +153,8 @@ export const WorkbenchDialogs: React.FC<WorkbenchDialogsProps> = ({
         returnFocusRef={returnFocusRef}
       />
     )}
+
+    <CellExtrasDialogs ctrl={ctrl} returnFocusRef={returnFocusRef} />
+    <ProToolsDialogs ctrl={ctrl} returnFocusRef={returnFocusRef} />
   </>
 );

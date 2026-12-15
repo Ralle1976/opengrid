@@ -3,16 +3,20 @@ import type { ParsedDefinedName, ParsedSheetData, RawCellValue, SheetMeta } from
 import { sanitizeFilter } from './autofilter';
 import { sanitizeConditionalRules } from './conditionalFormat';
 import { sanitizeCharts } from './chartFormat';
+import { sanitizeComments } from './comments';
 import { COLUMN_BUFFER, DEFAULT_COLS, DEFAULT_ROWS, ROW_BUFFER } from './gridDefaults';
 import { clampFreeze } from './freezePanes';
 import { sanitizeHidden } from './hidden';
+import { sanitizeHyperlinks } from './hyperlinks';
 import { MAX_COLUMNS, MAX_ROWS, MAX_SHEETS, sheetSizeProblem } from './limits';
 import { sanitizeMerges } from './merges';
 import { sanitizeRowHeights } from './rowHeights';
 import { sanitizePageSetup } from './pageSetup';
+import { sanitizeProtection } from './protection';
 import { loadNames } from './names';
 import { sanitizePivot } from './pivot/pivotDefinition';
 import { rewriteSheetReferences, uniqueSheetNames } from './sheetNames';
+import { renameRuleSheets, sanitizeRules } from './validation';
 
 /** What loading leaves behind: an engine that holds the sheets and the names, and the names it could not take. */
 export interface LoadedEngine {
@@ -115,6 +119,8 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
               : {}),
           }))
         : sheetData.conditionalFormats;
+    // A list from a range, or a bound that is a formula, follows a renamed sheet the same way.
+    const validations = sanitizeRules(renameRuleSheets(sheetData.validations, renames), sheet);
     return {
       ...sheet,
       // A filter, its rules and the charts come from a file or a saved session, so they are cut to the sheet.
@@ -122,6 +128,11 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
       hiddenRows: sanitizeHidden(sheetData.hiddenRows, rows),
       hiddenCols: sanitizeHidden(sheetData.hiddenCols, columns),
       conditionalFormats: sanitizeConditionalRules(redirectedRules, sheet),
+      validations: validations.length > 0 ? validations : undefined,
+      // A note and a link stay with the cells of the sheet; what lies beyond it is left out.
+      comments: sanitizeComments(sheetData.comments, sheet),
+      hyperlinks: sanitizeHyperlinks(sheetData.hyperlinks, sheet, renames),
+      protection: sanitizeProtection(sheetData.protection),
       charts: charts.length > 0 ? charts : undefined,
       pageSetup: sanitizePageSetup(sheetData.pageSetup, sheet),
       // A source sheet that got another name on the way in is found under that name again.

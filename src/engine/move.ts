@@ -1,5 +1,6 @@
 import type { HyperFormula } from 'hyperformula';
 import { normalizeRange, styleKey } from './address';
+import { clearKeyed } from './cellMeta';
 import { capturePayload, type ClipboardPayload } from './clipboard';
 import { clearSheetRange } from './clearRange';
 import { sameRect } from './mergeCarry';
@@ -88,7 +89,16 @@ export function emptyMovedSource(
   const losesContent = request.mode === 'formats' ? [source] : left;
   const losesLook = request.mode === 'values' ? [source] : left;
   for (const rect of losesContent) clearSheetRange(hf, sheetId, rect, leftOut);
-  if (sheet) for (const rect of losesLook) removeLook(sheet, rect, leftOut);
+  if (sheet) {
+    for (const rect of losesLook) removeLook(sheet, rect, leftOut);
+    // A link leaves its cell with the content the move took; a note leaves only with a
+    // move that took everything, for only such a move brought it to the landing.
+    for (const rect of losesContent) {
+      const bounds = normalizeRange(rect);
+      sheet.hyperlinks = clearKeyed(sheet.hyperlinks, bounds, leftOut);
+      if (request.mode === 'all') sheet.comments = clearKeyed(sheet.comments, bounds, leftOut);
+    }
+  }
 }
 
 /** A cell as text that does not depend on the order of the keys of its look. */

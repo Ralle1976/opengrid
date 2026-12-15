@@ -156,15 +156,16 @@ export function sanitizeConditionalRules(
 
 /**
  * The rules of a sheet after rows or columns moved: every range follows the change and
- * a rule whose cells were all removed goes with them.
+ * a rule whose cells were all removed goes with them. The rules of the validation move
+ * the same way, so the function takes any list of rectangles.
  */
-export function shiftConditionalRules(
-  rules: readonly ConditionalFormatRule[] | undefined,
+export function shiftConditionalRules<T extends { minRow: number; maxRow: number; minCol: number; maxCol: number }>(
+  rules: readonly T[] | undefined,
   axis: 'row' | 'col',
   at: number,
   count: number,
   op: 'insert' | 'delete'
-): ConditionalFormatRule[] | undefined {
+): T[] | undefined {
   if (!rules || rules.length === 0) return rules ? [] : undefined;
   // An edge that lies inside the removed span ends up in front of the span when it is the
   // lower one, behind it when it is the upper one.

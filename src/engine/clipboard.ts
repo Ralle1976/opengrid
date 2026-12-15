@@ -3,7 +3,7 @@ import { normalizeRange, parseUserInput, styleKey } from './address';
 import { toCanonicalFormula } from './formulaLocale';
 import { mergesWithin } from './mergeCarry';
 import { rangeTouchesMerge } from './merges';
-import type { CellRange, CellStyle, MergeRect, SheetMeta } from '../types/grid';
+import type { CellComment, CellHyperlink, CellRange, CellStyle, MergeRect, SheetMeta } from '../types/grid';
 import type { CellContent } from './history';
 
 /**
@@ -16,7 +16,7 @@ import type { CellContent } from './history';
  * references the way a spreadsheet moves them.
  */
 
-/** One cell of the clipboard: its content as the workbook stores it, and its look. */
+/** One cell of the clipboard: its content as the workbook stores it, its look, and what it carries. */
 export interface ClipboardCell {
   /** The formula of the cell, or the value it holds. */
   raw: CellContent;
@@ -24,6 +24,10 @@ export interface ClipboardCell {
   value?: CellContent;
   /** The look of the cell, so a paste brings the format with it. */
   style?: CellStyle;
+  /** The link of the cell; it lands with a paste, the way the look does. */
+  link?: CellHyperlink;
+  /** The note of the cell; only a move carries it, the way a spreadsheet keeps its notes. */
+  note?: CellComment;
 }
 
 /** What a copy holds: the cells, their shape, and where they came from. */
@@ -179,6 +183,10 @@ export function capturePayload(
       const style = sheet?.styles[styleKey(r, c)];
       const cell: ClipboardCell = isFormula ? { raw, value: valueOf(hf, sheetId, r, c) } : { raw };
       if (style) cell.style = { ...style };
+      const link = sheet?.hyperlinks?.[styleKey(r, c)];
+      if (link) cell.link = { ...link };
+      const note = sheet?.comments?.[styleKey(r, c)];
+      if (note) cell.note = { ...note };
       row.push(cell);
     }
     cells.push(row);

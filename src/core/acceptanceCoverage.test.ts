@@ -6,7 +6,7 @@ import ciWorkflow from '../../.github/workflows/ci.yml?raw';
 
 import { AT_TRACEABILITY } from './acceptanceEvidence';
 
-const srcModules = import.meta.glob<string>('/src/**/*.{ts,tsx}', {
+const srcModules = import.meta.glob<string>('/src/**/*.{ts,tsx,css}', {
   query: '?raw',
   import: 'default',
   eager: true,

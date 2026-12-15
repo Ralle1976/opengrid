@@ -80,7 +80,7 @@ export function parseWorkbookFile(buffer: ArrayBuffer, filename: string): Parsed
   const xlsxStyles = sniffed.format === 'xlsx' ? parseXlsxCellStyles(bytes) : new Map();
   // The frozen band travels in settings.xml, beside the content this file keeps.
   const freezeBands = sniffed.format === 'ods' ? parseOdsSettingsFromBuffer(buffer) : undefined;
-  // The filter and the rules of the cells travel in the parts of the package.
+  // The filter, the rules of the cells, their validations and the protection of the sheets travel in the parts of the package.
   const xlsxFeatures = sniffed.format === 'xlsx' ? parseXlsxFeatures(bytes) : undefined;
   const odsFeatures = sniffed.format === 'ods' ? parseOdsFeatures(buffer) : undefined;
   // A text file holds one table; as in a spreadsheet app, its sheet is named after the file.
@@ -99,6 +99,10 @@ export function parseWorkbookFile(buffer: ArrayBuffer, filename: string): Parsed
       if (charts) extra.charts = charts;
       extra.hiddenRows = odsFeatures?.hiddenRows.get(name);
       extra.hiddenCols = odsFeatures?.hiddenCols.get(name);
+      // The validations of a sheet stand in front of its tables, its protection on its own table.
+      const validations = odsFeatures?.validations.get(name);
+      if (validations) extra.validations = validations;
+      if (odsFeatures?.protected.has(name)) extra.protection = { enabled: true };
     }
     const sheet = readSheet(
       workbook,
@@ -106,13 +110,17 @@ export function parseWorkbookFile(buffer: ArrayBuffer, filename: string): Parsed
       name,
       filename,
       extra,
-      xlsxStyles.get(name),
-      xlsxFeatures?.filter.get(name),
-      xlsxFeatures?.rules.get(name),
-      xlsxFeatures?.charts.get(name),
-      xlsxFeatures?.hiddenRows.get(name),
-      xlsxFeatures?.hiddenCols.get(name),
-      xlsxFeatures?.pageSetup.get(name),
+      {
+        styles: xlsxStyles.get(name),
+        filter: xlsxFeatures?.filter.get(name),
+        rules: xlsxFeatures?.rules.get(name),
+        charts: xlsxFeatures?.charts.get(name),
+        hiddenRows: xlsxFeatures?.hiddenRows.get(name),
+        hiddenCols: xlsxFeatures?.hiddenCols.get(name),
+        pageSetup: xlsxFeatures?.pageSetup.get(name),
+        validations: xlsxFeatures?.validations.get(name),
+        protected: xlsxFeatures?.protected.has(name),
+      },
       sniffed.format === 'ods'
     );
     // The definition of a pivot stands on the sheet it writes into; its values are ordinary cells.

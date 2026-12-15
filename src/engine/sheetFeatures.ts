@@ -1,5 +1,9 @@
 import type { BorderMode } from './borders';
 import type { SheetBook } from './sheetBook';
+import type { CellComment } from '../types/comments';
+import type { CellHyperlink } from '../types/hyperlinks';
+import type { SheetProtection } from '../types/protection';
+import type { ValidationRule } from '../types/validation';
 import type {
   AutoFilter,
   CellBounds,
@@ -15,7 +19,8 @@ import type { ChartPatch, SheetChart } from '../types/chart';
 /**
  * The things a sheet carries besides its cells: the look of the cells, the widths of
  * the columns, the frozen band, the merged blocks, the auto-filter, the conditional
- * formatting rules and the charts.
+ * formatting rules and the charts; and what single cells carry - a note, a link - with
+ * the rules of validation and the lock of the sheet.
  *
  * Every change of them is one step of the undo history, so the editor runs them
  * through the `record` callback the engine hands it.
@@ -26,6 +31,34 @@ export class SheetFeatures {
     /** Runs a change of the sheet's meta and keeps it as one step of the history. */
     private record: (sheetIndex: number, mutate: () => void, coalesce?: string) => SheetMeta[]
   ) {}
+
+  /** Sets the rules of validation of a sheet; an empty list takes them all off. */
+  public setValidations(sheetIndex: number, rules: readonly ValidationRule[]): SheetMeta[] {
+    return this.record(sheetIndex, () => {
+      this.book.extras.setValidations(sheetIndex, rules);
+    });
+  }
+
+  /** Puts a note on a cell, or takes it off when nothing is given. */
+  public setComment(sheetIndex: number, row: number, col: number, note?: CellComment): SheetMeta[] {
+    return this.record(sheetIndex, () => {
+      this.book.extras.setComment(sheetIndex, row, col, note);
+    });
+  }
+
+  /** Puts a link on a cell, or takes it off when nothing is given. */
+  public setHyperlink(sheetIndex: number, row: number, col: number, link?: CellHyperlink): SheetMeta[] {
+    return this.record(sheetIndex, () => {
+      this.book.extras.setHyperlink(sheetIndex, row, col, link);
+    });
+  }
+
+  /** Locks a sheet against changes to its cells, or takes the lock off. */
+  public setProtection(sheetIndex: number, protection?: SheetProtection): SheetMeta[] {
+    return this.record(sheetIndex, () => {
+      this.book.extras.setProtection(sheetIndex, protection);
+    });
+  }
 
   /** Pins the first `rows` rows and `cols` columns of a sheet. */
   public setFreeze(sheetIndex: number, rows: number, cols: number): SheetMeta[] {

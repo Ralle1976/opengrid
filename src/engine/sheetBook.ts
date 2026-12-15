@@ -1,20 +1,21 @@
 import { normalizeRange } from './address';
 import { applyRangeBorders, type BorderMode } from './borders';
-import { applyChartPatch, copyChart } from './chartFormat';
+import { applyChartPatch } from './chartFormat';
 import { filterOver, sanitizeFilter } from './autofilter';
 import { sanitizeConditionalRules } from './conditionalFormat';
 import { setHiddenIndices } from './hidden';
 import { clampFreeze, freezeModeOf, type FreezeMode, type FreezeState } from './freezePanes';
+import { copyMeta } from './history';
 import { DEFAULT_COL_WIDTH, MAX_COL_WIDTH, MIN_COL_WIDTH } from './gridDefaults';
 import { clampRowHeight } from './rowHeights';
 import { addMerge, removeMerges } from './merges';
-import { copyPivot } from './pivot/pivotDefinition';
+import { SheetExtras } from './sheetExtras';
+import { sanitizeRules } from './validation';
 import type {
   AutoFilter,
   CellBounds,
   CellRange,
   CellStyle,
-  ColumnFilter,
   ColumnFilterCriteria,
   ConditionalFormatRule,
   MergeRect,
@@ -26,13 +27,15 @@ import type { ChartPatch, SheetChart } from '../types/chart';
 /**
  * The sheets of a workbook and everything that belongs to a sheet rather than to a cell:
  * the styles, the widths, the frozen band, the merged blocks, the auto-filter and the
- * conditional formatting rules.
+ * conditional formatting rules. What a single cell carries beyond its content and look -
+ * a note, a link, the rules of validation and the lock of the sheet - lives in `extras`.
  *
  * The formula engine keeps the cell contents; this book keeps the rest. Both live in the
  * same workbook, so the engine reads the sheets it writes here.
  */
 export class SheetBook {
   private sheets: SheetMeta[] = [];
+  public readonly extras = new SheetExtras(() => this.sheets);
 
   public setAll(sheets: SheetMeta[]): void {
     this.sheets = sheets;
@@ -57,21 +60,7 @@ export class SheetBook {
 
   /** The sheets as they are handed out: copies, so no caller can change the book by accident. */
   public all(): SheetMeta[] {
-    return this.sheets.map((sheet) => ({
-      ...sheet,
-      colWidths: { ...sheet.colWidths },
-      styles: { ...sheet.styles },
-      merges: sheet.merges.map((merge) => ({ ...merge })),
-      filter: sheet.filter ? { ...sheet.filter, columns: sheet.filter.columns.map(copyColumn) } : undefined,
-      hiddenRows: sheet.hiddenRows ? [...sheet.hiddenRows] : undefined,
-      hiddenCols: sheet.hiddenCols ? [...sheet.hiddenCols] : undefined,
-      conditionalFormats: sheet.conditionalFormats?.map((rule) => ({ ...rule })),
-      charts: sheet.charts?.map(copyChart),
-      pageSetup: sheet.pageSetup
-        ? { ...sheet.pageSetup, area: sheet.pageSetup.area ? { ...sheet.pageSetup.area } : undefined }
-        : undefined,
-      pivot: copyPivot(sheet.pivot),
-    }));
+    return this.sheets.map(copyMeta);
   }
 
   public add(meta: SheetMeta): void {
@@ -319,15 +308,7 @@ export class SheetBook {
     if (!sheet) return;
     sheet.filter = sanitizeFilter(sheet.filter, sheet);
     sheet.conditionalFormats = sanitizeConditionalRules(sheet.conditionalFormats, sheet);
+    const rules = sanitizeRules(sheet.validations, sheet);
+    sheet.validations = rules.length > 0 ? rules : undefined;
   }
-}
-
-function copyColumn(column: ColumnFilter): ColumnFilter {
-  return {
-    col: column.col,
-    values: [...column.values],
-    criteria: column.criteria
-      ? { ...column.criteria, conditions: column.criteria.conditions.map((c) => ({ ...c })) }
-      : undefined,
-  };
 }

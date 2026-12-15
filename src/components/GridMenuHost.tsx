@@ -1,9 +1,12 @@
 import React from 'react';
 import { GridContextMenu, type MenuTarget } from './GridContextMenu';
+import type { GridCellExtras } from './gridExtras';
 
 interface GridMenuHostProps {
   /** The menu that is open, or nothing when no menu is open. */
   menu: { target: MenuTarget; anchor: { left: number; top: number } } | null;
+  /** The notes, links and lists of the cells, which the menu over a cell works on. */
+  cells?: GridCellExtras;
   onCopy: (target: MenuTarget) => void;
   onCut: (target: MenuTarget) => void;
   onPaste: (target: MenuTarget) => void;
@@ -37,6 +40,7 @@ interface GridMenuHostProps {
  */
 export const GridMenuHost: React.FC<GridMenuHostProps> = ({
   menu,
+  cells,
   onCopy,
   onCut,
   onPaste,
@@ -62,6 +66,7 @@ export const GridMenuHost: React.FC<GridMenuHostProps> = ({
     <GridContextMenu
       target={target}
       anchor={menu.anchor}
+      cells={cells}
       onCopy={() => onCopy(target)}
       onCut={() => onCut(target)}
       onPaste={() => onPaste(target)}

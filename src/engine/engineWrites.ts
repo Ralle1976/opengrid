@@ -1,6 +1,8 @@
 import type { HyperFormula } from 'hyperformula';
 import type { CellBounds, CellRange, SheetMeta } from '../types/grid';
 import { normalizeRange, parseUserInput } from './address';
+import { inputContent } from './cellInput';
+import { clearKeyed } from './cellMeta';
 import { clearSheetRange } from './clearRange';
 import {
   capturePayload,
@@ -10,7 +12,7 @@ import {
 } from './clipboard';
 import { pasteInto, pastedBounds, type PasteRequest } from './paste';
 import { assertWholeMergeCut } from './mergeCarry';
-import { parseDateInput, parseTimeInput } from './dateFormat';
+import { assertOpen } from './protection';
 import { fillSheetRange } from './fillSheet';
 import { coveredCells, rangeTouchesMerge } from './merges';
 import { toCanonicalFormula, type FormulaLocale } from './formulaLocale';
@@ -46,23 +48,17 @@ export class EngineWrites {
   /**
    * Writes into a cell. A cell that is formatted as a date takes what the user typed
    * as a date and holds the number of that day, so the format has something to show.
+   * A locked sheet refuses the write before anything is written, as long as the cell
+   * is not one of the ones its style opened.
    */
   public setCellInput(sheetIndex: number, row: number, col: number, raw: string): SheetMeta[] {
+    const sheet = this.host.book.at(sheetIndex);
+    assertOpen(sheet, { minRow: row, maxRow: row, minCol: col, maxCol: col });
     return this.host.recordCells(sheetIndex, { start: { row, col }, end: { row, col } }, () => {
       const sheetId = this.host.sheetId(sheetIndex);
       this.host.fitSheet(sheetIndex, sheetId, row + 1, col + 1);
-      const numFmt = this.host.book.at(sheetIndex)?.styles[`${row}:${col}`]?.numFmt;
-      const asDate =
-        numFmt === 'date' || numFmt === 'datetime' ? parseDateInput(raw, this.host.locale()) : null;
-      const asTime = numFmt === 'time' ? parseTimeInput(raw) : null;
-      // A German formula enters here and is stored canonically, so the engine,
-      // the display and every export see the canonical spelling.
-      const content =
-        asDate !== null
-          ? asDate
-          : asTime !== null
-            ? asTime
-            : parseUserInput(toCanonicalFormula(raw));
+      const numFmt = sheet?.styles[`${row}:${col}`]?.numFmt;
+      const content = inputContent(raw, numFmt, this.host.locale());
       this.host.hf().setCellContents({ sheet: sheetId, row, col }, [[content]]);
     });
   }
@@ -80,6 +76,7 @@ export class EngineWrites {
     const maxRow = Math.max(...updates.map((update) => update.row));
     const minCol = Math.min(...updates.map((update) => update.col));
     const maxCol = Math.max(...updates.map((update) => update.col));
+    assertOpen(this.host.book.at(sheetIndex), { minRow, maxRow, minCol, maxCol });
     return this.host.recordCells(sheetIndex, { start: { row: minRow, col: minCol }, end: { row: maxRow, col: maxCol } }, () => {
       const sheetId = this.host.sheetId(sheetIndex);
       this.host.fitSheet(sheetIndex, sheetId, maxRow + 1, maxCol + 1);
@@ -93,9 +90,17 @@ export class EngineWrites {
     });
   }
 
+  /**
+   * Empties the cells of a range. A locked sheet refuses it, the way it refuses a write
+   * into one cell. A link leaves with the content of its cell; a note stays.
+   */
   public clearRange(sheetIndex: number, range: CellRange): void {
+    const box = normalizeRange(range);
+    assertOpen(this.host.book.at(sheetIndex), box);
     this.host.recordCells(sheetIndex, range, () => {
       clearSheetRange(this.host.hf(), this.host.sheetId(sheetIndex), range, this.host.hiddenRows(sheetIndex));
+      const sheet = this.host.book.at(sheetIndex);
+      if (sheet) sheet.hyperlinks = clearKeyed(sheet.hyperlinks, box, this.host.hiddenRows(sheetIndex));
     });
   }
 
@@ -104,12 +109,14 @@ export class EngineWrites {
     const lines = tsvText.split('\n');
     const width = lines.reduce((widest, line) => Math.max(widest, line.split('\t').length), 1);
     const height = tsvText.endsWith('\n') ? lines.length - 1 : lines.length;
+    const written = {
+      start: { row: startRow, col: startCol },
+      end: { row: startRow + Math.max(1, height) - 1, col: startCol + width - 1 },
+    };
+    assertOpen(this.host.book.at(sheetIndex), normalizeRange(written));
     return this.host.recordCells(
       sheetIndex,
-      {
-        start: { row: startRow, col: startCol },
-        end: { row: startRow + Math.max(1, height) - 1, col: startCol + width - 1 },
-      },
+      written,
       () => {
         pasteBlockInto(
           this.host.hf(),
@@ -167,6 +174,8 @@ export class EngineWrites {
     // A copy that is larger than the target reaches past it, so the step of the history
     // has to hold the cells that are really written.
     const written = pastedBounds(payload, target, request.transpose);
+    // A paste of the look alone writes no cell, so a locked sheet lets it pass.
+    if (request.mode !== 'formats') assertOpen(this.host.book.at(sheetIndex), written);
     return this.host.recordCells(
       sheetIndex,
       {
@@ -212,6 +221,7 @@ export class EngineWrites {
     if (landing) {
       throw new Error('Filling is not available over merged cells. Unmerge them first.');
     }
+    assertOpen(sheet, normalizeRange(target));
     return this.host.recordCells(sheetIndex, target, () => {
       fillSheetRange(
         this.host.hf(),
@@ -228,9 +238,10 @@ export class EngineWrites {
   /**
    * Merges the selection into one block: the anchor keeps its content, the covered cells
    * are emptied so no hidden value travels in copies or exports. The merge itself is part
-   * of the sheet's meta, like the styles.
+   * of the sheet's meta, like the styles. A locked sheet refuses it, for it empties cells.
    */
   public mergeRange(sheetIndex: number, range: CellRange): SheetMeta[] {
+    assertOpen(this.host.book.at(sheetIndex), normalizeRange(range));
     return this.host.recordCells(sheetIndex, range, () => {
       const rect = this.host.book.merge(sheetIndex, range);
       if (!rect) return;

@@ -1,19 +1,78 @@
 import { describe, expect, it } from 'vitest';
+import { HyperFormula } from 'hyperformula';
 import { formatEvaluatedValue } from './address';
 import { WorkbookEngine } from './workbookEngine';
-import { remapAddress, shiftStyles, shiftSizes } from './structure';
+import { applyStructureRemoval, remapAddress, shiftSizes } from './structure';
+import type { SheetMeta } from '../types/grid';
 
-describe('structure remapping helpers', () => {
-  it('moves styles with inserted or deleted columns', () => {
-    const styles = { '0:1': { bold: true }, '3:1': { italic: true } };
-    expect(shiftStyles(styles, 'col', 0, 1, 'insert')).toEqual({
-      '0:2': { bold: true },
-      '3:2': { italic: true },
-    });
-    // Both styles sit in the deleted span, so they are dropped with their cells.
-    expect(shiftStyles(styles, 'col', 1, 1, 'delete')).toEqual({});
+const meta = (rows: number, cols: number): SheetMeta => ({
+  id: 'sheet-test',
+  name: 'Sheet1',
+  rows,
+  cols,
+  colWidths: {},
+  styles: {},
+  frozenRows: 0,
+  frozenCols: 0,
+  merges: [],
+  conditionalFormats: [],
+  charts: [],
+});
+
+describe('taking lines away at many places in one go', () => {
+  it('takes the rows named, moves the others up, and rewrites the references once', () => {
+    const hf = HyperFormula.buildFromArray(
+      [['a'], ['b'], ['c'], ['d'], ['e'], ['f'], ['g'], ['=A7']],
+      { licenseKey: 'gpl-v3' }
+    );
+    const sheet = meta(8, 1);
+    sheet.styles = { '1:0': { bold: true }, '2:0': { italic: true }, '5:0': { bold: true } };
+    sheet.comments = { '4:0': { text: 'on e' } };
+    sheet.hyperlinks = { '1:0': { target: 'https://example.org' } };
+    sheet.rowHeights = { 1: 30, 2: 40 };
+    sheet.hiddenRows = [2];
+    expect(applyStructureRemoval(hf, 0, sheet, 'row', [4, 1])).toBe(2);
+    // What is left is a, c, d, f, g and the formula, which now reads the row three down.
+    expect(hf.getSheetDimensions(0).height).toBe(6);
+    expect(hf.getCellValue({ sheet: 0, row: 1, col: 0 })).toBe('c');
+    expect(hf.getCellFormula({ sheet: 0, row: 5, col: 0 })).toBe('=A5');
+    expect(hf.getCellValue({ sheet: 0, row: 5, col: 0 })).toBe('g');
+    expect(sheet.styles).toEqual({ '1:0': { italic: true }, '3:0': { bold: true } });
+    expect(sheet.comments).toBeUndefined();
+    expect(sheet.hyperlinks).toBeUndefined();
+    expect(sheet.rowHeights).toEqual({ 1: 40 });
+    expect(sheet.hiddenRows).toEqual([1]);
+    expect(sheet.rows).toBe(6);
+    hf.destroy();
   });
 
+  it('takes columns the same way, moving the widths with them', () => {
+    const hf = HyperFormula.buildFromArray([['a', 'b', 'c', 'd']], { licenseKey: 'gpl-v3' });
+    const sheet = meta(1, 4);
+    sheet.colWidths = { 0: 100, 1: 120, 3: 200 };
+    sheet.styles = { '0:1': { bold: true } };
+    expect(applyStructureRemoval(hf, 0, sheet, 'col', [1, 2])).toBe(2);
+    expect(hf.getSheetDimensions(0).width).toBe(2);
+    expect(sheet.colWidths).toEqual({ 0: 100, 1: 200 });
+    expect(sheet.styles).toEqual({});
+    expect(sheet.cols).toBe(2);
+    hf.destroy();
+  });
+
+  it('keeps the last line when every one is named, and does nothing when none is on the sheet', () => {
+    const hf = HyperFormula.buildFromArray([['1'], ['2'], ['3']], { licenseKey: 'gpl-v3' });
+    const sheet = meta(3, 1);
+    expect(applyStructureRemoval(hf, 0, sheet, 'row', [0, 1, 2])).toBe(2);
+    expect(hf.getSheetDimensions(0).height).toBe(1);
+    expect(sheet.rows).toBe(1);
+    expect(applyStructureRemoval(hf, 0, sheet, 'row', [9])).toBe(0);
+    expect(applyStructureRemoval(hf, 0, sheet, 'row', [])).toBe(0);
+    expect(sheet.rows).toBe(1);
+    hf.destroy();
+  });
+});
+
+describe('structure remapping helpers', () => {
   it('moves widths with inserted columns and drops widths of deleted ones', () => {
     const widths = { 1: 120, 2: 200 };
     expect(shiftSizes(widths, 1, 1, 'insert')).toEqual({ 2: 120, 3: 200 });

@@ -1,4 +1,5 @@
 import { coveringRect } from '../engine/merges';
+import { ProtectedSheetError } from '../engine/protection';
 import type { Locale, Messages } from '../i18n/messages';
 import { useCellClipboard } from './useCellClipboard';
 import { useCellEdits } from './useCellEdits';
@@ -14,6 +15,7 @@ import { useWorkbookCommands } from './useWorkbookCommands';
 import { usePasteSpecial } from './usePasteSpecial';
 import { usePrintSetup } from './usePrintSetup';
 import { useWorkbookPivots } from './useWorkbookPivots';
+import { useWorkbookExtras } from './useWorkbookExtras';
 
 interface UseWorkbookControllerOptions {
   onRequestImport?: () => void;
@@ -35,7 +37,7 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     engine,
     start,
     sessionStore,
-    report,
+    report: reportAny,
     show,
     confirm,
     docTitle,
@@ -58,6 +60,9 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     getSnapshot,
     dismissNotice,
   } = state;
+  // A locked sheet refuses in the words of the interface, whatever engine step ran into the lock.
+  const report = (error: unknown) =>
+    error instanceof ProtectedSheetError ? show(t('protection.blocked')) : reportAny(error);
 
   const clipboard = useCellClipboard({
     engine,
@@ -175,23 +180,7 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     refreshFormulaBar: (addr) => syncFormulaBar(activeSheetIndex, addr),
   });
 
-  const {
-    runStructureOp,
-    runStructureOpAt,
-    charts,
-    chartData,
-    handleAddChart,
-    handleRemoveChart,
-    handleUpdateChart,
-    fillNow,
-    handleFillDown,
-    handleFillRight,
-    handleFillFromHandle,
-    handleMergeCells,
-    handleUnmergeCells,
-    handleToggleMerge,
-    features,
-  } = useSheetTools({
+  const sheetTools = useSheetTools({
     engine,
     sheets,
     activeSheetIndex,
@@ -209,6 +198,15 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     setSelection,
     syncFormulaBar,
   });
+  const {
+    runStructureOp,
+    runStructureOpAt,
+    fillNow,
+    handleFillDown,
+    handleFillRight,
+    handleMergeCells,
+    handleUnmergeCells,
+  } = sheetTools;
 
   const sort = useSortDialog({
     engine,
@@ -260,6 +258,11 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     handleCreatePivot,
   } = pivots;
 
+  const extras = useWorkbookExtras({
+    ...state, locale, t, select: state.selectCell,
+    commitOpenEdit: () => cellEdits.handleCommitEdit(),
+  });
+
   const commands = useWorkbookCommands({
     onRequestImport,
     suspended:
@@ -268,6 +271,8 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
       names.nameDialog !== null ||
       printSetup.printDialogOpen ||
       state.showExamples ||
+      extras.dialogOpen ||
+      extras.proToolsOpen ||
       (state.pivotDialog?.open ?? false),
     editing: cellEdits.editingCell !== null,
     setHelp: state.setShowHelp,
@@ -282,11 +287,10 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     sort,
     runStructureOp,
     setFreezeMode: geometry.handleSetFreezeMode,
-    features,
+    features: sheetTools.features,
     names,
     fill: { handleFillDown, handleFillRight },
     merge: { handleMergeCells, handleUnmergeCells },
-    // Pivot actions
     openPivotDialog: state.openPivotDialog,
     closePivotDialog: state.closePivotDialog,
     refreshPivot: refreshPivotSheet,
@@ -302,11 +306,12 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     ...findReplace,
     ...styleActions,
     ...geometry,
-    ...features,
+    ...sheetTools.features,
     ...sort,
     ...document,
     ...printSetup,
     commands,
+    ...extras,
     setDocTitle: (nextTitle: string) => {
       state.hasUserMutatedRef.current = true;
       setDocTitle(nextTitle);
@@ -315,18 +320,10 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     openPasteSpecial: pasteSpecial.openPasteSpecial,
     closePasteSpecial: pasteSpecial.closePasteSpecial,
     applyPasteSpecial: pasteSpecial.applyPasteSpecial,
-    charts,
-    chartData,
-    handleAddChart,
-    handleRemoveChart,
-    handleUpdateChart,
+    ...sheetTools,
     handleFill: fillNow,
-    handleFillDown,
-    handleFillRight,
-    handleFillFromHandle,
-    runStructureOp,
     ...names,
-    handleToggleMerge,
+    handleToggleMerge: sheetTools.handleToggleMerge,
     mergeActive: activeSheet
       ? Boolean(coveringRect(activeSheet.merges, activeCell.row, activeCell.col))
       : false,
@@ -334,10 +331,6 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     handleDeleteRow: (row: number) => runStructureOpAt('row', 'delete', row),
     handleInsertColumn: (col: number) => runStructureOpAt('col', 'insert', col),
     handleDeleteColumn: (col: number) => runStructureOpAt('col', 'delete', col),
-    // Pivot actions
-    openPivotDialog: state.openPivotDialog,
-    closePivotDialog: state.closePivotDialog,
-    pivotDialog: state.pivotDialog,
     handleCreatePivot,
     getPivotDisabled,
     getPivotRefreshDisabled,

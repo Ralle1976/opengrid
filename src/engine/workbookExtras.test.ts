@@ -1,0 +1,240 @@
+import { describe, expect, it } from 'vitest';
+import { snapshotOfWorkbook, restoreSnapshot, ORIGIN } from '../hooks/sessionRestore';
+import { WorkbookEngine } from './workbookEngine';
+import { ProtectedSheetError } from './protection';
+import type { CellRange, RawCellValue, ValidationRule } from '../types/grid';
+
+const cursor = { activeSheetIndex: 0, activeCell: ORIGIN, selection: { start: ORIGIN, end: ORIGIN } as CellRange };
+const at = (row: number, col: number): CellRange => ({ start: { row, col }, end: { row, col } });
+const rect = (minRow: number, minCol: number, maxRow: number, maxCol: number): CellRange => ({
+  start: { row: minRow, col: minCol },
+  end: { row: maxRow, col: maxCol },
+});
+const place = (row: number, col: number) => ({ minRow: row, maxRow: row, minCol: col, maxCol: col });
+
+function opened(data: RawCellValue[][], names: string[] = ['Data']): WorkbookEngine {
+  const engine = new WorkbookEngine();
+  const sheets = names.map((name, index) => ({ name, data: index === 0 ? data : [] }));
+  engine.loadSheets(sheets);
+  return engine;
+}
+
+const listRule = (formula1: string, minRow: number, maxRow: number): ValidationRule => ({
+  minRow,
+  maxRow,
+  minCol: 0,
+  maxCol: 0,
+  type: 'list',
+  formula1,
+});
+
+describe('the notes, the links and the rules of a sheet in the workbook', () => {
+  it('puts a note on a cell and takes it off, each one step to take back', () => {
+    const engine = opened([['a']]);
+    engine.setCellComment(0, 0, 0, { text: 'why this number' });
+    expect(engine.getSheets()[0].comments?.['0:0']?.text).toBe('why this number');
+    engine.undo();
+    expect(engine.getSheets()[0].comments).toBeUndefined();
+    engine.redo();
+    engine.setCellComment(0, 0, 0);
+    expect(engine.getSheets()[0].comments).toBeUndefined();
+    engine.undo();
+    expect(engine.getSheets()[0].comments?.['0:0']?.text).toBe('why this number');
+    engine.destroy();
+  });
+
+  it('lets Delete take the link off a cell and leave its note standing', () => {
+    const engine = opened([['a']]);
+    engine.setCellHyperlink(0, 0, 0, { target: 'https://example.org', tooltip: 'more' });
+    engine.setCellComment(0, 0, 0, { text: 'a note' });
+    engine.clearRange(0, at(0, 0));
+    expect(engine.getSheets()[0].hyperlinks).toBeUndefined();
+    expect(engine.getSheets()[0].comments?.['0:0']?.text).toBe('a note');
+    engine.undo();
+    expect(engine.getSheets()[0].hyperlinks?.['0:0']?.target).toBe('https://example.org');
+    engine.destroy();
+  });
+
+  it('moves a note and a link with the rows inserted above them', () => {
+    const engine = opened([['a'], ['b']]);
+    engine.setCellComment(0, 1, 0, { text: 'on b' });
+    engine.setCellHyperlink(0, 1, 0, { target: 'https://example.org' });
+    engine.insertRows(0, 0, 2);
+    expect(engine.getSheets()[0].comments?.['3:0']?.text).toBe('on b');
+    expect(engine.getSheets()[0].hyperlinks?.['3:0']?.target).toBe('https://example.org');
+    engine.undo();
+    expect(Object.keys(engine.getSheets()[0].comments ?? {})).toEqual(['1:0']);
+    engine.destroy();
+  });
+
+  it('lets a copy bring a link, and a cut bring the note too', () => {
+    const engine = opened([['x']]);
+    engine.setCellComment(0, 0, 0, { text: 'travels only with a move' });
+    engine.setCellHyperlink(0, 0, 0, { target: 'https://example.org' });
+    const payload = engine.copyPayload(0, at(0, 0));
+
+    engine.pastePayload(0, place(2, 2), payload);
+    expect(engine.getSheets()[0].hyperlinks?.['2:2']?.target).toBe('https://example.org');
+    expect(engine.getSheets()[0].comments?.['2:2']).toBeUndefined();
+    expect(engine.getSheets()[0].comments?.['0:0']?.text).toBe('travels only with a move');
+
+    engine.movePayload(0, place(2, 5), payload, 0, at(0, 0));
+    const sheet = engine.getSheets()[0];
+    expect(sheet.comments?.['2:5']?.text).toBe('travels only with a move');
+    expect(sheet.hyperlinks?.['2:5']?.target).toBe('https://example.org');
+    expect(sheet.comments?.['0:0']).toBeUndefined();
+    expect(sheet.hyperlinks?.['0:0']).toBeUndefined();
+    engine.undo();
+    expect(engine.getSheets()[0].comments?.['0:0']?.text).toBe('travels only with a move');
+    engine.destroy();
+  });
+
+  it('sorts a note with its row', () => {
+    const engine = opened([['b', 1], ['a', 2]]);
+    engine.setCellComment(0, 0, 0, { text: 'on b' });
+    engine.setCellHyperlink(0, 0, 0, { target: 'https://example.org' });
+    engine.sortRange(0, rect(0, 0, 1, 1), [{ by: 0, direction: 'asc' }], false);
+    const sheet = engine.getSheets()[0];
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe('a');
+    expect(sheet.comments?.['0:0']).toBeUndefined();
+    expect(sheet.comments?.['1:0']?.text).toBe('on b');
+    expect(sheet.hyperlinks?.['1:0']?.target).toBe('https://example.org');
+    engine.destroy();
+  });
+
+  it('lets a jump and a rule follow the sheet they name when it is renamed', () => {
+    const engine = opened([['Red'], ['Green']], ['List', 'Entry']);
+    engine.setCellHyperlink(1, 0, 0, { target: '#List!A2' });
+    engine.setValidations(1, [listRule('=List!A1:A2', 1, 3)]);
+    engine.renameSheet(0, 'Codes');
+    expect(engine.getSheets()[1].hyperlinks?.['0:0']?.target).toBe('#Codes!A2');
+    expect(engine.getSheets()[1].validations?.[0].formula1).toBe('=Codes!A1:A2');
+    engine.destroy();
+  });
+
+  it('shifts a rule with the rows inserted above the cells it covers', () => {
+    const engine = opened([['a'], ['b'], ['c']]);
+    engine.setValidations(0, [listRule('"a,b"', 1, 2)]);
+    engine.insertRows(0, 0, 1);
+    expect(engine.getSheets()[0].validations?.[0]).toMatchObject({ minRow: 2, maxRow: 3 });
+    engine.undo();
+    engine.undo();
+    expect(engine.getSheets()[0].validations).toBeUndefined();
+    engine.redo();
+    expect(engine.getSheets()[0].validations?.[0]).toMatchObject({ minRow: 1, maxRow: 2 });
+    engine.destroy();
+  });
+
+  it('brings the notes, the links, the rules and the lock back from a saved session', () => {
+    const engine = opened([['a']]);
+    engine.setCellComment(0, 0, 0, { text: 'a note', author: 'Ada' });
+    engine.setCellHyperlink(0, 0, 0, { target: 'https://example.org' });
+    engine.setValidations(0, [listRule('"a,b"', 0, 0)]);
+    engine.setSheetProtection(0, { enabled: true });
+    const reopened = new WorkbookEngine();
+    const sheet = restoreSnapshot(reopened, snapshotOfWorkbook(engine, cursor)).sheets[0];
+    expect(sheet.comments?.['0:0']).toEqual({ text: 'a note', author: 'Ada' });
+    expect(sheet.hyperlinks?.['0:0']?.target).toBe('https://example.org');
+    expect(sheet.validations?.[0].formula1).toBe('"a,b"');
+    expect(sheet.protection).toEqual({ enabled: true });
+    expect(() => reopened.setCellInput(0, 0, 0, 'b')).toThrow(ProtectedSheetError);
+    engine.destroy();
+    reopened.destroy();
+  });
+});
+
+describe('a locked sheet', () => {
+  function locked(): WorkbookEngine {
+    const engine = opened([['North', 120], ['South', 80]]);
+    engine.setSheetProtection(0, { enabled: true });
+    return engine;
+  }
+
+  it('refuses every write that moves a value or a line, and leaves the sheet as it was', () => {
+    const engine = locked();
+    const refused = [
+      () => engine.setCellInput(0, 0, 0, 'x'),
+      () => engine.setCells(0, [{ row: 0, col: 0, raw: 'x' }]),
+      () => engine.clearRange(0, at(0, 0)),
+      () => engine.pasteBlock(0, 0, 0, 'x'),
+      () => engine.insertRows(0, 0, 1),
+      () => engine.deleteColumns(0, 0, 1),
+      () => engine.mergeRange(0, rect(0, 0, 0, 1)),
+      () => engine.fillRange(0, at(0, 0), rect(0, 0, 1, 0)),
+      () =>
+        engine.pastePayload(0, place(0, 0), {
+          rows: 1,
+          cols: 1,
+          origin: { row: 0, col: 0 },
+          cells: [[{ raw: 'x' }]],
+        }),
+      () =>
+        engine.movePayload(
+          0,
+          place(1, 1),
+          { rows: 1, cols: 1, origin: { row: 0, col: 0 }, cells: [[{ raw: 'x' }]] },
+          0,
+          at(0, 0)
+        ),
+    ];
+    for (const write of refused) expect(write).toThrow(ProtectedSheetError);
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe('North');
+    expect(engine.getSheets()[0].merges).toHaveLength(0);
+    // The lock itself is the only step the history holds: one undo takes the sheet back to open.
+    engine.undo();
+    expect(engine.getSheets()[0].protection).toBeUndefined();
+    expect(engine.canUndo()).toBe(false);
+    engine.destroy();
+  });
+
+  it('lets a cell whose style opened it take a value, and only that cell', () => {
+    const engine = locked();
+    engine.updateRangeStyle(0, at(1, 1), { locked: false });
+    engine.setCellInput(0, 1, 1, '90');
+    expect(engine.getEvaluatedValue(0, 1, 1)).toBe(90);
+    expect(() => engine.setCellInput(0, 0, 0, 'x')).toThrow(ProtectedSheetError);
+    engine.destroy();
+  });
+
+  it('still takes a note, a link and a rule, and opens again', () => {
+    const engine = locked();
+    engine.setCellComment(0, 0, 0, { text: 'a note' });
+    engine.setCellHyperlink(0, 0, 0, { target: 'https://example.org' });
+    engine.setValidations(0, [listRule('"North,South"', 0, 1)]);
+    engine.setSheetProtection(0);
+    expect(engine.getSheets()[0].protection).toBeUndefined();
+    engine.setCellInput(0, 0, 0, 'East');
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe('East');
+    engine.destroy();
+  });
+});
+
+describe('the gate that holds what a user types', () => {
+  it('holds a value that is not on a list another sheet spells out', () => {
+    const engine = opened([['Red'], ['Green'], ['Blue']], ['Choices', 'Entry']);
+    engine.setValidations(1, [listRule('=Choices!A1:A3', 1, 4)]);
+    expect(engine.gate.checkInput(1, 1, 0, ' red ')).toEqual({ ok: true });
+    const verdict = engine.gate.checkInput(1, 2, 0, 'Pink');
+    expect(verdict.ok).toBe(false);
+    expect(engine.gate.checkInput(1, 0, 0, 'Pink')).toEqual({ ok: true });
+    expect(engine.gate.listFor(1, (verdict as { rule: ValidationRule }).rule)).toEqual([
+      'Red',
+      'Green',
+      'Blue',
+    ]);
+    engine.destroy();
+  });
+
+  it('reads a whole number against its bounds, and lets a blank and a formula through', () => {
+    const engine = opened([['5'], ['20']]);
+    engine.setValidations(0, [
+      { ...listRule('1', 0, 1), type: 'whole', operator: 'between', formula2: '10', errorStyle: 'stop' },
+    ]);
+    expect(engine.gate.checkInput(0, 0, 0, '7')).toEqual({ ok: true });
+    expect(engine.gate.checkInput(0, 0, 0, '20').ok).toBe(false);
+    expect(engine.gate.checkInput(0, 0, 0, '2.5').ok).toBe(false);
+    expect(engine.gate.checkInput(0, 0, 0, '')).toEqual({ ok: true });
+    expect(engine.gate.checkInput(0, 0, 0, '=A2')).toEqual({ ok: true });
+    engine.destroy();
+  });
+});

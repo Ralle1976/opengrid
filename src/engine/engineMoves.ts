@@ -10,6 +10,7 @@ import {
 } from './bystanders';
 import { cutFits, emptyMovedSource, landsOnItsSource, mergesAtLanding, mergesOnSourceSheet, rowsNotMoved, spanOf } from './move';
 import { pasteInto, moveTargetBounds, type PasteRequest } from './paste';
+import { assertOpen } from './protection';
 import { assertNoBandCrossing, coveredCells } from './merges';
 import { sameRect } from './mergeCarry';
 import type { SheetBook } from './sheetBook';
@@ -98,6 +99,10 @@ export class EngineMoves {
       throw new Error('A cut that carries a merged block cannot be transposed. Paste it without mirroring.');
     }
     const once = moveTargetBounds(payload, target, request.transpose);
+    // A locked sheet refuses the landing, and the source of the cut too, for the move
+    // empties it. A move of the look alone writes no cell into the landing.
+    if (once && request.mode !== 'formats') assertOpen(this.host.book.at(sheetIndex), once);
+    assertOpen(this.host.book.at(cutSheetIndex), normalizeRange(cutRange));
     // A block that would land across the frozen band's edge is refused where it
     // stands, the way a fresh merge over that edge is refused.
     const targetSheet = this.host.book.at(sheetIndex);

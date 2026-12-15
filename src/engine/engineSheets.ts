@@ -2,9 +2,12 @@ import type { HyperFormula } from 'hyperformula';
 import type { RawCellValue, SheetMeta } from '../types/grid';
 import { copyMeta } from './history';
 import { DEFAULT_COLS, DEFAULT_ROWS } from './gridDefaults';
+import { renameJumps } from './hyperlinks';
 import { MAX_SHEETS } from './limits';
+import { isProtected, ProtectedSheetError } from './protection';
 import { SheetNameError, rewriteSheetReferences, validateSheetName } from './sheetNames';
 import { applyStructureOp, type StructureAxis, type StructureOp } from './structure';
+import { renameRuleSheets } from './validation';
 import type { SheetBook } from './sheetBook';
 
 /**
@@ -81,6 +84,10 @@ export class EngineSheets {
       const renames = new Map([[previous, name]]);
       for (const other of this.host.book.live()) {
         if (other.pivot?.source.sheetName === previous) other.pivot.source.sheetName = name;
+        // A link that jumps to the renamed sheet follows it, and so does a rule that reads
+        // the entries of a list, or a bound, from a range of it.
+        other.hyperlinks = renameJumps(other.hyperlinks, renames);
+        other.validations = renameRuleSheets(other.validations, renames);
         if (other.conditionalFormats && other.conditionalFormats.length > 0) {
           other.conditionalFormats = other.conditionalFormats.map((rule) => ({
             ...rule,
@@ -173,6 +180,8 @@ export class EngineSheets {
   ): SheetMeta[] {
     const sheet = this.host.book.at(sheetIndex);
     if (!sheet) return this.host.book.all();
+    // A locked sheet keeps its rows and columns: inserting or taking away one moves every cell.
+    if (isProtected(sheet)) throw new ProtectedSheetError();
     // A structural step moves every cell of the sheet, so the whole sheet is measured.
     return this.host.recordSheet(sheetIndex, () => {
       applyStructureOp(this.hf, this.host.sheetId(sheetIndex), sheet, axis, op, at, count);

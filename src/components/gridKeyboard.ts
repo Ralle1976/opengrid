@@ -5,6 +5,7 @@ import { currentRegion, edgeOfBlock } from '../engine/blockEdge';
 import { coveringRect } from '../engine/merges';
 import { readClipboardText } from '../core/systemClipboard';
 import type { CellAddress, CellRange, SheetMeta } from '../types/grid';
+import type { GridCellExtras } from './gridExtras';
 
 interface GridKeyboardContext {
   sheet: SheetMeta;
@@ -32,6 +33,8 @@ interface GridKeyboardContext {
   onDismissNotice: () => void;
   /** Takes the marching outline of a standing cut off its source; Escape calls it. */
   onCancelCut?: () => void;
+  /** The notes, links and lists of the cells; the keys reach them through it. */
+  cells?: GridCellExtras;
 }
 
 export function handleGridViewportKeyDown(

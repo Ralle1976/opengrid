@@ -14,6 +14,9 @@ const NUM_FMT_TO_EXCEL: Record<Exclude<NumberFormat, 'general' | 'currency'>, st
   date: 'yyyy-mm-dd',
   datetime: 'yyyy-mm-dd hh:mm:ss',
   time: 'hh:mm:ss',
+  scientific: '0.00E+00',
+  // The spelling of the ledger: the coin at the left edge, a negative sum in brackets and a dash for zero.
+  accounting: '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* "-"??_);_(@_)',
 };
 
 /** The digits and separators a currency format carries; only the money part differs. */
@@ -106,6 +109,10 @@ function excelFormatToNumFmt(z: unknown): NumberFormat | undefined {
   const quoted = /"([A-Z]{3})"/.exec(trimmed)?.[1];
   if (quoted && CURRENCY_CODES[quoted]) return 'currency';
   if (trimmed.includes('%')) return 'percent';
+  // A number in two parts behind the letter E is written in the language of the powers of ten.
+  if (/\d?\.?\d+e[+-]0/i.test(trimmed)) return 'scientific';
+  // The ledger format lines its column up with a blank of the width of a bracket.
+  if (/_\(\*/.test(trimmed)) return 'accounting';
   if (trimmed.includes('#,##0') || trimmed.includes('0.00')) return 'number';
   return undefined;
 }

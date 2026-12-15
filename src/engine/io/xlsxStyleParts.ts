@@ -26,9 +26,10 @@ export function argb(rgb: string): string {
 
 /** Whether a style shows anything at all; a style without any of it needs no entry. */
 export function showsSomething(style: CellStyle): boolean {
-  if (style.bold || style.italic || style.fontColor || style.fillColor || style.wrap) return true;
-  if (style.align && style.align !== 'auto') return true;
+  if (style.bold || style.italic || style.underline || style.strike) return true;
+  if (style.fontColor || style.fillColor || style.wrap || style.valign) return true;
   if (style.numFmt && style.numFmt !== 'general') return true;
+  if (style.locked === false) return true;
   return Boolean(style.borders && Object.values(style.borders).some(Boolean));
 }
 
@@ -39,6 +40,10 @@ export function signatureOf(style: CellStyle): string {
   return [
     style.bold ? 'b' : '',
     style.italic ? 'i' : '',
+    style.underline ? 'u' : '',
+    style.strike ? 's' : '',
+    style.valign ?? '',
+    style.locked === false ? 'open' : '',
     hexColor(style.fontColor) ?? '',
     hexColor(style.fillColor) ?? '',
     align,
@@ -55,12 +60,18 @@ export function signatureOf(style: CellStyle): string {
 
 /** Whether the style changes the font at all; a style that does not keeps the sheet's font. */
 export function changesFont(style: CellStyle): boolean {
-  return Boolean(style.bold || style.italic || hexColor(style.fontColor));
+  return Boolean(style.bold || style.italic || style.underline || style.strike || hexColor(style.fontColor));
 }
 
 export function fontXml(style: CellStyle, base: FontBase): string {
-  // The order the schema asks for: the weight and the slant, then the size, the colour and the name.
-  const parts = [style.bold ? '<b/>' : '', style.italic ? '<i/>' : '', `<sz val="${base.size}"/>`];
+  // The order the schema asks for: the weight, the slant and the lines, then the size, the colour and the name.
+  const parts = [
+    style.bold ? '<b/>' : '',
+    style.italic ? '<i/>' : '',
+    style.strike ? '<strike/>' : '',
+    style.underline ? '<u/>' : '',
+    `<sz val="${base.size}"/>`,
+  ];
   const color = hexColor(style.fontColor);
   parts.push(color ? `<color rgb="${argb(color)}"/>` : '<color theme="1"/>');
   parts.push(`<name val="${base.name}"/><family val="2"/>`);
@@ -84,9 +95,18 @@ export function borderXml(borders: CellBorders): string {
 
 export function alignmentXml(style: CellStyle): string | null {
   const horizontal = style.align && style.align !== 'auto' ? style.align : undefined;
-  if (!horizontal && !style.wrap) return null;
-  const attrs = `${horizontal ? ` horizontal="${horizontal}"` : ''}${style.wrap ? ' wrapText="1"' : ''}`;
+  // The file spells the middle of the cell the way a page does; the grid the way a table does.
+  const vertical = style.valign === 'middle' ? 'center' : style.valign;
+  if (!horizontal && !style.wrap && !vertical) return null;
+  const attrs = `${horizontal ? ` horizontal="${horizontal}"` : ''}${vertical ? ` vertical="${vertical}"` : ''}${
+    style.wrap ? ' wrapText="1"' : ''
+  }`;
   return `<alignment${attrs}/>`;
+}
+
+/** The lock of one cell; a locked cell is what the file holds anyway, so only the open one is written. */
+export function protectionXml(style: CellStyle): string | null {
+  return style.locked === false ? '<protection locked="0"/>' : null;
 }
 
 /** The characters a format code may not carry into the file as they are. */

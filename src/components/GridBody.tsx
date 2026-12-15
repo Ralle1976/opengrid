@@ -12,6 +12,8 @@ import { GridCell } from './GridCell';
 import { GridRowHead } from './GridRowHead';
 import { cutSidesOf, mergeRectAt, touchesRange, visibleBlockAt } from './mergeLayout';
 import type { FrozenPlacement } from './useFrozenBand';
+import type { GridCellExtras } from './gridExtras';
+import type { RowWindow } from './spreadsheetGridProps';
 
 interface GridBodyProps {
   engine: WorkbookEngine;
@@ -51,6 +53,10 @@ interface GridBodyProps {
   onFillHandleMouseDown: (event: React.MouseEvent) => void;
   onFillHandleDoubleClick: () => void;
   onFilterToggle: (col: number, anchor: DOMRect) => void;
+  /** The notes, links and lists of the cells; the cells read their marks from it. */
+  cells?: GridCellExtras;
+  /** The rows the viewport shows; without it, the body draws every row. */
+  rowWindow?: RowWindow;
 }
 
 /**
@@ -100,9 +106,22 @@ export const GridBody: React.FC<GridBodyProps> = (props) => {
   const print = sheet.pageSetup?.area;
   const rowOutside = (row: number) => print !== undefined && (row < print.minRow || row > print.maxRow);
   const colOutside = (col: number) => print !== undefined && (col < print.minCol || col > print.maxCol);
+  // The rows outside the window take their height in two empty rows, so the scrollbar keeps the measure of the sheet.
+  const first = Math.max(0, props.rowWindow?.first ?? 0);
+  const last = Math.min(props.rowWindow?.last ?? sheet.rows - 1, sheet.rows - 1);
+  const heightFrom = (from: number, to: number): number => {
+    let height = 0;
+    for (let row = from; row < to; row += 1) {
+      if (!hiddenRows.has(row)) height += rowHeight(sheet, row);
+    }
+    return height;
+  };
+  const spacer = (height: number) => <tr className="og-row-spacer" aria-hidden="true" style={{ height }} />;
   return (
     <tbody>
-      {Array.from({ length: sheet.rows }, (_, r) => {
+      {first > 0 && spacer(heightFrom(0, first))}
+      {Array.from({ length: last - first + 1 }, (_, i) => {
+        const r = first + i;
         if (hiddenRows.has(r)) return null;
         return (
           <tr
@@ -200,6 +219,7 @@ export const GridBody: React.FC<GridBodyProps> = (props) => {
           </tr>
         );
       })}
+      {last < sheet.rows - 1 && spacer(heightFrom(last + 1, sheet.rows))}
     </tbody>
   );
 };

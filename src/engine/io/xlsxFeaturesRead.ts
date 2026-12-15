@@ -15,6 +15,8 @@ import { DEFAULT_PAGE_SETUP } from '../pageSetup';
 import { MAX_COLUMNS } from '../limits';
 import { parseXlsxAutoFilter } from './xlsxFilterRead';
 import { parseDxfs, parseXlsxConditionalFormats } from './xlsxRulesRead';
+import { parseXlsxValidations } from './xlsxValidation';
+import type { ValidationRule } from '../../types/validation';
 
 export { parseXlsxAutoFilter } from './xlsxFilterRead';
 export { parseDxfs, parseXlsxConditionalFormats } from './xlsxRulesRead';
@@ -65,6 +67,10 @@ export function parseXlsxFeatures(
   hiddenCols: Map<string, number[]>;
   pageSetup: Map<string, PageSetup>;
   pivots: Map<string, PivotDefinition>;
+  /** The validation rules of the cells, keyed by the name of the sheet. */
+  validations: Map<string, ValidationRule[]>;
+  /** The sheets whose lock is on. */
+  protected: Map<string, true>;
 } {
   const filter = new Map<string, AutoFilter>();
   const rules = new Map<string, ConditionalFormatRule[]>();
@@ -73,6 +79,8 @@ export function parseXlsxFeatures(
   const hiddenCols = new Map<string, number[]>();
   const pageSetup = new Map<string, PageSetup>();
   const pivots = new Map<string, PivotDefinition>();
+  const validations = new Map<string, ValidationRule[]>();
+  const protectedSheets = new Map<string, true>();
   try {
     const cfb = XLSX.CFB.read(bytes, { type: 'array' });
     const read = (path: string): string | null => {
@@ -108,9 +116,23 @@ export function parseXlsxFeatures(
       if (page || area) pageSetup.set(name, { ...(page ?? DEFAULT_PAGE_SETUP), ...(area ? { area } : {}) });
       const pivot = parsePivotXml(sheetXml);
       if (pivot) pivots.set(name, pivot);
+      // The rules that hold the cells, and the lock of the sheet, stand in the same part.
+      const sheetValidations = parseXlsxValidations(sheetXml);
+      if (sheetValidations.length > 0) validations.set(name, sheetValidations);
+      if (/<sheetProtection\b[^>]*\ssheet="(?:1|true)"/.test(sheetXml)) protectedSheets.set(name, true);
     });
   } catch {
     // A package that cannot be read simply has neither.
   }
-  return { filter, rules, charts, hiddenRows, hiddenCols, pageSetup, pivots };
+  return {
+    filter,
+    rules,
+    charts,
+    hiddenRows,
+    hiddenCols,
+    pageSetup,
+    pivots,
+    validations,
+    protected: protectedSheets,
+  };
 }

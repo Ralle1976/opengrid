@@ -8,6 +8,7 @@ import type {
   NumberFormat,
 } from '../../types/grid';
 import type { SheetChart } from '../../types/chart';
+import type { SheetProtection, ValidationRule } from '../../types/grid';
 import { styleKey } from '../address';
 import { currencyCodeFromSymbol, isCurrencyCode } from '../currency';
 import { MAX_ROW_HEIGHT, MIN_ROW_HEIGHT } from '../gridDefaults';
@@ -33,6 +34,14 @@ export interface OdsSheetExtras {
   hiddenRows?: number[];
   /** The columns hidden by hand; set beside the content's read. */
   hiddenCols?: number[];
+  /** The validation rules the table declares; read from the content by hand. */
+  validations?: ValidationRule[];
+  /** The comments the table declares; read from the content by hand. */
+  comments?: Record<string, any>;
+  /** The hyperlinks the table declares; read from the content by hand. */
+  hyperlinks?: Record<string, any>;
+  /** Set when the table is locked; read from the content by hand. */
+  protection?: SheetProtection;
 }
 
 export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExtras> {
@@ -48,7 +57,7 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
     const dataStyleToFmt = new Map<string, NumberFormat>();
     const dataStyleToCode = new Map<string, string>();
     const dataStyleToDecimals = new Map<string, 0 | 2>();
-    const dataStyleRe = /<number:(currency|percentage|number|date|time)-style\b([^>]*)>([\s\S]*?)<\/number:\1-style>/g;
+    const dataStyleRe = /<number:(currency|percentage|number|scientific-number|date|time)-style\b([^>]*)>([\s\S]*?)<\/number:\1-style>/g;
     let dsMatch: RegExpExecArray | null;
     while ((dsMatch = dataStyleRe.exec(xml)) !== null) {
       const kind = dsMatch[1];
@@ -68,9 +77,13 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
             ? 'percent'
             : kind === 'time'
               ? 'time'
-              : 'number'
+              : kind === 'scientific-number'
+                ? 'scientific'
+                : 'number'
       );
       if (kind === 'number') {
+        // The ledger format is a number style that pads its sum with a fill character.
+        if (/<number:text[^>]*>[^<]*\* ?</.test(body)) dataStyleToFmt.set(name, 'accounting');
         const dp = /number:decimal-places="(\d+)"/.exec(body)?.[1];
         if (dp === '0') dataStyleToDecimals.set(name, 0);
       }
@@ -123,6 +136,11 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
         if (textProps) {
           if (getXmlAttr(textProps[1], 'fo:font-weight') === 'bold') style.bold = true;
           if (getXmlAttr(textProps[1], 'fo:font-style') === 'italic') style.italic = true;
+          // A line is off when the file says so, and on when it names how it is drawn.
+          const underline = getXmlAttr(textProps[1], 'style:text-underline-style');
+          if (underline && underline !== 'none') style.underline = true;
+          const lineThrough = getXmlAttr(textProps[1], 'style:text-line-through-style');
+          if (lineThrough && lineThrough !== 'none') style.strike = true;
           style.fontColor = rgbFromOdfColor(getXmlAttr(textProps[1], 'fo:color'));
           // LibreOffice keeps the wrap switch in the text properties, next to the colour.
           if (getXmlAttr(textProps[1], 'fo:wrap-option') === 'wrap') style.wrap = true;
@@ -133,10 +151,14 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
           if (align === 'start' || align === 'left') style.align = 'left';
           else if (align === 'center') style.align = 'center';
           else if (align === 'end' || align === 'right') style.align = 'right';
+          const valign = getXmlAttr(paraProps[1], 'style:vertical-align');
+          if (valign === 'top' || valign === 'middle' || valign === 'bottom') style.valign = valign;
         }
         const cellProps = body.match(/<style:table-cell-properties\b([^>]*)\/?>/);
         if (cellProps) {
           style.fillColor = rgbFromOdfColor(getXmlAttr(cellProps[1], 'fo:background-color'));
+          // A cell the style leaves open takes a value on a protected sheet; every other stays locked.
+          if (getXmlAttr(cellProps[1], 'style:cell-protect') === 'none') style.locked = false;
           // Other producers may park the wrap switch on the cell instead of the text.
           if (getXmlAttr(cellProps[1], 'fo:wrap-option') === 'wrap') style.wrap = true;
           applyOdfBorders(style, cellProps[1]);
