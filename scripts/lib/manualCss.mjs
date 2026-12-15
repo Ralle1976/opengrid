@@ -129,6 +129,12 @@ a:hover {
   gap: 0 20px;
 }
 
+.top-links a {
+  display: flex;
+  /* A row as tall as the brand beside it, with its word on the line of the brand. */
+  align-items: center;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -458,6 +464,9 @@ video {
 }
 
 .video-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   font-size: 0.95rem;
   color: var(--og-text-secondary);
 }
@@ -495,6 +504,9 @@ video {
 }
 
 .links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   font-size: 0.95rem;
 }
 
@@ -522,6 +534,8 @@ video {
 }
 
 .index a {
+  display: flex;
+  align-items: center;
   text-decoration: none;
 }
 
@@ -568,6 +582,11 @@ dl.glossary {
   margin-top: 8px;
 }
 
+.wiki-pages a {
+  display: flex;
+  align-items: center;
+}
+
 @media (min-width: 1000px) {
   .layout {
     grid-template-columns: 15rem minmax(0, 1fr);
@@ -593,12 +612,18 @@ dl.glossary {
   }
 }
 
-/* A finger needs more room than a pointer: the links of the navigation and the blocks that
-   open carry 44 px on every device. */
+/* A finger needs more room than a pointer: the links of the navigation, of the index and of
+   every block carry 44 px on every device. An inline link takes no room of its own, so each
+   one is laid out as a row: alone in its block, or beside the others of its line. */
 .top-links a,
 .contents a,
-.index a {
+.index a,
+.links a,
+.video-files a,
+.wiki-pages a,
+.brand {
   min-height: 44px;
+  min-width: 44px;
 }
 
 @media (max-width: 640px), (pointer: coarse) {

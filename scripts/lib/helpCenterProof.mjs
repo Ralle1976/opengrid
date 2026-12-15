@@ -74,18 +74,23 @@ function measure({ selector, kind }) {
 }
 
 /**
- * Every control of the help that a finger has to find, and the room it takes.
+ * Every control under a root that a finger has to find, and the room it takes. What a closed
+ * block hides is not on screen, and a control that waits off screen for a keyboard is no
+ * target of a finger. The links that lie in a sentence keep the line of their sentence
+ * (2.5.8 of the WCAG).
  */
-function touchMeasure() {
-  // Every selector of the list carries the scope of the modal: a list of selectors is read as
-  // one, so only the first of them would be bound to the modal.
+function touchMeasure({ root, inSentence = '' }) {
+  // Every selector of the list carries the scope: a list of selectors is read as one, so only
+  // the first of them would be bound to the root.
   const wanted = ['button', 'a[href]', 'input', 'select', 'textarea', 'summary', '[role="tab"]'];
+  const width = document.documentElement.clientWidth;
   const out = [];
-  for (const el of document.querySelectorAll(wanted.map((one) => `.og-help-modal ${one}`).join(', '))) {
+  for (const el of document.querySelectorAll(wanted.map((one) => `${root} ${one}`).join(', '))) {
     const box = el.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) continue;
-    const style = getComputedStyle(el);
-    if (style.visibility === 'hidden' || style.display === 'none') continue;
+    if (!el.checkVisibility({ contentVisibilityHidden: true, visibilityProperty: true })) continue;
+    if (box.right <= 0 || box.left >= width) continue;
+    if (inSentence && el.matches(inSentence)) continue;
     out.push({
       name: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 48),
       width: Math.round(box.width),
@@ -93,6 +98,17 @@ function touchMeasure() {
     });
   }
   return out;
+}
+
+/** Asks of a page that no control a finger has to find is smaller than the room it needs. */
+async function checkTouch(page, scope, where) {
+  const controls = await page.evaluate(touchMeasure, scope);
+  const small = controls.filter((control) => control.width < TOUCH || control.height < TOUCH);
+  check(
+    small.length === 0,
+    `Controls that are smaller than ${TOUCH}px (${where}):\n` +
+      small.map((control) => `${control.name} — ${control.width}x${control.height}`).join('\n')
+  );
 }
 
 /** The pages of the help, and the part that serves each. */
@@ -150,13 +166,22 @@ async function helpCenter(browser, baseUrl, shoot, errors, stage, viewport) {
   await page.waitForTimeout(200);
 
   // Every control a finger has to find.
-  const controls = await page.evaluate(touchMeasure);
-  const small = controls.filter((control) => control.width < TOUCH || control.height < TOUCH);
-  check(
-    small.length === 0,
-    `Controls of the help that are smaller than ${TOUCH}px (${stage}):\n` +
-      small.map((control) => `${control.name} — ${control.width}x${control.height}`).join('\n')
-  );
+  await checkTouch(page, { root: '.og-help-modal' }, `help ${stage}`);
+
+  // The strip of the pages cuts what lies beyond its scroll box: inside it, every page keeps
+  // the whole room a finger needs.
+  const cut = await page.evaluate((least) => {
+    const strip = document.querySelector('.og-help-tabs');
+    const top = strip.getBoundingClientRect().top + strip.clientTop;
+    const bottom = top + strip.clientHeight;
+    return [...strip.querySelectorAll('.og-help-tab')]
+      .filter((tab) => {
+        const box = tab.getBoundingClientRect();
+        return Math.min(bottom, box.bottom) - Math.max(top, box.top) < least - 0.5;
+      })
+      .map((tab) => tab.textContent.trim());
+  }, TOUCH);
+  check(cut.length === 0, `Pages of the help that their strip cuts (${stage}):\n${cut.join(', ')}`);
 
   // Every word a user has to read.
   for (const [selector, least] of READINGS) {
@@ -234,6 +259,9 @@ async function manual(browser, baseUrl, shoot, errors, stage, viewport) {
   check(foreign.length === 0, `The manual loads from elsewhere: ${foreign.join(', ')}`);
   check(pageErrors.length === 0, `Browser errors (manual ${stage}):\n${pageErrors.join('\n')}`);
   await shoot(page, `manual-${stage}`);
+  // Every link a finger has to find, also in the blocks that lie closed until a reader opens them.
+  await page.evaluate(() => document.querySelectorAll('details').forEach((block) => { block.open = true; }));
+  await checkTouch(page, { root: 'body', inSentence: '.foot p a' }, `manual ${stage}`);
   await context.close();
 }
 

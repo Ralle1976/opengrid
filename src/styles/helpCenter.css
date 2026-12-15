@@ -86,7 +86,9 @@
 
 .og-help-tab {
   flex-shrink: 0;
-  height: 44px;
+  /* One pixel more than a finger needs: the last pixel lies under the line of the strip,
+     which cuts everything beyond its scroll box. */
+  height: 45px;
   margin: 0 0 -1px;
   padding: 0 12px;
   border: 0;
