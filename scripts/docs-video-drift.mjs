@@ -30,6 +30,8 @@ const CHECKS = [
   ['paths and secrets', hygieneDrift],
 ];
 
+const normalizeEol = (text) => (text === null ? null : text.replace(/\r\n/g, '\n'));
+
 /** The pages that are built from the app: what is written must be what the app says. */
 async function stalePages() {
   const stale = [];
@@ -42,7 +44,7 @@ async function stalePages() {
     for (const [file, text] of Object.entries(files)) {
       const target = path.join(root, file);
       const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
-      if (current !== text) stale.push(`${file} (${label})`);
+      if (normalizeEol(current) !== normalizeEol(text)) stale.push(`${file} (${label})`);
     }
   }
   return stale;
