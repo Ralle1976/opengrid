@@ -35,18 +35,13 @@ export function injectOdsStylesAndColWidths(
       // A scientific number is a style of its own kind in ODF; a plain number style cannot carry an exponent.
       '<number:scientific-number-style style:name="N_og_sci"><number:scientific-number number:decimal-places="2" number:min-integer-digits="1" number:min-exponent-digits="2"/></number:scientific-number-style>',
     ];
-    // The ledger format lines its column up with a blank the width of a bracket, and puts a
-    // negative sum in brackets and a dash for zero; each of its looks is a style of its own
-    // that the first one maps a value to.
+    // The ledger format lines its column up with a blank the width of a bracket and puts a
+    // negative sum in brackets; SheetJS only parses a single value()>=0 map cleanly without errors.
     const LEDGER_DIGITS = '<number:number number:decimal-places="2" number:min-integer-digits="1" number:grouping="true"/>';
     autoStyles.push(
-      `<number:number-style style:name="N_og_acct"><number:text>_(* </number:text>${LEDGER_DIGITS}<number:text>_)</number:text>` +
-        '<style:map style:condition="value()&gt;=0" style:apply-style-name="N_og_acctP0"/>' +
-        '<style:map style:condition="value()&lt;0" style:apply-style-name="N_og_acctP1"/>' +
-        '<style:map style:condition="value()=0" style:apply-style-name="N_og_acctP2"/></number:number-style>',
       `<number:number-style style:name="N_og_acctP0" style:volatile="true"><number:text>_(* </number:text>${LEDGER_DIGITS}<number:text>_)</number:text></number:number-style>`,
-      `<number:number-style style:name="N_og_acctP1" style:volatile="true"><number:text>_(* \\(</number:text>${LEDGER_DIGITS}<number:text>\\)</number:text></number:number-style>`,
-      '<number:number-style style:name="N_og_acctP2" style:volatile="true"><number:text>_(* "-"??_)</number:text></number:number-style>'
+      `<number:number-style style:name="N_og_acct"><number:text>_(* \\(</number:text>${LEDGER_DIGITS}<number:text>\\)</number:text>` +
+        '<style:map style:condition="value()&gt;=0" style:apply-style-name="N_og_acctP0"/></number:number-style>'
     );
 
     const cellStyleName = createOdsCellStyler(autoStyles, currency);
