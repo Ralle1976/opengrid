@@ -200,15 +200,18 @@ function renderSampleApp() {
     ]);
   });
 
-  it('does not list the three a second time in the guide of the shortcuts', () => {
+  it('names copy, cut and paste once each in the help, each with its own chord', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Help, keyboard shortcuts and formulas/i }));
-    const guide = screen.getByRole('dialog', { name: 'Keyboard shortcuts and formula guide' });
+    const help = screen.getByRole('dialog', { name: 'OpenGrid Help Center' });
+    const chords = within(help)
+      .getAllByRole('list')
+      .flatMap((list) => [...list.querySelectorAll('.og-kbd')].map((kbd) => kbd.textContent));
 
-    // The line of the grid names the three chords already.
-    expect(within(guide).getByText('Ctrl+C / X / V')).toBeTruthy();
-    expect(within(guide).queryByText('Ctrl+C')).toBeNull();
-    expect(within(guide).queryByText('Ctrl+X')).toBeNull();
-    expect(within(guide).queryByText('Ctrl+V')).toBeNull();
+    // The rows of the grid leave the three to the registry, which knows the chords.
+    expect(chords.filter((chord) => chord === 'Ctrl+C')).toHaveLength(1);
+    expect(chords.filter((chord) => chord === 'Ctrl+X')).toHaveLength(1);
+    expect(chords.filter((chord) => chord === 'Ctrl+V')).toHaveLength(1);
+    expect(chords).not.toContain('Ctrl+C / X / V');
   });
 });

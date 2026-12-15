@@ -29,6 +29,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      # The help centre, the manual, the wiki and the walkthroughs must still say what the app says.
+      - name: Documentation Drift Gate
+        run: npm run docs:check-drift
       # `npm run proof` and `npm run veto` are deliberately not in CI: they need Chromium and
       # wall-clock budgets, so they stay manual release gates.
       - name: Zero-Leak Hygiene Guard (worktree + full git history)

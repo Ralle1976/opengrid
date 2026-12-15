@@ -14,6 +14,7 @@ import { AppFooter } from './components/AppFooter';
 import { OnboardingTour } from './components/OnboardingTour';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { useWorkbookController } from './hooks/useWorkbookController';
+import { useHelpDeepLink } from './hooks/useHelpDeepLink';
 import { toLocalizedFormula } from './engine/formulaLocale';
 
 export const App: React.FC = () => (
@@ -41,6 +42,10 @@ const Workbench = () => {
   const [showGridlines, setShowGridlines] = useState(true);
   const [showFunctionCatalog, setShowFunctionCatalog] = useState(false);
   const [emptyHintDismissed, setEmptyHintDismissed] = useState(false);
+  // ?help=1#videos opens the help on a page; the address follows it until the help closes.
+  const { tab: helpTab, setTab: setHelpTab } = useHelpDeepLink(ctrl.showHelp, () =>
+    ctrl.setShowHelp(true)
+  );
 
   const activeContent = ctrl.engine.contentSize(ctrl.activeSheetIndex);
   const showEmptyStarterHint =
@@ -333,6 +338,8 @@ const Workbench = () => {
         returnFocusRef={gridRef}
         onStartTour={() => setTourStep(0)}
         onOpenFunctionCatalog={() => setShowFunctionCatalog(true)}
+        helpTab={helpTab}
+        onHelpTabChange={setHelpTab}
       />
 
       {tourStep !== null && <OnboardingTour onDone={finishTour} />}

@@ -59,6 +59,7 @@ import {
   paletteNamesWhole,
 } from './lib/shootHelpers.mjs';
 import { mobileProof, smallPhoneProof, tourProof } from './lib/phoneProof.mjs';
+import { helpCenterProof } from './lib/helpCenterProof.mjs';
 
 const ROOT = process.cwd();
 const ARTIFACTS_DIR = path.join(ROOT, 'artifacts');
@@ -254,6 +255,9 @@ async function main() {
 
     // ---------- Tour on demand from Help (never blocks startup) ----------
     await tourProof(browser, server, shoot, errors);
+
+    // ---------- The help center, the manual beside it, and what a finger finds there ----------
+    await helpCenterProof(browser, server, shoot, errors);
 
     console.log(
       JSON.stringify(

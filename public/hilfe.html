@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGrid — Handbuch</title>
+<meta name="description" content="Alles, was die Arbeitsoberfläche kann, auf einer Seite: die Tasten, die Formeln, die Funktionen, die Anleitungen und die Antworten. Das sind die Texte der Hilfe in der App.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="hilfe.css">
+<link rel="alternate" hreflang="de" href="hilfe.html">
+<link rel="alternate" hreflang="en" href="help.html">
+</head>
+<body>
+<a class="skip" href="#content">Zum Inhalt springen</a>
+<header class="top">
+<a class="brand" href="./"><svg class="mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect width="24" height="24" rx="5" fill="var(--og-accent)"/><path d="M5 7h14M5 12h14M5 17h14M10 7v10M15 7v10" stroke="#fff" stroke-width="1.8" fill="none"/></svg><span>OpenGrid</span><span class="brand-part">Handbuch</span></a>
+<nav class="top-links" aria-label="App öffnen oder die Sprache wechseln">
+<a href="./">App öffnen</a>
+<a href="help.html" lang="en" hreflang="en" rel="alternate">Read this page in English</a>
+</nav>
+</header>
+<div class="layout">
+<nav class="contents" aria-labelledby="h-contents">
+<h2 id="h-contents">Auf dieser Seite</h2>
+<ol>
+<li><a href="#start">Die ersten fünf Minuten</a></li>
+<li><a href="#shortcuts">Tastenkürzel</a></li>
+<li><a href="#formulas">Formeln zum Ausprobieren</a></li>
+<li><a href="#videos">Anleitungen</a></li>
+<li><a href="#functions">Funktionen von A bis Z</a></li>
+<li><a href="#glossary">Glossar</a></li>
+<li><a href="#faq">Fragen und Antworten</a></li>
+</ol>
+<p class="version">Version 0.3.0</p>
+</nav>
+<main id="content" class="content">
+<h1>OpenGrid — Handbuch</h1>
+<p class="tagline">Alles, was die Arbeitsoberfläche kann, auf einer Seite: die Tasten, die Formeln, die Funktionen, die Anleitungen und die Antworten. Das sind die Texte der Hilfe in der App.</p>
+<section id="start" aria-labelledby="h-start">
+<h2 id="h-start">Die ersten fünf Minuten</h2>
+<ol class="steps">
+<li>Die App öffnen. Das Blatt wartet leer; ein Klick in eine Zelle und die ersten Buchstaben beginnen die Eingabe.</li>
+<li>Eine Formel beginnt mit =, zum Beispiel <code>=SUMME(A1:A10)</code>. Der Katalog der Funktionen liegt im Menüband unter Formeln.</li>
+<li>Eine fertige Arbeitsmappe unter Beispiele &amp; Demos laden, darunter ein Darlehen mit RMZ und ein Budget mit SUMMEWENNS.</li>
+<li>Die Arbeitsmappe sichern: Lokal speichern einschalten oder als XLSX, ODS oder CSV exportieren. Nichts verlässt den Browser.</li>
+<li>F1 oder das ? in der oberen Leiste öffnet das Hilfe-Center. Es durchsucht die Tasten, die Formeln und jede Funktion.</li>
+</ol>
+</section>
+<section id="shortcuts" aria-labelledby="h-shortcuts">
+<h2 id="h-shortcuts">Tastenkürzel</h2>
+<h3 id="h-grid-keys">Im Tabellenblatt</h3>
+<table class="keys">
+<tbody>
+<tr><th scope="row"><kbd>Pfeiltasten / Tab / Enter</kbd></th><td>Durch die Zellen gehen</td></tr>
+<tr><th scope="row"><kbd>Ctrl + Pfeil</kbd></th><td>Zum Rand eines Blocks springen</td></tr>
+<tr><th scope="row"><kbd>Shift + Pfeil / Ziehen</kbd></th><td>Auswahl erweitern</td></tr>
+<tr><th scope="row"><kbd>Ctrl + A</kbd></th><td>Den Block auswählen, dann das ganze Blatt</td></tr>
+<tr><th scope="row"><kbd>Pos1 / Ende</kbd></th><td>Erste oder letzte Spalte; mit Ctrl eine Ecke des Blatts</td></tr>
+<tr><th scope="row"><kbd>Bild auf / Bild ab</kbd></th><td>Zehn Zeilen nach oben oder unten</td></tr>
+<tr><th scope="row"><kbd>Namensfeld + Enter</kbd></th><td>Zu einer Adresse oder einem Namen springen</td></tr>
+<tr><th scope="row"><kbd>F2 / Doppelklick / Tippen</kbd></th><td>Aktive Zelle bearbeiten</td></tr>
+<tr><th scope="row"><kbd>Escape</kbd></th><td>Eingabe beenden, Hinweis schließen</td></tr>
+<tr><th scope="row"><kbd>Ctrl + Z / Ctrl + Y</kbd></th><td>Rückgängig und wiederholen</td></tr>
+<tr><th scope="row"><kbd>Entf / Rücktaste</kbd></th><td>Ausgewählte Zellen leeren</td></tr>
+</tbody>
+</table>
+<h3 id="h-command-keys">Jeder Befehl, der eine Taste hat</h3>
+<table class="keys">
+<tbody>
+<tr><th scope="row"><kbd>Ctrl+K</kbd></th><td>Befehlspalette öffnen<span class="area">Hilfe</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+P</kbd></th><td>Blatt drucken oder als PDF sichern<span class="area">Datei</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+F</kbd></th><td>Im Blatt suchen<span class="area">Bearbeiten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+H</kbd></th><td>Suchen &amp; Ersetzen im Blatt<span class="area">Bearbeiten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+C</kbd></th><td>Kopieren<span class="area">Bearbeiten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+X</kbd></th><td>Ausschneiden<span class="area">Bearbeiten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+V</kbd></th><td>Einfügen<span class="area">Bearbeiten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+V</kbd></th><td>Einfügen speziell (nur Werte, nur Formatierung, transponiert)<span class="area">Bearbeiten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Shift+C</kbd></th><td>Die Diagramme ein- oder ausblenden<span class="area">Ansicht</span></td></tr>
+<tr><th scope="row"><kbd>F1 / Ctrl+/</kbd></th><td>Hilfe-Center öffnen<span class="area">Hilfe</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+S</kbd></th><td>Dialog &quot;Sortieren&quot; öffnen (Zeilen, Spalten, Listen)<span class="area">Daten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+D</kbd></th><td>Markierung nach unten ausfüllen (Strg+D)<span class="area">Daten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+R</kbd></th><td>Markierung nach rechts ausfüllen (Strg+R)<span class="area">Daten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Shift+L</kbd></th><td>Auto-Filter ein- / ausschalten<span class="area">Daten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+F3</kbd></th><td>Namens-Manager öffnen<span class="area">Daten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+H</kbd></th><td>Zeilen der Auswahl ausblenden<span class="area">Ansicht</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+Shift+H</kbd></th><td>Versteckte Zeilen der Auswahl einblenden<span class="area">Ansicht</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+J</kbd></th><td>Spalten der Auswahl ausblenden<span class="area">Ansicht</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+Shift+J</kbd></th><td>Versteckte Spalten der Auswahl einblenden<span class="area">Ansicht</span></td></tr>
+</tbody>
+</table>
+</section>
+<section id="formulas" aria-labelledby="h-formulas">
+<h2 id="h-formulas">Formeln zum Ausprobieren</h2>
+<p>Jede Formel geht aus der Hilfe in der App in die aktive Zelle; die Hilfe öffnet auch die Beispiel-Arbeitsmappe, zu der sie gehört.</p>
+<ul class="recipes">
+<li><code class="formula">=RMZ(0.05/12;60;-20000)</code><span>Monatliche Kreditrate (RMZ / PMT)</span></li>
+<li><code class="formula">=SUMMEWENNS(E3:E14;A3:A14;&quot;IT &amp; Cloud&quot;;B3:B14;&quot;Q1&quot;)</code><span>Summe mit mehreren Kriterien (SUMMEWENNS)</span></li>
+<li><code class="formula">=XVERWEIS(&quot;SKU-104&quot;;A3:A10;E3:E10;0)</code><span>Verweis in beide Richtungen (XVERWEIS / XLOOKUP)</span></li>
+<li><code class="formula">=STABW(B3:B14)</code><span>Streuung einer Stichprobe (STABW)</span></li>
+<li><code class="formula">=TAGE(DATUM(2026;12;31);HEUTE())</code><span>Tage zwischen zwei Daten (TAGE)</span></li>
+</ul>
+</section>
+<section id="videos" aria-labelledby="h-videos">
+<h2 id="h-videos">Anleitungen</h2>
+<p>Sechs kurze Anleitungen. Sie sind stumm und tragen Untertitel, und nichts wird geladen, bevor Sie auf Abspielen klicken.</p>
+<ul class="videos">
+<li>
+<details class="video" id="video-first-steps">
+<summary class="video-head">
+<img class="video-thumb" src="videos/01-first-steps.jpg" alt="" width="128" height="72" loading="lazy">
+<span class="video-text"><span class="video-title">1. Erste Schritte: das Tabellenblatt</span>
+<span class="video-summary">In Zellen schreiben, einen Bereich auswählen, das Namensfeld und die Blätter am unteren Rand.</span>
+<span class="video-meta">Länge 0:37</span></span>
+</summary>
+<div class="video-body">
+<video controls preload="none" playsinline width="1280" height="720" poster="videos/01-first-steps.jpg" aria-label="1. Erste Schritte: das Tabellenblatt">
+<source src="videos/01-first-steps.webm" type="video/webm">
+<source src="videos/01-first-steps.mp4" type="video/mp4">
+<track kind="captions" src="videos/01-first-steps.de.vtt" srclang="de" label="Deutsch" default>
+</video>
+<p class="subhead">Was das Video zeigt</p>
+<ol class="steps">
+<li><time>0:00</time><span>Ein Klick in eine Zelle, und Sie tippen. Tab geht nach rechts, Enter nach unten.</span></li>
+<li><time>0:03</time><span>Eine Liste wächst Spalte für Spalte: tippen, Enter, tippen, Enter.</span></li>
+<li><time>0:11</time><span>Ein Bereich wird mit der Maus markiert: anklicken, halten, ziehen.</span></li>
+<li><time>0:14</time><span>Das Namensfeld zeigt, was markiert ist. Eine Adresse eintippen und Enter springt hin.</span></li>
+<li><time>0:17</time><span>Formeln stehen in der Bearbeitungszeile über dem Blatt, immer mit einem Gleichheitszeichen.</span></li>
+<li><time>0:18</time><span>Das kleine Quadrat heißt Ausfüllkästchen: packen, ziehen, und die Formel passt sich an.</span></li>
+<li><time>0:22</time><span>Markieren und im Register Start formatieren: Währung für die Preise.</span></li>
+<li><time>0:28</time><span>Eine Überschrift darf auffallen: markieren und Fett drücken.</span></li>
+<li><time>0:32</time><span>Ein neues Blatt kommt mit dem Plus unter dem Tabellenblatt; ein Doppelklick auf den Reiter benennt es um.</span></li>
+<li><time>0:35</time><span>Hilfe gibt es jederzeit: F1 öffnet das Hilfe-Center mit Tastenkürzeln, Formeln, Videos und Glossar.</span></li>
+</ol>
+<p class="video-files">Mitschrift (WebVTT): <a href="videos/01-first-steps.de.vtt" download>Deutsch</a><span class="dot" aria-hidden="true">·</span><a href="videos/01-first-steps.en.vtt" download>English</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="video" id="video-formulas">
+<summary class="video-head">
+<img class="video-thumb" src="videos/02-formulas.jpg" alt="" width="128" height="72" loading="lazy">
+<span class="video-text"><span class="video-title">2. Formeln und Funktionen</span>
+<span class="video-summary">Eine Summe über einen Bereich, eine Funktion aus dem Katalog und eine Formel, die auf ein anderes Blatt greift.</span>
+<span class="video-meta">Länge 0:52</span></span>
+</summary>
+<div class="video-body">
+<video controls preload="none" playsinline width="1280" height="720" poster="videos/02-formulas.jpg" aria-label="2. Formeln und Funktionen">
+<source src="videos/02-formulas.webm" type="video/webm">
+<source src="videos/02-formulas.mp4" type="video/mp4">
+<track kind="captions" src="videos/02-formulas.de.vtt" srclang="de" label="Deutsch" default>
+</video>
+<p class="subhead">Was das Video zeigt</p>
+<ol class="steps">
+<li><time>0:00</time><span>Drei Monate mit Umsatz: die Grundlage für die ersten Formeln.</span></li>
+<li><time>0:15</time><span>Eine Formel beginnt mit =. SUMME addiert einen Bereich; die deutschen Namen gelten.</span></li>
+<li><time>0:18</time><span>Die Bearbeitungszeile vervollständigt den Funktionsnamen: Tab übernimmt den Vorschlag.</span></li>
+<li><time>0:23</time><span>Das Ausfüllkästchen nimmt die Formel mit: aus B2 wird B3, dann B4.</span></li>
+<li><time>0:27</time><span>Wachstum gegenüber dem Vormonat: geteilt, minus eins – und als Prozent formatiert.</span></li>
+<li><time>0:36</time><span>Der Formelführer (fx) erklärt jede Funktion. „Beispiel einfügen“ schreibt die Formel des Beispiels in die aktive Zelle.</span></li>
+<li><time>0:43</time><span>Der Bereich passt noch nicht? In der Bearbeitungszeile ändern und Enter.</span></li>
+<li><time>0:45</time><span>Ein Bezug auf ein anderes Blatt nennt das Blatt vor dem Ausrufezeichen: =Sheet1!B5.</span></li>
+</ol>
+<p class="video-files">Mitschrift (WebVTT): <a href="videos/02-formulas.de.vtt" download>Deutsch</a><span class="dot" aria-hidden="true">·</span><a href="videos/02-formulas.en.vtt" download>English</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="video" id="video-conditional-formatting">
+<summary class="video-head">
+<img class="video-thumb" src="videos/03-conditional-formatting.jpg" alt="" width="128" height="72" loading="lazy">
+<span class="video-text"><span class="video-title">3. Bedingte Formatierung</span>
+<span class="video-summary">Eine Regel, die Zellen nach ihrem Wert färbt, ein Datenbalken und eine Farbskala.</span>
+<span class="video-meta">Länge 1:01</span></span>
+</summary>
+<div class="video-body">
+<video controls preload="none" playsinline width="1280" height="720" poster="videos/03-conditional-formatting.jpg" aria-label="3. Bedingte Formatierung">
+<source src="videos/03-conditional-formatting.webm" type="video/webm">
+<source src="videos/03-conditional-formatting.mp4" type="video/mp4">
+<track kind="captions" src="videos/03-conditional-formatting.de.vtt" srclang="de" label="Deutsch" default>
+</video>
+<p class="subhead">Was das Video zeigt</p>
+<ol class="steps">
+<li><time>0:00</time><span>Eine Tabelle mit Kunden, Umsatz und Veränderung: gleich bekommt sie Regeln.</span></li>
+<li><time>0:23</time><span>Doppelte Werte: Bereich markieren, Start ▸ Bedingt, Regel „Doppelte Werte“, eine Farbe – und „Regel hinzufügen“.</span></li>
+<li><time>0:32</time><span>Eine 2-Farben-Skala färbt die Umsätze vom kleinsten zum größten Wert.</span></li>
+<li><time>0:39</time><span>Datenbalken zeichnen die Veränderung in die Zelle: negativ nach links, positiv nach rechts.</span></li>
+<li><time>0:46</time><span>Eine Bedingung auf den Zellwert: „mindestens 60“ bekommt eine eigene Füllung.</span></li>
+<li><time>0:57</time><span>Die Regeln des Blatts stehen in demselben Dialog: bearbeiten, umsortieren oder entfernen.</span></li>
+</ol>
+<p class="video-files">Mitschrift (WebVTT): <a href="videos/03-conditional-formatting.de.vtt" download>Deutsch</a><span class="dot" aria-hidden="true">·</span><a href="videos/03-conditional-formatting.en.vtt" download>English</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="video" id="video-pivot-table">
+<summary class="video-head">
+<img class="video-thumb" src="videos/04-pivot-table.jpg" alt="" width="128" height="72" loading="lazy">
+<span class="video-text"><span class="video-title">4. Eine Pivot-Tabelle aus einem Datenblock</span>
+<span class="video-summary">Felder zu Zeilen, Spalten und Werten, und das Neuaufbau, nachdem die Quelle sich ändert.</span>
+<span class="video-meta">Länge 0:42</span></span>
+</summary>
+<div class="video-body">
+<video controls preload="none" playsinline width="1280" height="720" poster="videos/04-pivot-table.jpg" aria-label="4. Eine Pivot-Tabelle aus einem Datenblock">
+<source src="videos/04-pivot-table.webm" type="video/webm">
+<source src="videos/04-pivot-table.mp4" type="video/mp4">
+<track kind="captions" src="videos/04-pivot-table.de.vtt" srclang="de" label="Deutsch" default>
+</video>
+<p class="subhead">Was das Video zeigt</p>
+<ol class="steps">
+<li><time>0:00</time><span>Eine Liste mit Produkt, Region, Monat und Betrag: die Quelle der Pivot-Tabelle.</span></li>
+<li><time>0:12</time><span>Den Quellbereich markieren, Kopfzeile mit dazu – dann Einfügen ▸ Pivot-Tabelle.</span></li>
+<li><time>0:18</time><span>Die Felder zuordnen: Produkt in die Zeilen, Monat in die Spalten, Betrag in die Werte.</span></li>
+<li><time>0:26</time><span>Zeilensummen und Spaltensummen anklicken – und „Pivot-Tabelle erstellen“.</span></li>
+<li><time>0:31</time><span>Die Pivot-Tabelle steht auf einem eigenen Blatt: Summen je Produkt und Monat, das Gesamt am Ende.</span></li>
+<li><time>0:33</time><span>Die Pivot-Tabelle liest ihre Quelle nur beim Bauen und beim Aktualisieren – nicht bei jeder Änderung.</span></li>
+<li><time>0:38</time><span>Ein Wert der Quelle hat sich geändert: „Pivot aktualisieren“ holt die neue Summe.</span></li>
+</ol>
+<p class="video-files">Mitschrift (WebVTT): <a href="videos/04-pivot-table.de.vtt" download>Deutsch</a><span class="dot" aria-hidden="true">·</span><a href="videos/04-pivot-table.en.vtt" download>English</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="video" id="video-sort-filter-charts">
+<summary class="video-head">
+<img class="video-thumb" src="videos/05-sort-filter-charts.jpg" alt="" width="128" height="72" loading="lazy">
+<span class="video-text"><span class="video-title">5. Sortieren, filtern und ein Diagramm</span>
+<span class="video-summary">Sortieren über mehrere Ebenen, der AutoFilter mit seinen Spaltenlisten und ein Diagramm über dem Ergebnis.</span>
+<span class="video-meta">Länge 0:40</span></span>
+</summary>
+<div class="video-body">
+<video controls preload="none" playsinline width="1280" height="720" poster="videos/05-sort-filter-charts.jpg" aria-label="5. Sortieren, filtern und ein Diagramm">
+<source src="videos/05-sort-filter-charts.webm" type="video/webm">
+<source src="videos/05-sort-filter-charts.mp4" type="video/mp4">
+<track kind="captions" src="videos/05-sort-filter-charts.de.vtt" srclang="de" label="Deutsch" default>
+</video>
+<p class="subhead">Was das Video zeigt</p>
+<ol class="steps">
+<li><time>0:00</time><span>Eine Liste mit Artikel, Kategorie und Umsatz – unsortiert, wie sie getippt wurde.</span></li>
+<li><time>0:10</time><span>Sortieren: eine Zelle in die Tabelle, Daten ▸ Sortieren, Spalte und Reihenfolge wählen.</span></li>
+<li><time>0:18</time><span>Diagramm: die Zahlen mit ihren Überschriften markieren, Einfügen ▸ Diagramme, eine Art wählen.</span></li>
+<li><time>0:28</time><span>Filter: Daten ▸ Filter setzt an jede Überschrift einen Pfeil. Ein Klick listet die Werte der Spalte.</span></li>
+<li><time>0:36</time><span>Einen Wert abwählen: die Zeilen mit „Wohnen” verschwinden. Die Fußzeile zählt, was übrig bleibt.</span></li>
+</ol>
+<p class="video-files">Mitschrift (WebVTT): <a href="videos/05-sort-filter-charts.de.vtt" download>Deutsch</a><span class="dot" aria-hidden="true">·</span><a href="videos/05-sort-filter-charts.en.vtt" download>English</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="video" id="video-offline-export">
+<summary class="video-head">
+<img class="video-thumb" src="videos/06-offline-export.jpg" alt="" width="128" height="72" loading="lazy">
+<span class="video-text"><span class="video-title">6. Export als XLSX und ODS, offline</span>
+<span class="video-summary">Die Arbeitsmappe als Excel-Datei und als OpenDocument-Datei, auf diesem Gerät geschrieben.</span>
+<span class="video-meta">Länge 0:16</span></span>
+</summary>
+<div class="video-body">
+<video controls preload="none" playsinline width="1280" height="720" poster="videos/06-offline-export.jpg" aria-label="6. Export als XLSX und ODS, offline">
+<source src="videos/06-offline-export.webm" type="video/webm">
+<source src="videos/06-offline-export.mp4" type="video/mp4">
+<track kind="captions" src="videos/06-offline-export.de.vtt" srclang="de" label="Deutsch" default>
+</video>
+<p class="subhead">Was das Video zeigt</p>
+<ol class="steps">
+<li><time>0:00</time><span>Eine kleine Tabelle: Artikel, Menge, Preis – und eine Formel für die Summe.</span></li>
+<li><time>0:07</time><span>Der Name oben ist der Name der Datei: Bürobedarf.</span></li>
+<li><time>0:09</time><span>Export als Excel: die Schaltfläche .xlsx oben rechts. Die Datei entsteht auf diesem Gerät.</span></li>
+<li><time>0:11</time><span>Export als OpenDocument: die Schaltfläche .ods – dieselbe Mappe, ein anderes Format.</span></li>
+<li><time>0:13</time><span>Beide Dateien liegen jetzt auf diesem Gerät. Die Fußzeile sagt es: kein Konto, kein Upload.</span></li>
+</ol>
+<p class="video-files">Mitschrift (WebVTT): <a href="videos/06-offline-export.de.vtt" download>Deutsch</a><span class="dot" aria-hidden="true">·</span><a href="videos/06-offline-export.en.vtt" download>English</a></p>
+</div>
+</details>
+</li>
+</ul>
+</section>
+<section id="functions" aria-labelledby="h-functions">
+<h2 id="h-functions">Funktionen von A bis Z</h2>
+<h3 id="h-index">Register</h3>
+<ul class="index">
+<li><a href="#fill-handle">Ausfüllgriff und nach unten füllen</a></li>
+<li><a href="#autofilter">AutoFilter</a></li>
+<li><a href="#formula-bar">Bearbeitungsleiste</a></li>
+<li><a href="#conditional-formatting">Bedingte Formatierung</a></li>
+<li><a href="#cf-parity">Bedingte Formatierung: Skalen, Balken und Regeln über Blätter hinweg</a></li>
+<li><a href="#command-palette">Befehlspalette</a></li>
+<li><a href="#examples">Beispiele und Demos</a></li>
+<li><a href="#freeze-panes">Bereiche fixieren</a></li>
+<li><a href="#grid-basics">Das Tabellenblatt</a></li>
+<li><a href="#language">Deutsch und Englisch</a></li>
+<li><a href="#charts">Diagramme</a></li>
+<li><a href="#print">Drucken und Seite einrichten</a></li>
+<li><a href="#import">Eine Datei importieren</a></li>
+<li><a href="#export">Export als XLSX, ODS oder CSV</a></li>
+<li><a href="#chart-kinds-g2">Flächen- und Ringdiagramme</a></li>
+<li><a href="#formulas-functions">Formeln und Funktionen</a></li>
+<li><a href="#help-center">Hilfe-Center</a></li>
+<li><a href="#clipboard">Kopieren, ausschneiden, einfügen und Inhalte einfügen</a></li>
+<li><a href="#quick-tour">Kurztour und das leere Blatt</a></li>
+<li><a href="#offline-privacy">Lokal zuerst: kein Netz</a></li>
+<li><a href="#notices">Meldungen der App</a></li>
+<li><a href="#ribbon">Menüband</a></li>
+<li><a href="#context-menus">Menüs des Rechtsklicks</a></li>
+<li><a href="#names">Namensfeld und benannte Bereiche</a></li>
+<li><a href="#top-bar">Obere Leiste</a></li>
+<li><a href="#pivot-tables">Pivot-Tabellen</a></li>
+<li><a href="#responsive">Schmale Fenster und Telefone</a></li>
+<li><a href="#formatting">Schrift, Füllung, Rahmen und Zahlenformate</a></li>
+<li><a href="#sort">Sortieren</a></li>
+<li><a href="#find-replace">Suchen und ersetzen</a></li>
+<li><a href="#sheet-tabs">Tabellenblätter</a></li>
+<li><a href="#merge-cells">Verbundene Zellen</a></li>
+<li><a href="#row-column-structure">Zeilen und Spalten: einfügen, löschen, ausblenden</a></li>
+<li><a href="#selection-chart">Zusammenfassung einer Auswahl</a></li>
+</ul>
+<ul class="features">
+<li>
+<details class="feature" id="grid-basics">
+<summary>
+<span class="feature-title">Das Tabellenblatt</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Zellen nehmen Text, Zahlen und Formeln auf. Der Cursor wandert mit den Pfeiltasten, Tab und Enter. Ein Blatt wächst mit dem, was eingefügt oder hineingeschrieben wird, und der Griff an einem Zeilen- oder Spaltenkopf ändert die Höhe oder Breite.</p>
+<p class="where"><span class="label">Wo</span>Das Blatt in der Mitte des Fensters</p>
+<p class="links"><a href="#video-first-steps">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="formula-bar">
+<summary>
+<span class="feature-title">Bearbeitungsleiste</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Die Leiste über dem Blatt zeigt, was die aktive Zelle enthält: die Formel und nicht nur ihr Ergebnis. Während der Eingabe bietet sie die Funktionen an, deren Name mit den getippten Buchstaben beginnt, in der Sprache der Oberfläche.</p>
+<p class="where"><span class="label">Wo</span>Die Leiste über dem Blatt, rechts vom Namensfeld</p>
+<p class="links"><a href="#video-formulas">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="formulas-functions">
+<summary>
+<span class="feature-title">Formeln und Funktionen</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Eine Formel beginnt mit = und darf andere Zellen, Bereiche und Blätter nennen. Die Engine rechnet nach, was von einer Änderung abhängt, und ein Fehler wandert in jede Zelle, die ihn liest. Der Funktionskatalog führt jede Funktion mit ihren Argumenten und einem Beispiel.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Formeln, und die Vervollständigung in der Bearbeitungsleiste</p>
+<p class="links"><a href="#video-formulas">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="formatting">
+<summary>
+<span class="feature-title">Schrift, Füllung, Rahmen und Zahlenformate</span>
+</summary>
+<div class="feature-body">
+<p>Die Registerkarte Start setzt Schrift, Dicke und Farbe, die Füllung einer Zelle, Stil und Farbe ihrer Rahmen und die Art, wie eine Zahl gelesen wird: Währung, Prozent, Nachkommastellen oder ein Datum. Ein Format aus einer fremden Datei behält das Geld, das es nennt.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Start</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="merge-cells">
+<summary>
+<span class="feature-title">Verbundene Zellen</span>
+</summary>
+<div class="feature-body">
+<p>Ein Block von Zellen wird zu einer verbunden. Der Cursor bewegt sich über den Block wie über eine Zelle, eine Kopie enthält die Verbindungen, die ganz in ihrem Bereich liegen, und ein Ausschneiden nimmt die Verbindung dorthin mit, wo sie landet.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Start, und das Menü der ausgewählten Zellen</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="fill-handle">
+<summary>
+<span class="feature-title">Ausfüllgriff und nach unten füllen</span>
+</summary>
+<div class="feature-body">
+<p>Das kleine Quadrat unten rechts in einer Auswahl füllt ihren Inhalt über die Zellen aus, über die man es zieht. Eine Zahl setzt ihre Reihe fort, eine Formel ihr Muster. Ctrl+D und Ctrl+R füllen die Auswahl aus ihrer obersten Zeile oder ihrer linken Spalte.</p>
+<p class="where"><span class="label">Wo</span>Die untere rechte Ecke einer Auswahl</p>
+<p class="keys-line"><kbd>Ctrl+D</kbd> <span>Markierung nach unten ausfüllen (Strg+D)</span><kbd>Ctrl+R</kbd> <span>Markierung nach rechts ausfüllen (Strg+R)</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="clipboard">
+<summary>
+<span class="feature-title">Kopieren, ausschneiden, einfügen und Inhalte einfügen</span>
+</summary>
+<div class="feature-body">
+<p>Ein Ausschneiden zieht einen gestrichelten Rahmen um seine Zellen und verschiebt sie beim nächsten Einfügen. Inhalte einfügen wählt, was mitkommen soll: die Werte, die Formate oder die Formeln.</p>
+<p class="where"><span class="label">Wo</span>Ctrl+C, Ctrl+X, Ctrl+V; Ctrl+Alt+V öffnet Inhalte einfügen</p>
+<p class="keys-line"><kbd>Ctrl+C</kbd> <span>Kopieren</span><kbd>Ctrl+X</kbd> <span>Ausschneiden</span><kbd>Ctrl+V</kbd> <span>Einfügen</span><kbd>Ctrl+Alt+V</kbd> <span>Einfügen speziell (nur Werte, nur Formatierung, transponiert)</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="row-column-structure">
+<summary>
+<span class="feature-title">Zeilen und Spalten: einfügen, löschen, ausblenden</span>
+</summary>
+<div class="feature-body">
+<p>Zeilen und Spalten werden über das Menü ihrer Köpfe eingefügt und gelöscht. Der Cursor und ein Sortieren überspringen ausgeblendete Zeilen und Spalten, und eine Markierung am Rand des Blatts blendet sie wieder ein.</p>
+<p class="where"><span class="label">Wo</span>Das Menü eines Zeilen- oder Spaltenkopfs und Menüband ▸ Ansicht</p>
+<p class="keys-line"><kbd>Ctrl+Alt+H</kbd> <span>Zeilen der Auswahl ausblenden</span><kbd>Ctrl+Alt+Shift+H</kbd> <span>Versteckte Zeilen der Auswahl einblenden</span><kbd>Ctrl+Alt+J</kbd> <span>Spalten der Auswahl ausblenden</span><kbd>Ctrl+Alt+Shift+J</kbd> <span>Versteckte Spalten der Auswahl einblenden</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="find-replace">
+<summary>
+<span class="feature-title">Suchen und ersetzen</span>
+</summary>
+<div class="feature-body">
+<p>Eine Leiste öffnet über dem Blatt und sucht im aktiven Blatt nach einem Text. Ersetzen geht die Treffer einzeln durch.</p>
+<p class="where"><span class="label">Wo</span>Ctrl+F sucht, Ctrl+H ersetzt</p>
+<p class="keys-line"><kbd>Ctrl+F</kbd> <span>Im Blatt suchen</span><kbd>Ctrl+H</kbd> <span>Suchen &amp; Ersetzen im Blatt</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="context-menus">
+<summary>
+<span class="feature-title">Menüs des Rechtsklicks</span>
+</summary>
+<div class="feature-body">
+<p>Ein Rechtsklick auf eine Zelle, einen Zeilenkopf, einen Spaltenkopf oder ein Blattreiter öffnet das Menü dieses Elements. Nach einem Befehl funktionieren die Tasten des Blatts sofort, ohne vorher auf eine Zelle zu klicken.</p>
+<p class="where"><span class="label">Wo</span>Die rechte Maustaste über dem Blatt</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="sheet-tabs">
+<summary>
+<span class="feature-title">Tabellenblätter</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Die Reiter am unteren Rand fügen Blätter hinzu, benennen sie um und verdoppeln sie. Ein Name wird abgelehnt, wenn er leer ist, zu lang ist, ein Zeichen enthält, das ein Blattname nicht enthalten darf, oder wie ein anderes Blatt lautet.</p>
+<p class="where"><span class="label">Wo</span>Die Reiter am unteren Rand des Fensters</p>
+<p class="links"><a href="#video-first-steps">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="freeze-panes">
+<summary>
+<span class="feature-title">Bereiche fixieren</span>
+</summary>
+<div class="feature-body">
+<p>Die erste Zeile, die erste Spalte oder alles über und links vom Cursor bleibt stehen, während der Rest scrollt.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Ansicht</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="selection-chart">
+<summary>
+<span class="feature-title">Zusammenfassung einer Auswahl</span>
+</summary>
+<div class="feature-body">
+<p>Ein ausgewählter Zahlenbereich bekommt ein kleines Diagramm neben dem Blatt: Summe, Durchschnitt, Minimum, Maximum, Streuung und Anzahl auf einen Blick.</p>
+<p class="where"><span class="label">Wo</span>Die Diagrammschiene neben dem Blatt</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="command-palette">
+<summary>
+<span class="feature-title">Befehlspalette</span>
+</summary>
+<div class="feature-body">
+<p>Eine Liste führt jeden Befehl der App, vom Import bis zum Fixieren. Man tippt einen Teil seines Namens und führt ihn mit Enter aus, ohne seinen Knopf zu suchen.</p>
+<p class="where"><span class="label">Wo</span>Ctrl+K, und der Knopf in der oberen Leiste</p>
+<p class="keys-line"><kbd>Ctrl+K</kbd> <span>Befehlspalette öffnen</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Tastenkuerzel" target="_blank" rel="noopener noreferrer">Im Wiki: Tastenkürzel</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="help-center">
+<summary>
+<span class="feature-title">Hilfe-Center</span>
+</summary>
+<div class="feature-body">
+<p>Vier Registerkarten halten die Tastenkürzel, Formeln zum Ausprobieren, die Anleitungen als Video und ein Glossar mit Fragen. Eine Suche geht durch alle vier. Die Adresse ?help=1#videos öffnet das Center auf einer Registerkarte.</p>
+<p class="where"><span class="label">Wo</span>Der Knopf ? in der oberen Leiste, F1 oder Ctrl+/</p>
+<p class="keys-line"><kbd>F1 / Ctrl+/</kbd> <span>Hilfe-Center öffnen</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="quick-tour">
+<summary>
+<span class="feature-title">Kurztour und das leere Blatt</span>
+</summary>
+<div class="feature-body">
+<p>Beim ersten Start zeigt eine Tour in drei Schritten die Bearbeitungsleiste, die Beispiele und die Diagramme. Ein leeres Blatt enthält Hinweise, die die Tour oder die Hilfe starten.</p>
+<p class="where"><span class="label">Wo</span>Beim ersten Start, und aus dem Hilfe-Center</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="notices">
+<summary>
+<span class="feature-title">Meldungen der App</span>
+</summary>
+<div class="feature-body">
+<p>Die Werkbank zeigt immer nur eine Meldung. Eine Ablehnung bleibt, bis man sie schließt; eine Meldung über geglückte Arbeit verblasst und lässt das Blatt, wo es ist.</p>
+<p class="where"><span class="label">Wo</span>Über den Blattreitern</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="sort">
+<summary>
+<span class="feature-title">Sortieren</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Der Sortierdialog sortiert einen Block über mehrere Ebenen, jede aufsteigend oder absteigend, von oben nach unten oder von links nach rechts. Eine erste Zeile mit Überschriften bleibt oben, und eine benutzerdefinierte Liste gibt die Reihenfolge vor, etwa die Monate eines Jahres.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Daten, und Ctrl+Alt+S</p>
+<p class="keys-line"><kbd>Ctrl+Alt+S</kbd> <span>Dialog &quot;Sortieren&quot; öffnen (Zeilen, Spalten, Listen)</span></p>
+<p class="subhead">Schritt für Schritt</p>
+<ol class="steps">
+<li>Eine Zelle des Blocks auswählen; der Dialog nimmt den Block um sie herum.</li>
+<li>Für jede Ebene eine Spalte und dann aufsteigend oder absteigend wählen.</li>
+<li>Die erste Zeile als Überschrift markieren, damit sie oben bleibt.</li>
+</ol>
+<p class="links"><a href="#video-sort-filter-charts">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="autofilter">
+<summary>
+<span class="feature-title">AutoFilter</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Der AutoFilter setzt einen Knopf in die Kopfzeile eines Blocks. Er führt die Werte seiner Spalte auf, und die Zeilen, die der Wahl nicht entsprechen, bleiben ausgeblendet, bis der Filter gelöscht wird.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Daten, und Ctrl+Shift+L</p>
+<p class="keys-line"><kbd>Ctrl+Shift+L</kbd> <span>Auto-Filter ein- / ausschalten</span></p>
+<p class="links"><a href="#video-sort-filter-charts">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="conditional-formatting">
+<summary>
+<span class="feature-title">Bedingte Formatierung</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Eine Regel färbt die Zellen eines Bereichs, die eine Bedingung erfüllen: ein Wert über, unter oder zwischen Grenzen oder ein Text, der etwas enthält. Das Aussehen ist eine Füllung, eine Schriftfarbe oder fett. Die Regelliste führt jede Regel des Blatts und nimmt eine wieder weg.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Daten, und die Befehlspalette</p>
+<p class="subhead">Schritt für Schritt</p>
+<ol class="steps">
+<li>Den Bereich auswählen, für den die Regel gilt.</li>
+<li>Bedingte Formatierung öffnen und eine Bedingung wählen.</li>
+<li>Die Grenze angeben und das Aussehen einer passenden Zelle wählen.</li>
+</ol>
+<p class="links"><a href="#video-conditional-formatting">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="names">
+<summary>
+<span class="feature-title">Namensfeld und benannte Bereiche</span>
+</summary>
+<div class="feature-body">
+<p>Das Namensfeld zeigt die Adresse des Cursors und nimmt eine Adresse oder einen Bereich entgegen, um dorthin zu springen. Ein Name steht für Zellen, einen Wert oder eine Formel; Formeln lesen ihn dort, wo sie die Zellen lesen würden. Der Manager benennt Namen um und löscht sie.</p>
+<p class="where"><span class="label">Wo</span>Links der Bearbeitungsleiste, und Menüband ▸ Formeln</p>
+<p class="keys-line"><kbd>Ctrl+F3</kbd> <span>Namens-Manager öffnen</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="charts">
+<summary>
+<span class="feature-title">Diagramme</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Ein Zahlenbereich wird zu einem Balken-, Linien-, Kreis-, Punkt-, Blasen-, Netz- oder Kombinationsdiagramm. Ein Formular setzt Titel, Legende, Datenbeschriftungen, Gitterlinien und Farben, und die Karte eines Diagramms speichert es als PNG.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Einfügen, und Ctrl+Shift+C</p>
+<p class="keys-line"><kbd>Ctrl+Shift+C</kbd> <span>Die Diagramme ein- oder ausblenden</span></p>
+<p class="subhead">Schritt für Schritt</p>
+<ol class="steps">
+<li>Einen Bereich von mindestens zwei Zeilen und zwei Spalten auswählen; die erste Zeile nennt die Reihe.</li>
+<li>Die Diagrammschiene öffnen und ein Diagramm hinzufügen.</li>
+<li>Die Art wählen und das Diagramm dann formatieren, wenn das Aussehen sich ändern soll.</li>
+</ol>
+<p class="links"><a href="#video-sort-filter-charts">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="print">
+<summary>
+<span class="feature-title">Drucken und Seite einrichten</span>
+</summary>
+<div class="feature-body">
+<p>Ein Formular setzt Ausrichtung, Papier, Ränder, Skalierung und Druckbereich des aktiven Blatts und öffnet dann den Druckdialog des Browsers.</p>
+<p class="where"><span class="label">Wo</span>Ctrl+P, und der Drucker-Knopf in der oberen Leiste</p>
+<p class="keys-line"><kbd>Ctrl+P</kbd> <span>Blatt drucken oder als PDF sichern</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Import-Export-XLSX-ODS" target="_blank" rel="noopener noreferrer">Im Wiki: Import und Export: XLSX und ODS</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="ribbon">
+<summary>
+<span class="feature-title">Menüband</span>
+</summary>
+<div class="feature-body">
+<p>Fünf Registerkarten halten die Werkzeuge nach ihrer Art: Start für die Zelle, Einfügen für Diagramme, Formeln für Funktionen und Namen, Daten für Sortieren, Filter und Regeln, Ansicht für Fixierungen und ausgeblendete Zeilen.</p>
+<p class="where"><span class="label">Wo</span>Unter der oberen Leiste</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="top-bar">
+<summary>
+<span class="feature-title">Obere Leiste</span>
+</summary>
+<div class="feature-body">
+<p>Eine Zeile hält den Titel der Arbeitsmappe, Import, Export, Drucken, Beispiele, die Befehlspalette, die Sprache und die Hilfe. In einem schmalen Fenster wandern die selteneren Knöpfe in ein Weiteres-Menü, damit die Zeile nie eine zweite bekommt.</p>
+<p class="where"><span class="label">Wo</span>Der obere Rand des Fensters</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="language">
+<summary>
+<span class="feature-title">Deutsch und Englisch</span>
+</summary>
+<div class="feature-body">
+<p>Ein Knopf in der oberen Leiste stellt die ganze Oberfläche um. Formeln sprechen beide Sprachen zugleich: =SUMME(A1:A3) und =SUM(A1:A3) sind dieselbe Formel, egal welche Sprache die Oberfläche hat.</p>
+<p class="where"><span class="label">Wo</span>Der Sprachknopf in der oberen Leiste</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Datenschutz-und-Architektur" target="_blank" rel="noopener noreferrer">Im Wiki: Datenschutz und Architektur</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="examples">
+<summary>
+<span class="feature-title">Beispiele und Demos</span>
+</summary>
+<div class="feature-body">
+<p>Fünf Arbeitsmappen öffnen aus der oberen Leiste: ein Kredit, ein Quartalsbudget, ein Produktkatalog, Umsatzzahlen und ein Projektplan. Jede zeigt eine Gruppe von Funktionen auf echten Daten, und die Hilfe nennt die Arbeitsmappe, aus der eine Formel stammt.</p>
+<p class="where"><span class="label">Wo</span>Beispiele &amp; Demos in der oberen Leiste</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="import">
+<summary>
+<span class="feature-title">Eine Datei importieren</span>
+</summary>
+<div class="feature-body">
+<p>Die obere Leiste öffnet .xlsx, .ods, .csv und Text mit Trennzeichen. Die Datei wird in diesem Browser gelesen und geht nicht weiter; nichts wird hochgeladen. Eine Datei wird nach ihren Bytes gelesen, nicht nach ihrem Namen, und eine, die zu groß oder unsicher ist, wird mit einer Meldung abgelehnt, die den Grund nennt, bevor sich die offene Arbeitsmappe ändert.</p>
+<p class="where"><span class="label">Wo</span>Import in der oberen Leiste, und Ctrl+K</p>
+<p class="subhead">Schritt für Schritt</p>
+<ol class="steps">
+<li>Import in der oberen Leiste wählen und eine Datei auswählen. Ein Webworker dieses Browsers liest sie: nichts verlässt das Gerät.</li>
+<li>Eine Textdatei (.csv, .tsv, .txt) braucht keine Einstellung: Trennzeichen und Kodierung werden von selbst erkannt.</li>
+<li>Formeln kommen mit ihrem Ergebnis an, und mit ihnen die Formate, die bedingten Regeln, die Diagramme und die fixierten Zeilen und Spalten.</li>
+<li>Eine Datei wird mit einer Begründung abgelehnt, wenn sie zu groß ist, und eine Formel, die einen Befehl ausführen, eine andere Datei öffnen oder das Netz aufrufen würde, wird entschärft.</li>
+</ol>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Import-Export-XLSX-ODS" target="_blank" rel="noopener noreferrer">Im Wiki: Import und Export: XLSX und ODS</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="export">
+<summary>
+<span class="feature-title">Export als XLSX, ODS oder CSV</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Die obere Leiste schreibt die Arbeitsmappe als Excel-Datei oder OpenDocument-Datei, oder das aktive Blatt als CSV. Formeln reisen mit ihrem Ergebnis mit, Formate und Regeln bleiben, wie sie waren, und eine Zelle, deren Text in einem anderen Programm als Befehl wirken könnte, wird als reiner Text geschrieben.</p>
+<p class="where"><span class="label">Wo</span>Export in der oberen Leiste</p>
+<p class="links"><a href="#video-offline-export">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Import-Export-XLSX-ODS" target="_blank" rel="noopener noreferrer">Im Wiki: Import und Export: XLSX und ODS</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="offline-privacy">
+<summary>
+<span class="feature-title">Lokal zuerst: kein Netz</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Die App ruft keinen Server auf. Dateien, Formeln und Diagramme werden auf diesem Gerät verarbeitet, in diesem Browser. Lokale Kopie behalten speichert die Arbeitsmappe in diesem Browser und stellt sie beim nächsten Start wieder her; Alles löschen entfernt sie. Eine gespeicherte Sitzung, die fehlerhaft ist, öffnet eine leere Arbeitsmappe mit einer Meldung.</p>
+<p class="where"><span class="label">Wo</span>Lokale Kopie behalten und Alles löschen in der oberen Leiste</p>
+<p class="links"><a href="#video-offline-export">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Datenschutz-und-Architektur" target="_blank" rel="noopener noreferrer">Im Wiki: Datenschutz und Architektur</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="responsive">
+<summary>
+<span class="feature-title">Schmale Fenster und Telefone</span>
+</summary>
+<div class="feature-body">
+<p>Von einem Telefon mit 320 Pixeln Breite bis zum Schreibtisch hat das Fenster keinen abgeschnittenen Text und keinen seitlichen Rollbalken, und die Knöpfe der oberen Leiste und des Menübands behalten ein Touch-Ziel von 44 Pixeln.</p>
+<p class="where"><span class="label">Wo</span>Jede Breite des Fensters</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Im Wiki: Schnellstart</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="chart-kinds-g2">
+<summary>
+<span class="feature-title">Flächen- und Ringdiagramme</span>
+</summary>
+<div class="feature-body">
+<p>Neben den ersten Arten ist ein Diagramm eine Fläche, eine gestapelte Fläche oder ein Ring. Die drei Arten überstehen den Weg durch eine .xlsx-Datei und eine .ods-Datei.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Einfügen, und Ctrl+Shift+C</p>
+<p class="keys-line"><kbd>Ctrl+Shift+C</kbd> <span>Die Diagramme ein- oder ausblenden</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="pivot-tables">
+<summary>
+<span class="feature-title">Pivot-Tabellen</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Eine Pivot-Tabelle fasst einen Datenblock zusammen: Felder gehen auf Zeilen, Spalten und Werte, und das Ergebnis steht auf einem neuen Blatt als reine Werte. Pivot neu aufbauen errichtet sie neu, nachdem die Quelle sich ändert. Die Definition reist in einer .xlsx-Datei und einer .ods-Datei mit.</p>
+<p class="where"><span class="label">Wo</span>Daten in der oberen Leiste, und die Befehlspalette</p>
+<p class="subhead">Schritt für Schritt</p>
+<ol class="steps">
+<li>Den Cursor in den Datenblock setzen; das Formular öffnet über dem Block um ihn herum.</li>
+<li>Ein Feld zu den Zeilen ziehen, eines zu den Spalten und ein numerisches zu den Werten.</li>
+<li>Bestätigen; die Pivot-Tabelle steht auf einem neuen Blatt.</li>
+</ol>
+<p class="links"><a href="#video-pivot-table">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="cf-parity">
+<summary>
+<span class="feature-title">Bedingte Formatierung: Skalen, Balken und Regeln über Blätter hinweg</span>
+<span class="badge">Video</span>
+</summary>
+<div class="feature-body">
+<p>Eine Regel kennt auch zwischen, beginnt mit, endet mit, doppelt und eindeutig. Eine Zweifarb-Skala oder ein Datenbalken färbt eine Zelle nach ihrem Platz im Bereich, und eine Grenze darf aus einer Zelle eines anderen Blatts kommen.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Daten, und die Befehlspalette</p>
+<p class="links"><a href="#video-conditional-formatting">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Im Wiki: Formeln und Datenanalyse</a></p>
+</div>
+</details>
+</li>
+</ul>
+<h3 id="h-pending">Gebaut, noch nicht öffnbar</h3>
+<p>Diese Teile stecken im Code dieser Version, aber noch öffnet sie kein Knopf, kein Menü und keine Taste:</p>
+<ul class="features features-pending">
+<li class="pending" id="data-validation">
+<span class="feature-title">Datenvalidierung</span>
+<p>Eine Regel sagt, was eine Zelle enthalten darf: eine Liste zur Auswahl, eine ganze Zahl, eine Dezimalzahl, ein Datum oder einen Text einer bestimmten Länge.</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</li>
+<li class="pending" id="cell-comments">
+<span class="feature-title">Zellkommentare</span>
+<p>Eine Notiz an einer Zelle, mit einer kleinen roten Marke in ihrer Ecke und einer Liste jeder Notiz des Blatts.</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</li>
+<li class="pending" id="hyperlinks">
+<span class="feature-title">Hyperlinks in Zellen</span>
+<p>Ein Link zu einer Webseite, einer E-Mail-Adresse oder einem Ort in der Arbeitsmappe.</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</li>
+<li class="pending" id="data-tools">
+<span class="feature-title">Duplikate entfernen und Text in Spalten</span>
+<p>Duplikate entfernen behält die erste gleicher Zeilen; Text in Spalten teilt einen Text an einem Trennzeichen in die Zellen daneben.</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</li>
+<li class="pending" id="goal-seek">
+<span class="feature-title">Zielwertsuche</span>
+<p>Sie findet die Eingabe, mit der eine Formel ein gewünschtes Ergebnis erreicht.</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</li>
+<li class="pending" id="format-depth">
+<span class="feature-title">Zahlenformat im Detail</span>
+<p>Ein Dialog für den Formatcode einer Zelle jenseits der Auswahl im Menüband.</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</li>
+<li class="pending" id="sheet-protection">
+<span class="feature-title">Blattschutz</span>
+<p>Ein gesperrtes Blatt nimmt Änderungen nur in den Zellen an, die als frei markiert sind.</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</li>
+<li class="pending" id="virtual-grid">
+<span class="feature-title">Ein Blatt, das nur zeichnet, was sichtbar ist</span>
+<p>Für sehr große Blätter soll das Blatt nur die sichtbaren Zeilen und Spalten zeichnen.</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</li>
+</ul>
+</section>
+<section id="glossary" aria-labelledby="h-glossary">
+<h2 id="h-glossary">Glossar</h2>
+<dl class="glossary">
+<div class="term" id="term-workbook"><dt>Arbeitsmappe</dt><dd>Die ganze Datei: ihre Blätter, Namen, Diagramme und Regeln. OpenGrid hält immer eine Arbeitsmappe offen.</dd></div>
+<div class="term" id="term-sheet"><dt>Tabellenblatt</dt><dd>Eine Tabelle von Zellen in einer Arbeitsmappe. Die Reiter am unteren Rand wechseln zwischen den Blättern.</dd></div>
+<div class="term" id="term-cell"><dt>Zelle</dt><dd>Ein Feld des Blatts, genannt nach seinem Spaltenbuchstaben und seiner Zeilennummer, wie B7. Es enthält einen Wert, eine Formel oder nichts.</dd></div>
+<div class="term" id="term-active-cell"><dt>Aktive Zelle</dt><dd>Die Zelle, auf der der Cursor steht. Das Namensfeld nennt sie, und was man tippt, geht hinein.</dd></div>
+<div class="term" id="term-range"><dt>Bereich</dt><dd>Ein Block von Zellen von einer Ecke zur anderen, geschrieben als B3:D5. Viele Werkzeuge wirken auf den ausgewählten Bereich.</dd></div>
+<div class="term" id="term-block"><dt>Block</dt><dd>Die gefüllten Zellen um den Cursor herum, bis zur nächsten leeren Zeile oder Spalte. Ctrl+A wählt ihn aus, bevor es das ganze Blatt auswählt.</dd></div>
+<div class="term" id="term-formula"><dt>Formel</dt><dd>Eine Rechnung, die mit = beginnt. Sie darf Zellen, Bereiche, Funktionen und andere Blätter nennen und zeigt ihr Ergebnis.</dd></div>
+<div class="term" id="term-function"><dt>Funktion</dt><dd>Eine benannte Rechnung wie SUM oder PMT, die Argumente in Klammern nimmt. OpenGrid spricht die englischen und die deutschen Namen.</dd></div>
+<div class="term" id="term-reference"><dt>Bezug</dt><dd>Die Adresse, die eine Formel liest. Er ist relativ (B3) und wandert mit, wenn er kopiert wird, oder absolut ($B$3) und bleibt auf seiner Zelle.</dd></div>
+<div class="term" id="term-cross-sheet-reference"><dt>Blattübergreifender Bezug</dt><dd>Ein Bezug auf eine Zelle eines anderen Blatts, geschrieben mit dem Namen des Blatts und einem Ausrufezeichen: =Summary!B2.</dd></div>
+<div class="term" id="term-named-range"><dt>Benannter Bereich</dt><dd>Ein Name, der für Zellen, einen Wert oder eine Formel steht, damit eine Formel =Tax liest statt =Rates!$C$2.</dd></div>
+<div class="term" id="term-error-value"><dt>Fehlerwert</dt><dd>Das, was eine Formel zeigt, wenn sie nicht zu rechnen ist, wie #DIV/0! bei einer Division durch null oder #NAME? bei einem Namen, den sie nicht kennt.</dd></div>
+<div class="term" id="term-fill-handle"><dt>Ausfüllgriff</dt><dd>Das kleine Quadrat unten rechts in einer Auswahl. Zieht man es, kopiert oder setzt es den Inhalt in den Nachbarzellen fort.</dd></div>
+<div class="term" id="term-autofilter"><dt>AutoFilter</dt><dd>Knöpfe in der Kopfzeile eines Blocks, die die Zeilen ausblenden, deren Werte nicht der Wahl entsprechen.</dd></div>
+<div class="term" id="term-conditional-formatting"><dt>Bedingte Formatierung</dt><dd>Eine Regel, die eine Zelle nach ihrem Wert färbt: rot über einer Grenze, ein Balken so lang wie die Zahl, eine Farbe von Grün nach Rot.</dd></div>
+<div class="term" id="term-data-bar"><dt>Datenbalken</dt><dd>Ein Balken in der Zelle, dessen Länge zeigt, wie groß der Wert neben den anderen des Bereichs ist.</dd></div>
+<div class="term" id="term-colour-scale"><dt>Farbskala</dt><dd>Eine Füllung zwischen zwei Farben: Der kleinste Wert des Bereichs bekommt die eine, der größte die andere, und die übrigen liegen dazwischen.</dd></div>
+<div class="term" id="term-freeze-panes"><dt>Bereiche fixieren</dt><dd>Zeilen oder Spalten, die sichtbar bleiben, während das Blatt unter ihnen scrollt.</dd></div>
+<div class="term" id="term-merged-cells"><dt>Verbundene Zellen</dt><dd>Ein Block, der wie eine Zelle wirkt: ein Wert, ein Rahmen, ein Ort für den Cursor.</dd></div>
+<div class="term" id="term-pivot-table"><dt>Pivot-Tabelle</dt><dd>Eine Zusammenfassung eines Datenblocks: Felder gehen auf Zeilen, Spalten und Werte, und die Tabelle zählt oder summiert, was zusammenfällt.</dd></div>
+<div class="term" id="term-custom-list"><dt>Benutzerdefinierte Liste</dt><dd>Eine einmal aufgeschriebene Reihenfolge, wie die Monate eines Jahres, der ein Sortieren folgt statt dem Alphabet.</dd></div>
+<div class="term" id="term-paste-special"><dt>Inhalte einfügen</dt><dd>Nur Teile des Kopierten einfügen: die Werte ohne die Formeln oder die Formate ohne die Werte.</dd></div>
+<div class="term" id="term-number-format"><dt>Zahlenformat</dt><dd>Die Art, wie ein Wert gelesen wird: 0,25 als 25 %, 1234,5 als 1.234,50 €, eine Zahl als Datum. Der Wert selbst bleibt, wie er ist.</dd></div>
+<div class="term" id="term-xlsx"><dt>XLSX</dt><dd>Das Dateiformat von Excel seit 2007, normiert als Office Open XML. OpenGrid liest und schreibt es ohne Excel.</dd></div>
+<div class="term" id="term-ods"><dt>ODS</dt><dd>Das OpenDocument-Format von LibreOffice und OpenOffice. Es ist ein offener Standard, wie PDF einer ist.</dd></div>
+<div class="term" id="term-csv"><dt>CSV</dt><dd>Eine Tabelle als reiner Text, eine Zeile pro Linie, die Spalten durch ein Trennzeichen getrennt. Sie enthält nur Werte: keine Formate, keine Formeln.</dd></div>
+<div class="term" id="term-local-first"><dt>Lokal zuerst</dt><dd>Eine App, die auf diesem Gerät arbeitet und keinen Server braucht. OpenGrid stellt keine Netzwerkanfrage, während sie läuft.</dd></div>
+<div class="term" id="term-session"><dt>Sitzung und lokale Kopie</dt><dd>Das, was der Browser von der offenen Arbeitsmappe behält. Mit Lokale Kopie behalten kommt die Arbeitsmappe beim nächsten Start zurück; Alles löschen entfernt sie.</dd></div>
+<div class="term" id="term-formula-injection"><dt>Formel-Injektion</dt><dd>Eine Zelle, deren Text mit =, +, - oder @ beginnt und in einem anderen Programm als Formel wirken würde. Ein CSV-Export schreibt sie als harmlosen Text.</dd></div>
+<div class="term" id="term-command-palette"><dt>Befehlspalette</dt><dd>Die Liste aller Befehle, geöffnet mit Ctrl+K. Ein Teil des Namens findet den Befehl.</dd></div>
+</dl>
+</section>
+<section id="faq" aria-labelledby="h-faq">
+<h2 id="h-faq">Fragen und Antworten</h2>
+<ul class="faq">
+<li><details class="faq" id="question-where-is-my-file"><summary>Wo wird meine Arbeitsmappe gespeichert?</summary><p>In diesem Browser, und nur dort. Mit Lokale Kopie behalten hält der Browser die Arbeitsmappe und stellt sie beim nächsten Start wieder her. Um die Datei anderswo zu haben, exportiert man sie als XLSX, ODS oder CSV.</p></details></li>
+<li><details class="faq" id="question-any-network"><summary>Sendet OpenGrid etwas an einen Server?</summary><p>Nein. Die App, ihre Hilfe und ihre Videos kommen von derselben Seite, und danach stellt die App keine Anfrage mehr. Dateien werden auf diesem Gerät gelesen und geschrieben.</p></details></li>
+<li><details class="faq" id="question-name-error"><summary>Warum zeigt meine Formel #NAME? an?</summary><p>Die Formel nennt etwas, das die Engine nicht kennt: eine falsch geschriebene Funktion, ein Name, der nicht definiert ist, oder ein Name, den eine Datei nicht liefern konnte. Der Funktionskatalog zeigt die richtige Schreibweise in beiden Sprachen.</p></details></li>
+<li><details class="faq" id="question-function-language"><summary>Deutsche oder englische Funktionsnamen?</summary><p>Beide, zugleich. =SUMME(A1:A3) und =SUM(A1:A3) sind dieselbe Formel, egal welche Sprache die Oberfläche hat.</p></details></li>
+<li><details class="faq" id="question-excel-files"><summary>Kann ich meine Excel-Dateien öffnen?</summary><p>Dateien in .xlsx und .ods öffnen, und ebenso .csv und Text mit Trennzeichen. Eine Datei wird nach ihren Bytes gelesen, nicht nach ihrem Namen. Makros laufen nicht, externe Links werden nicht verfolgt, und eine Formel, die als Befehl wirken könnte, bleibt als Text stehen.</p></details></li>
+<li><details class="faq" id="question-file-refused"><summary>Eine Datei wird abgelehnt. Warum?</summary><p>Die Meldung nennt die Grenze: mehr als 16 MiB in einer Datei, mehr als 100 Blätter, mehr als 10.000 Zeilen oder 256 Spalten in einem Blatt, mehr als 100.000 Zellen oder ein Archiv, das über 64 MiB hinaus wachsen will. Die offene Arbeitsmappe bleibt, wie sie war.</p></details></li>
+<li><details class="faq" id="question-undo"><summary>Wie mache ich einen Schritt rückgängig?</summary><p>Ctrl+Z nimmt den letzten Schritt zurück, Ctrl+Y oder Ctrl+Shift+Z bringt ihn wieder. Ein Sortieren, eine Pivot-Tabelle und ein Einfügen sind je ein Schritt.</p></details></li>
+<li><details class="faq" id="question-phone"><summary>Funktioniert OpenGrid auf einem Telefon?</summary><p>Ja, bis zu einer Breite von 320 Pixeln. Die obere Leiste bleibt eine Zeile, die selteneren Knöpfe wandern in Weiteres, und die Knöpfe behalten eine Größe, die ein Finger trifft.</p></details></li>
+<li><details class="faq" id="question-blank-again"><summary>Wie komme ich zurück zu einem leeren Blatt?</summary><p>Beispiele &amp; Demos in der oberen Leiste bietet eine leere Arbeitsmappe an. Alles löschen in der oberen Leiste entfernt außerdem, was der Browser von der offenen Arbeitsmappe behält.</p></details></li>
+<li><details class="faq" id="question-no-sound"><summary>Die Videos haben keine Stimme. Ist das beabsichtigt?</summary><p>Ja. Die Anleitungen sind stumme Aufnahmen mit Untertiteln auf Deutsch und Englisch; man braucht keinen Ton, um ihnen zu folgen. Eine gesprochene Spur lässt sich später in dieselben Dateien legen.</p></details></li>
+<li><details class="faq" id="question-missing-pro-tools"><summary>Wo sind Datenvalidierung, Kommentare, Hyperlinks und Blattschutz?</summary><p>Im Repository, aber noch nicht in der Oberfläche: kein Menüband, kein Menü und keine Taste öffnet sie. Die Hilfe führt sie als ausstehend und sagt auf der Wiki-Seite Excel-Pro-Features-G4, was sie tun sollen.</p></details></li>
+<li><details class="faq" id="question-report-a-bug"><summary>Wo melde ich einen Fehler?</summary><p>In den Issues des Repository auf GitHub. Ein Sicherheitsproblem geht den Weg, den SECURITY.md beschreibt, damit es nicht öffentlich ist, bevor es behoben ist.</p></details></li>
+</ul>
+</section>
+</main>
+</div>
+<footer class="foot">
+<p>Diese Seite enthält dieselben Texte wie das Hilfe-Center der App, das sie auch durchsucht. <a href="./?help=1#shortcuts">Hilfe-Center öffnen</a>.</p>
+<h2 id="h-wiki">Das Wiki des Projekts</h2>
+<ul class="wiki-pages">
+<li><a href="https://github.com/Ralle1976/opengrid/wiki/Home" target="_blank" rel="noopener noreferrer">Start</a></li>
+<li><a href="https://github.com/Ralle1976/opengrid/wiki/Schnellstart" target="_blank" rel="noopener noreferrer">Schnellstart</a></li>
+<li><a href="https://github.com/Ralle1976/opengrid/wiki/Formeln-und-Datenanalyse" target="_blank" rel="noopener noreferrer">Formeln und Datenanalyse</a></li>
+<li><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Excel-Pro-Funktionen (G4)</a></li>
+<li><a href="https://github.com/Ralle1976/opengrid/wiki/Import-Export-XLSX-ODS" target="_blank" rel="noopener noreferrer">Import und Export: XLSX und ODS</a></li>
+<li><a href="https://github.com/Ralle1976/opengrid/wiki/Tastenkuerzel" target="_blank" rel="noopener noreferrer">Tastenkürzel</a></li>
+<li><a href="https://github.com/Ralle1976/opengrid/wiki/Datenschutz-und-Architektur" target="_blank" rel="noopener noreferrer">Datenschutz und Architektur</a></li>
+</ul>
+</footer>
+</body>
+</html>

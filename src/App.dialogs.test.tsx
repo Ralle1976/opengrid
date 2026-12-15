@@ -1,5 +1,5 @@
-// The dialogs of the workbench: the examples, the function guide, the help center,
-// the command palette, and the shortcut guide with its ribbon.
+// The dialogs of the workbench: the examples, the function guide, the help center with
+// its pages, the command palette, and the ribbon under them.
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -43,29 +43,28 @@ describe('OpenGrid Workbench dialogs', () => {
     expect(catalog.textContent).toContain('XNPV');
   });
 
-  it('shows online Wiki links and interactive formula quick-help in ? Help Center', () => {
+  it('links the manual and the wiki, and inserts a formula to try from its page', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Help, keyboard shortcuts and formulas/i }));
-    const dialog = screen.getByRole('dialog', { name: /Keyboard shortcuts and formula guide/i });
-    const wikiBox = screen.getByTestId('help-wiki-box');
-    const links = [...wikiBox.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(links).toContain('https://github.com/Ralle1976/opengrid/wiki');
-    expect(links).toContain('https://github.com/Ralle1976/opengrid/wiki/Formel-Referenz-und-Beispiele');
+    const dialog = screen.getByRole('dialog', { name: 'OpenGrid Help Center' });
+    const links = [...screen.getByTestId('help-links').querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    // The manual lies beside the app and opens in a new tab, so the workbook stays as it is.
+    expect(links).toEqual(['/help.html', 'https://github.com/Ralle1976/opengrid/wiki']);
+    expect(screen.getByTestId('help-links').querySelector('a')?.target).toBe('_blank');
 
-    // Insert first quick formula (=PMT(...)) into A1
-    const insertBtns = within(dialog).getAllByRole('button', { name: 'Insert' });
-    fireEvent.click(insertBtns[0]);
-    expect(screen.queryByRole('dialog', { name: /Keyboard shortcuts and formula guide/i })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Formulas & functions' }));
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Insert' })[0]);
+    expect(screen.queryByRole('dialog', { name: 'OpenGrid Help Center' })).toBeNull();
     expect(screen.getByText('377.424673')).toBeTruthy();
   });
 
-  it('opens and closes ShortcutsModal on Escape and toggles Chart via Ctrl+Shift+C', () => {
+  it('opens and closes the help center on Escape and toggles Chart via Ctrl+Shift+C', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Keyboard shortcuts and formulas/i }));
-    expect(screen.getByRole('dialog', { name: /Keyboard shortcuts and formula guide/i })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'OpenGrid Help Center' })).toBeTruthy();
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: /Keyboard shortcuts and formula guide/i })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'OpenGrid Help Center' })).toBeNull();
 
     fireEvent.keyDown(window, { key: 'C', ctrlKey: true, shiftKey: true });
     expect(screen.getByLabelText('Charts of the sheet')).toBeTruthy();
@@ -94,17 +93,17 @@ describe('OpenGrid Workbench dialogs', () => {
     expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
   });
 
-  it('opens ShortcutsModal with sticky header focusing top close button and supports ribbon collapse', () => {
+  it('opens the help center with its header focusing the top close button, and supports ribbon collapse', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Keyboard shortcuts and formulas/i }));
-    const dialog = screen.getByRole('dialog', { name: /Keyboard shortcuts and formula guide/i });
+    const dialog = screen.getByRole('dialog', { name: 'OpenGrid Help Center' });
     expect(dialog.querySelector('.og-modal-head')).toBeTruthy();
     expect(dialog.querySelector('.og-modal-body')).toBeTruthy();
     expect(dialog.querySelector('.og-modal-foot')).toBeTruthy();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Close guide');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close guide' }));
-    expect(screen.queryByRole('dialog', { name: /Keyboard shortcuts and formula guide/i })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'OpenGrid Help Center' })).toBeNull();
 
     const collapseBtn = document.querySelector('[data-ribbon-collapse]') as HTMLElement;
     expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');

@@ -1,4 +1,4 @@
-// The interface texts of OpenGrid, in English, in ten catalogues by area of the app. The `de`
+// The interface texts of OpenGrid, in English, in eleven catalogues by area of the app. The `de`
 // dictionary carries the same keys — the compiler and the parity test hold them together.
 
 import { shellEn } from './catalogues/en/shell';
@@ -11,6 +11,7 @@ import { commentsEn } from './catalogues/en/comments';
 import { hyperlinksEn } from './catalogues/en/hyperlinks';
 import { dataToolsEn } from './catalogues/en/dataTools';
 import { protectionEn } from './catalogues/en/protection';
+import { helpEn } from './catalogues/en/help';
 
 export const en = {
   ...shellEn,
@@ -23,4 +24,5 @@ export const en = {
   ...hyperlinksEn,
   ...dataToolsEn,
   ...protectionEn,
+  ...helpEn,
 };

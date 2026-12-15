@@ -1,11 +1,12 @@
-// The dialogs the workbench opens over the sheet: the list of its keys, the rules that
-// colour cells, the sort, the special paste, the names, the page of the print and the
-// command palette. Each is there only while the controller says it is open, and each
+// The dialogs the workbench opens over the sheet: the help center, the rules that colour
+// cells, the sort, the special paste, the names, the page of the print and the command
+// palette. Each is there only while the controller says it is open, and each
 // gives the focus back to the grid.
 
 import React from 'react';
 import { ExamplesModal } from './ExamplesModal';
-import { ShortcutsModal } from './ShortcutsModal';
+import { HelpCenterModal } from './help/HelpCenterModal';
+import type { HelpTabId } from '../help/helpContent';
 import { CommandPalette } from './CommandPalette';
 import { ConditionalFormatPanel } from './ConditionalFormatPanel';
 import { SortDialog } from './SortDialog';
@@ -23,6 +24,9 @@ interface WorkbenchDialogsProps {
   returnFocusRef: React.RefObject<HTMLElement | null>;
   onStartTour?: () => void;
   onOpenFunctionCatalog?: () => void;
+  /** The page the help center shows, and the change of it. */
+  helpTab: HelpTabId;
+  onHelpTabChange: (tab: HelpTabId) => void;
 }
 
 export const WorkbenchDialogs: React.FC<WorkbenchDialogsProps> = ({
@@ -30,6 +34,8 @@ export const WorkbenchDialogs: React.FC<WorkbenchDialogsProps> = ({
   returnFocusRef,
   onStartTour,
   onOpenFunctionCatalog,
+  helpTab,
+  onHelpTabChange,
 }) => (
   <>
     {ctrl.showExamples && (
@@ -42,8 +48,10 @@ export const WorkbenchDialogs: React.FC<WorkbenchDialogsProps> = ({
     )}
 
     {ctrl.showHelp && (
-      <ShortcutsModal
+      <HelpCenterModal
         commands={ctrl.commands}
+        tab={helpTab}
+        onTabChange={onHelpTabChange}
         onClose={() => ctrl.setShowHelp(false)}
         onStartTour={onStartTour}
         onInsertFormula={(formula) => ctrl.handleInsertFormula(formula)}

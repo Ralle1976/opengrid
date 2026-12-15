@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.903 --> 00:00:15.491
+Three months of revenue: the ground for the first formulas.
+
+00:00:15.491 --> 00:00:18.161
+A formula starts with =. SUMME adds a range; the German names count.
+
+00:00:18.161 --> 00:00:23.929
+The formula bar completes the name of a function: Tab takes the suggestion.
+
+00:00:23.929 --> 00:00:27.175
+The fill handle carries the formula along: B2 becomes B3, then B4.
+
+00:00:27.175 --> 00:00:36.020
+Growth against the month before: divided, minus one — and formatted as a percent.
+
+00:00:36.020 --> 00:00:43.246
+The formula guide (fx) explains every function. "Insert example" writes the example into the active cell.
+
+00:00:43.246 --> 00:00:45.843
+The range does not fit yet? Change it in the formula bar and press Enter.
+
+00:00:45.843 --> 00:00:52.000
+A reference to another sheet names the sheet before the exclamation mark: =Sheet1!B5.

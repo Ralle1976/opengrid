@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.903 --> 00:00:12.240
+A list of product, region, month and amount: the source of the pivot table.
+
+00:00:12.240 --> 00:00:18.409
+Select the source range, the heading row included — then Insert ▸ Pivot table.
+
+00:00:18.409 --> 00:00:26.915
+Place the fields: product into rows, month into columns, amount into values.
+
+00:00:26.915 --> 00:00:31.779
+Tick row totals and column totals — and "Create pivot table".
+
+00:00:31.779 --> 00:00:33.785
+The pivot table stands on a sheet of its own: totals per product and month, the grand total at the end.
+
+00:00:33.785 --> 00:00:38.651
+A pivot table reads its source when it is built and when it is refreshed — not on every change.
+
+00:00:38.651 --> 00:00:42.100
+A figure of the source has changed: "Refresh pivot" brings the new total.

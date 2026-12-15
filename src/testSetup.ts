@@ -24,3 +24,16 @@ if (!Blob.prototype.text) {
     return readBlob<string>(this, (reader, blob) => reader.readAsText(blob));
   };
 }
+
+// jsdom lays no page out, so it has neither of the two; a scroll there has nothing to move,
+// and the tests only need the call not to throw.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function (this: Element) {
+    // Nothing to scroll in jsdom.
+  };
+}
+if (!Element.prototype.scrollTo) {
+  Element.prototype.scrollTo = function (this: Element) {
+    // Nothing to scroll in jsdom.
+  };
+}

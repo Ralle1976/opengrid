@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.891 --> 00:00:03.948
+Click a cell and type. Tab moves right, Enter moves down.
+
+00:00:03.948 --> 00:00:11.800
+A list grows column by column: type, Enter, type, Enter.
+
+00:00:11.800 --> 00:00:14.141
+Select a range with the mouse: click, hold, drag.
+
+00:00:14.141 --> 00:00:16.951
+The name box shows the selection. Type an address and press Enter to jump there.
+
+00:00:16.951 --> 00:00:18.921
+Formulas go into the formula bar above the sheet, always starting with an equals sign.
+
+00:00:18.921 --> 00:00:22.066
+The small square is the fill handle: grab it, drag it, and the formula adapts.
+
+00:00:22.066 --> 00:00:28.428
+Select, then format on the Home ribbon: currency for the prices.
+
+00:00:28.428 --> 00:00:32.695
+A heading may stand out: select it and press Bold.
+
+00:00:32.695 --> 00:00:35.928
+The plus sign below the sheet adds a sheet; a double-click on its tab renames it.
+
+00:00:35.928 --> 00:00:37.800
+Help is one key away: F1 opens the Help Center with shortcuts, formulas, videos and a glossary.

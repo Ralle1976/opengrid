@@ -9,6 +9,7 @@ import { dataToolsEn } from './catalogues/en/dataTools';
 import { hyperlinksEn } from './catalogues/en/hyperlinks';
 import { protectionEn } from './catalogues/en/protection';
 import { validationEn } from './catalogues/en/validation';
+import { helpEn } from './catalogues/en/help';
 import { de } from './de';
 import { en } from './en';
 import type { Messages } from './messages';
@@ -34,7 +35,7 @@ describe('locale dictionaries', () => {
     }
   });
 
-  // The dictionary is the spread of ten catalogues: a key that two of them carry would
+  // The dictionary is the spread of eleven catalogues: a key that two of them carry would
   // be heard from the last one only, and the compiler would not say a word.
   it('keeps every key in one catalogue', () => {
     const catalogues = [
@@ -48,6 +49,7 @@ describe('locale dictionaries', () => {
       hyperlinksEn,
       dataToolsEn,
       protectionEn,
+      helpEn,
     ];
     const seen = new Map<string, number>();
     catalogues.forEach((catalogue, index) => {

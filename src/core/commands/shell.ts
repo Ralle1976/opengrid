@@ -33,11 +33,11 @@ export function helpCommands(actions: OpenGridCommandActions): SuiteCommand[] {
   return [
     {
       id: 'help.toggle',
-      label: 'Toggle Shortcuts & Formula Guide',
+      label: 'Open Help Center',
       category: 'Help',
       shortcut: 'F1 / Ctrl+/',
       bindings: [{ key: 'f1' }, { key: '/', mod: true }],
-      keywords: ['help', 'shortcuts', 'formulas', 'guide'],
+      keywords: ['help', 'shortcuts', 'formulas', 'videos', 'glossary', 'guide'],
       run: actions.toggleHelp,
     },
   ];

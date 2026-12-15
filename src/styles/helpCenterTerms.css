@@ -1,0 +1,63 @@
+/* The last page of the help center: the glossary of the terms and the questions that are
+   asked most often. Only tokens from tokens.css. */
+
+/* --- Glossary and questions ------------------------------------------------- */
+.og-help-glossary {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+
+.og-help-term {
+  padding: 4px 6px;
+  border-radius: var(--os-radius-sm);
+}
+
+.og-help-term dt {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--og-text);
+}
+
+.og-help-term dd {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--og-text-secondary);
+}
+
+.og-help-term.is-hit {
+  background: var(--og-accent-soft);
+}
+
+.og-help-faq {
+  border-bottom: 1px solid var(--og-help-edge);
+}
+
+.og-help-faq summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 7px 4px;
+  font-size: 13px;
+  color: var(--og-text);
+  cursor: pointer;
+}
+
+.og-help-faq summary:focus-visible {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -2px;
+}
+
+.og-help-faq p {
+  margin: 0;
+  padding: 0 4px 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--og-text-secondary);
+}
+
+.og-help-faq.is-hit > summary {
+  color: var(--og-accent);
+}

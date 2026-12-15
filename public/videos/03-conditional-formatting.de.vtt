@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.885 --> 00:00:23.759
+Eine Tabelle mit Kunden, Umsatz und Veränderung: gleich bekommt sie Regeln.
+
+00:00:23.759 --> 00:00:32.543
+Doppelte Werte: Bereich markieren, Start ▸ Bedingt, Regel „Doppelte Werte“, eine Farbe – und „Regel hinzufügen“.
+
+00:00:32.543 --> 00:00:39.718
+Eine 2-Farben-Skala färbt die Umsätze vom kleinsten zum größten Wert.
+
+00:00:39.718 --> 00:00:46.843
+Datenbalken zeichnen die Veränderung in die Zelle: negativ nach links, positiv nach rechts.
+
+00:00:46.843 --> 00:00:57.943
+Eine Bedingung auf den Zellwert: „mindestens 60“ bekommt eine eigene Füllung.
+
+00:00:57.943 --> 00:01:01.600
+Die Regeln des Blatts stehen in demselben Dialog: bearbeiten, umsortieren oder entfernen.

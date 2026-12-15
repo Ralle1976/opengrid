@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.903 --> 00:00:12.240
+Eine Liste mit Produkt, Region, Monat und Betrag: die Quelle der Pivot-Tabelle.
+
+00:00:12.240 --> 00:00:18.409
+Den Quellbereich markieren, Kopfzeile mit dazu – dann Einfügen ▸ Pivot-Tabelle.
+
+00:00:18.409 --> 00:00:26.915
+Die Felder zuordnen: Produkt in die Zeilen, Monat in die Spalten, Betrag in die Werte.
+
+00:00:26.915 --> 00:00:31.779
+Zeilensummen und Spaltensummen anklicken – und „Pivot-Tabelle erstellen“.
+
+00:00:31.779 --> 00:00:33.785
+Die Pivot-Tabelle steht auf einem eigenen Blatt: Summen je Produkt und Monat, das Gesamt am Ende.
+
+00:00:33.785 --> 00:00:38.651
+Die Pivot-Tabelle liest ihre Quelle nur beim Bauen und beim Aktualisieren – nicht bei jeder Änderung.
+
+00:00:38.651 --> 00:00:42.100
+Ein Wert der Quelle hat sich geändert: „Pivot aktualisieren“ holt die neue Summe.

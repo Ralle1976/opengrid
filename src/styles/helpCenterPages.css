@@ -1,0 +1,315 @@
+/* The pages of the help center that carry their own lists: the functions from A to Z, the
+   walkthroughs, and the glossary with the questions. Only tokens from tokens.css. */
+
+/* --- Functions from A to Z -------------------------------------------------- */
+.og-help-feature-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--og-help-edge);
+}
+
+.og-help-feature {
+  border-bottom: 1px solid var(--og-help-edge);
+}
+
+.og-help-feature-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px 6px 4px;
+  font-size: 13px;
+  color: var(--og-text);
+  list-style: none;
+  cursor: pointer;
+}
+
+.og-help-feature-summary::-webkit-details-marker {
+  display: none;
+}
+
+.og-help-feature-summary:hover {
+  background: var(--og-canvas);
+}
+
+.og-help-feature-summary:focus-visible {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -2px;
+}
+
+.og-help-chevron {
+  flex-shrink: 0;
+  color: var(--og-text-muted);
+  transition: transform 120ms ease;
+}
+
+.og-help-feature[open] .og-help-chevron {
+  transform: rotate(90deg);
+}
+
+.og-help-feature-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.og-help-feature-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--og-text-muted);
+}
+
+.og-help-feature-body {
+  padding: 2px 12px 12px 24px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--og-text-secondary);
+}
+
+.og-help-feature-body p {
+  margin: 0 0 8px;
+}
+
+.og-help-feature-label {
+  margin-right: 6px;
+  font-weight: 600;
+  color: var(--og-text);
+}
+
+.og-help-feature-keys {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.og-help-feature-keys li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.og-help-minor-head {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--og-text);
+}
+
+.og-help-steps {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+
+.og-help-step-time {
+  display: inline-block;
+  min-width: 34px;
+  font-family: var(--og-font-mono);
+  font-size: 11px;
+  color: var(--og-text-muted);
+}
+
+/* The links to the manual and the wiki: they carry their own room, so a finger finds them. */
+.og-help-feature-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  font-size: 12px;
+}
+
+.og-help-feature-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--og-accent);
+}
+
+.og-help-feature.is-hit > details {
+  background: var(--og-accent-soft);
+}
+
+/* --- Videos ----------------------------------------------------------------- */
+.og-help-video-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.og-help-video {
+  border: 1px solid var(--og-help-edge);
+  border-radius: var(--os-radius-sm);
+  background: var(--og-surface);
+}
+
+.og-help-video.is-open {
+  border-color: var(--og-accent);
+}
+
+.og-help-video-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 88px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--os-radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.og-help-video-row:disabled {
+  cursor: default;
+}
+
+.og-help-video-row:not(:disabled):hover {
+  background: var(--og-canvas);
+}
+
+.og-help-video-thumb {
+  display: block;
+  width: 128px;
+  height: 72px;
+  border: 1px solid var(--og-help-edge);
+  border-radius: var(--os-radius-sm);
+  background: var(--og-header);
+  object-fit: cover;
+}
+
+.og-help-video-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.og-help-video-title {
+  font-size: 13px;
+  color: var(--og-text);
+}
+
+.og-help-video-summary {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--og-text-secondary);
+}
+
+.og-help-video-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--og-font-mono);
+  font-size: 11px;
+  color: var(--og-text-secondary);
+}
+
+.og-help-player-wrap {
+  padding: 0 8px;
+}
+
+.og-help-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--os-radius-sm);
+  background: #000000;
+}
+
+.og-help-video-steps {
+  padding: 6px 4px 8px;
+  font-size: 12px;
+}
+
+.og-help-video-steps summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: var(--os-radius-sm);
+  color: var(--og-accent);
+  cursor: pointer;
+}
+
+.og-help-video-steps summary:focus-visible {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -2px;
+}
+/* --- A phone holds less ------------------------------------------------------ */
+@media (max-width: 640px), (pointer: coarse) {
+  .og-popover.og-help-modal {
+    height: calc(100vh - 40px);
+    height: calc(100dvh - 40px);
+  }
+
+  .og-help-modal .og-btn {
+    height: 44px;
+  }
+
+  .og-help-search {
+    height: 46px;
+    margin: 10px 12px 0;
+  }
+
+  .og-help-search-clear {
+    width: 44px;
+    height: 44px;
+  }
+
+  .og-help-tabs {
+    margin: 4px 0 0;
+  }
+
+  .og-help-tab {
+    flex: 1 0 auto;
+    height: 44px;
+    padding: 0 8px;
+  }
+
+  .og-help-video-row {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .og-help-video-thumb {
+    width: 96px;
+    height: 54px;
+  }
+
+  .og-help-video-meta {
+    grid-column: 2;
+  }
+
+  .og-help-result {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+  }
+
+  .og-help-glossary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .og-help-feature-summary,
+  .og-help-faq summary {
+    min-height: 44px;
+  }
+
+  .og-help-foot {
+    gap: 4px 8px;
+    padding: 8px 12px 12px;
+  }
+
+  .og-help-foot-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

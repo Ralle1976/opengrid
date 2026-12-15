@@ -26,7 +26,10 @@
     "proof": "node scripts/visual-proof.mjs",
     "proof:privacy": "node scripts/privacy-proof.mjs",
     "veto": "node scripts/buyer-veto.mjs",
-    "hygiene": "node scripts/zero-leak-guard.mjs --worktree --history"
+    "hygiene": "node scripts/zero-leak-guard.mjs --worktree --history",
+    "docs:build": "node scripts/build-help-pages.mjs && node scripts/build-wiki-pages.mjs",
+    "docs:check-drift": "node scripts/docs-video-drift.mjs",
+    "docs:record": "node scripts/record-walkthroughs.mjs"
   },
   "dependencies": {
     "hyperformula": "^3.0.0",

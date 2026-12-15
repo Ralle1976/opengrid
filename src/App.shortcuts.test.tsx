@@ -57,15 +57,16 @@ describe('the ways into the sort', () => {
     expect(sortRange()).toBe('A1:F8');
   });
 
-  it('names the chord in the guide of the shortcuts', () => {
+  it('names the chord on the page of the shortcuts', () => {
     render(<App />);
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: /Shortcuts|Formula Guide/i }));
 
-    const guide = document.querySelector('.og-popover-list')?.textContent ?? '';
-    expect(guide).toContain('Ctrl+Alt+S');
-    expect(guide).toContain('Open the Sort Dialog');
+    // The page of the shortcuts is the one the help opens on.
+    const page = screen.getByRole('tabpanel', { name: 'Shortcuts' });
+    expect(page.textContent).toContain('Ctrl+Alt+S');
+    expect(page.textContent).toContain('Open the Sort Dialog');
   });
 
   it('leads from the list of a filtered column to the sort dialog', () => {

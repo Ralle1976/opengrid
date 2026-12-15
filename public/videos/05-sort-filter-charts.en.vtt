@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.888 --> 00:00:10.398
+A list of article, category and revenue — unsorted, the way it was typed.
+
+00:00:10.398 --> 00:00:18.784
+Sort: click into the table, Data ▸ Sort, choose the column and the order.
+
+00:00:18.784 --> 00:00:28.916
+Chart: select the figures with their headings, Insert ▸ Charts, pick a kind.
+
+00:00:28.916 --> 00:00:36.267
+Filter: Data ▸ Filter puts an arrow on every heading. A click lists the values of the column.
+
+00:00:36.267 --> 00:00:40.000
+Untick a value: the rows with “Wohnen” disappear. The footer counts what is left.

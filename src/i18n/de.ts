@@ -1,5 +1,5 @@
-// The interface texts of OpenGrid, in German, in ten catalogues by area of the app. Same keys as
-// `en` — the compiler and the parity test hold them together.
+// The interface texts of OpenGrid, in German, in eleven catalogues by area of the app. Same keys
+// as `en` — the compiler and the parity test hold them together.
 
 import type { Messages } from './messages';
 import { shellDe } from './catalogues/de/shell';
@@ -12,6 +12,7 @@ import { commentsDe } from './catalogues/de/comments';
 import { hyperlinksDe } from './catalogues/de/hyperlinks';
 import { dataToolsDe } from './catalogues/de/dataTools';
 import { protectionDe } from './catalogues/de/protection';
+import { helpDe } from './catalogues/de/help';
 
 export const de: Messages = {
   ...shellDe,
@@ -24,4 +25,5 @@ export const de: Messages = {
   ...hyperlinksDe,
   ...dataToolsDe,
   ...protectionDe,
+  ...helpDe,
 };

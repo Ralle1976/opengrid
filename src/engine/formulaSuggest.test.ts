@@ -41,6 +41,19 @@ describe('suggestFunctions', () => {
     expect(suggestFunctions('summe', 'en')).toEqual([]);
     expect(suggestFunctions('a1', 'en')).toEqual([]);
   });
+
+  it('offers nothing that merely contains a cell reference', () => {
+    // "c2" sits inside DEC2BIN. Typed at the end of =B2*C2 it is a reference, and the
+    // Enter that commits the formula must not turn into the suggestion that was listed.
+    for (const locale of ['en', 'de'] as const) {
+      expect(suggestFunctions('c2', locale)).toEqual([]);
+      expect(suggestFunctions('e5', locale)).toEqual([]);
+    }
+    // A function that begins with those letters still counts: LOG10 is typed as "log10" too.
+    expect(suggestFunctions('log10', 'en')[0]).toMatchObject({ canonical: 'LOG10' });
+    // Elsewhere the loose match stays: "sum" is part of SUMPRODUCT's German spelling.
+    expect(suggestFunctions('produkt', 'de').some((item) => item.canonical === 'SUMPRODUCT')).toBe(true);
+  });
 });
 
 describe('argumentAtCaret', () => {

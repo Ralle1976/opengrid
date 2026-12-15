@@ -37,6 +37,9 @@ export function wordAtCaret(text: string, caret: number): WordAtCaret | null {
 export function suggestFunctions(prefix: string, locale: FormulaLocale, limit = 8): Suggestion[] {
   const wanted = prefix.toLowerCase();
   if (!wanted) return [];
+  // A word such as "c2" names a cell. A function that merely contains it (DEC2BIN) is no
+  // completion of a reference: offered, it would take the Enter that commits the formula.
+  const loose = /^[a-z]{1,3}[0-9]+$/.test(wanted) ? -1 : 2;
   const scored: { entry: CatalogEntry; rank: number }[] = [];
 
   for (const entry of allEngineCatalogEntries(locale)) {
@@ -45,7 +48,7 @@ export function suggestFunctions(prefix: string, locale: FormulaLocale, limit = 
     let rank = -1;
     if (display.startsWith(wanted)) rank = 0;
     else if (canonical.startsWith(wanted)) rank = 1;
-    else if (display.includes(wanted) || canonical.includes(wanted)) rank = 2;
+    else if (display.includes(wanted) || canonical.includes(wanted)) rank = loose;
     if (rank < 0) continue;
     scored.push({ entry, rank });
   }
