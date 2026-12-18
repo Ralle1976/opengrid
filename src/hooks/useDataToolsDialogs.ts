@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { SheetMeta, CellRange } from '../types/grid';
 
 export interface DataToolsDialogsState {
@@ -22,24 +23,27 @@ export function useDataToolsDialogs(
   _sheet: SheetMeta | undefined,
   _selection: CellRange
 ): [DataToolsDialogsState, DataToolsDialogsActions] {
-  // This is a placeholder implementation - the actual implementation would
-  // integrate with the workbook controller state
+  const [showRemoveDuplicates, setShowRemoveDuplicates] = useState(false);
+  const [showTextToColumns, setShowTextToColumns] = useState(false);
+  const [showGoalSeek, setShowGoalSeek] = useState(false);
+  const [showFormatDepth, setShowFormatDepth] = useState(false);
+
   const state: DataToolsDialogsState = {
-    showRemoveDuplicates: false,
-    showTextToColumns: false,
-    showGoalSeek: false,
-    showFormatDepth: false,
+    showRemoveDuplicates,
+    showTextToColumns,
+    showGoalSeek,
+    showFormatDepth,
   };
 
   const actions: DataToolsDialogsActions = {
-    openRemoveDuplicates: () => {},
-    closeRemoveDuplicates: () => {},
-    openTextToColumns: () => {},
-    closeTextToColumns: () => {},
-    openGoalSeek: () => {},
-    closeGoalSeek: () => {},
-    openFormatDepth: () => {},
-    closeFormatDepth: () => {},
+    openRemoveDuplicates: () => setShowRemoveDuplicates(true),
+    closeRemoveDuplicates: () => setShowRemoveDuplicates(false),
+    openTextToColumns: () => setShowTextToColumns(true),
+    closeTextToColumns: () => setShowTextToColumns(false),
+    openGoalSeek: () => setShowGoalSeek(true),
+    closeGoalSeek: () => setShowGoalSeek(false),
+    openFormatDepth: () => setShowFormatDepth(true),
+    closeFormatDepth: () => setShowFormatDepth(false),
   };
 
   return [state, actions];

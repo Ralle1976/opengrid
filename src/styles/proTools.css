@@ -1,0 +1,186 @@
+/* Wave G4 Pro cells, indicators, dropdowns, popovers, and tool dialogs */
+
+/* Comment corner triangle & hyperlink styling */
+.og-cell-comment-mark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(225deg, var(--og-danger) 50%, transparent 51%);
+  cursor: pointer;
+  z-index: 4;
+}
+
+.og-cell-link {
+  color: var(--og-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.og-cell-link-btn,
+.og-validation-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--og-border-strong);
+  border-radius: 3px;
+  background: var(--og-surface);
+  color: var(--og-accent);
+  cursor: pointer;
+  z-index: 6;
+}
+
+.og-validation-btn {
+  right: 2px;
+}
+
+.og-cell-link-btn {
+  right: 2px;
+}
+
+.og-cell.og-has-dropdown .og-cell-link-btn {
+  right: 22px;
+}
+
+.og-cell-link-btn:hover,
+.og-validation-btn:hover {
+  background: var(--og-header-hover);
+}
+
+/* Validation dropdown & input message prompt */
+.og-validation-dropdown {
+  position: fixed;
+  z-index: 125;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-radius: var(--og-radius-md);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.12);
+}
+
+.og-validation-dropdown-item {
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--og-radius-sm);
+  background: transparent;
+  color: var(--og-text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.og-validation-dropdown-item:hover,
+.og-validation-dropdown-item.is-active {
+  background: var(--og-accent-soft);
+  color: var(--og-accent);
+}
+
+.og-validation-dropdown-empty {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--og-text-muted);
+}
+
+.og-validation-prompt {
+  position: fixed;
+  right: 14px;
+  bottom: 62px;
+  z-index: 45;
+  max-width: 280px;
+  padding: 8px 10px;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-left: 3px solid var(--og-accent);
+  border-radius: var(--og-radius-sm);
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.1);
+  font-size: 12px;
+  color: var(--og-text);
+  pointer-events: none;
+}
+
+.og-validation-prompt-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+/* Comment popover */
+.og-comment-popover {
+  position: fixed;
+  z-index: 130;
+  width: min(280px, calc(100vw - 24px));
+  padding: 10px 12px;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border-strong);
+  border-top: 3px solid var(--og-danger);
+  border-radius: var(--og-radius-md);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.14);
+  font-size: 12.5px;
+  color: var(--og-text);
+}
+
+.og-comment-popover-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  color: var(--og-text-secondary);
+}
+
+.og-comment-popover-author {
+  font-weight: 600;
+  color: var(--og-text);
+}
+
+.og-comment-popover-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+
+.og-comment-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Sheet protection badges */
+.og-sheet-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.og-sheet-lock {
+  color: var(--og-warning);
+  flex-shrink: 0;
+}
+
+.og-protected-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--og-border-strong);
+  border-radius: 999px;
+  background: var(--og-header);
+  color: var(--og-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}

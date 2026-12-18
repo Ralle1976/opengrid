@@ -27,4 +27,8 @@ export const protectionDe: Record<keyof typeof protectionEn, string> = {
   'protection.dialog.deleteColumns': 'Spalten löschen',
   'protection.dialog.deleteRows': 'Zeilen löschen',
   'protection.passwordMismatch': 'Kennwörter stimmen nicht überein.',
+  'protection.enabledNotice': 'Blatt „{name}“ ist jetzt geschützt. Entsperrte Zellen bleiben bearbeitbar.',
+  'protection.disabledNotice': 'Blattschutz für Blatt „{name}“ aufgehoben.',
+  'protection.badge': 'Geschützt',
+  'protection.badgeTitle': 'Dieses Blatt ist geschützt; Zellen über „Zellen formatieren“ freigeben oder Schutz aufheben',
 };

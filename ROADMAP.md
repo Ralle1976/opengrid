@@ -91,3 +91,8 @@ contract lives in `DESIGN.md`, the acceptance ledger in `docs/ACCEPTANCE_TESTS.m
 
 The waves are not scheduled against a calendar; each carries the gaps the wave before
 it named, and follow `docs/ACCEPTANCE_TESTS.md`.
+
+## Delivered Pro Waves (G4 & G5)
+
+- **Wave G4 — Excel Pro Parity (`v0.4.0` scope, AT-74..AT-80):** Data Validation & in-cell dropdowns (`Alt+Down`, pre-commit gate, input prompts), Cell Comments / Notes (`Shift+F2`, corner indicator, popover, drawer), Cell Hyperlinks (`Ctrl+Shift+K`, internal `#Sheet!A1` jumps & safe web/mail links), Data Tools Pro (`Remove Duplicates`, `Text to Columns` with live preview, `Goal Seek` solver), Formatting Depth (`underline`, `strikethrough`, `valign`, `scientific`, `accounting`, cell `locked`), Sheet Protection (live lock enforcement & tab/status badges), and Viewport Row Virtualization (`useVirtualGrid` / `useGridVirtualWindow`).
+- **Wave G5 — Help Center & Static Manuals (AT-81):** Four-tab searchable Help Center (`?help=1`), six silent WebM/MP4 walkthroughs with DE/EN WebVTT captions, generated zero-script `public/hilfe.html` & `public/help.html`, and wiki drift enforcement (`npm run docs:check-drift`).

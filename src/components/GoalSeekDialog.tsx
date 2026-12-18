@@ -1,23 +1,27 @@
 import React, { useState } from 'react';
+import { X } from 'lucide-react';
+import { formatCellRef, parseRangeText } from '../engine/address';
+import type { GoalSeekOutcome } from '../engine/goalSeek';
 import { SuiteModal } from './SuiteModal';
-import type { SheetMeta, CellRange } from '../types/grid';
+import type { SheetMeta, CellAddress, CellRange } from '../types/grid';
 
 interface GoalSeekDialogProps {
   sheet: SheetMeta;
   selection: CellRange;
+  onApply: (setCell: CellAddress, target: number, changingCell: CellAddress) => GoalSeekOutcome | null;
   onClose: () => void;
   returnFocusRef: React.RefObject<HTMLElement | null>;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
 export const GoalSeekDialog: React.FC<GoalSeekDialogProps> = ({
-  sheet: _sheet,
-  selection: _selection,
+  selection,
+  onApply,
   onClose,
   returnFocusRef,
   t,
 }) => {
-  const [setCell, setSetCell] = useState('');
+  const [setCell, setSetCell] = useState(() => formatCellRef(selection.start.row, selection.start.col));
   const [targetValue, setTargetValue] = useState('');
   const [changingCell, setChangingCell] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -25,17 +29,35 @@ export const GoalSeekDialog: React.FC<GoalSeekDialogProps> = ({
 
   const handleGoalSeek = () => {
     setError(null);
+    setResult(null);
     if (!setCell.trim() || !targetValue.trim() || !changingCell.trim()) {
       setError(t('dataTools.goalSeek.error.requiredFields'));
       return;
     }
-    const target = Number(targetValue);
+    const target = Number(targetValue.replace(',', '.'));
     if (!Number.isFinite(target)) {
       setError(t('dataTools.goalSeek.error.invalidNumber'));
       return;
     }
-    // In a real implementation, this would call the goalSeek engine function
-    setResult({ value: target * 0.5, residual: 0.0001 });
+    const parsedSet = parseRangeText(setCell);
+    const parsedChange = parseRangeText(changingCell);
+    if (!parsedSet || !parsedChange) {
+      setError(t('dataTools.goalSeek.failed.invalidAddress'));
+      return;
+    }
+    const outcome = onApply(parsedSet.start, target, parsedChange.start);
+    if (!outcome) return;
+    if (!outcome.ok) {
+      const reasonKey =
+        outcome.reason === 'notNumber'
+          ? 'dataTools.goalSeek.failed.notNumber'
+          : outcome.reason === 'flat'
+            ? 'dataTools.goalSeek.failed.flat'
+            : 'dataTools.goalSeek.failed.noSolution';
+      setError(t(reasonKey));
+      return;
+    }
+    setResult({ value: outcome.value, residual: Math.abs(outcome.residual) });
   };
 
   return (
@@ -43,9 +65,20 @@ export const GoalSeekDialog: React.FC<GoalSeekDialogProps> = ({
       ariaLabel={t('dataTools.goalSeek.dialogTitle')}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
-      className="og-data-tools-dialog"
+      className="og-modal-shell og-data-tools-dialog"
     >
-      <div className="og-data-tools-content">
+      <div className="og-modal-head">
+        <h2>{t('dataTools.goalSeek.dialogTitle')}</h2>
+        <button
+          type="button"
+          className="og-btn og-btn-icon og-modal-close"
+          onClick={onClose}
+          aria-label={t('common.close')}
+        >
+          <X size={15} />
+        </button>
+      </div>
+      <div className="og-modal-body og-data-tools-content">
         <p className="og-data-tools-description">{t('dataTools.goalSeek.description')}</p>
 
         <div className="og-data-tools-field">
@@ -88,13 +121,15 @@ export const GoalSeekDialog: React.FC<GoalSeekDialogProps> = ({
         {error && <div className="og-data-tools-error" role="alert">{error}</div>}
 
         {result && (
-          <div className="og-data-tools-result">
+          <div className="og-data-tools-result" role="status">
             <p>{t('dataTools.goalSeek.result', { value: result.value.toFixed(4), residual: result.residual.toFixed(6) })}</p>
           </div>
         )}
-
-        <div className="og-data-tools-actions">
-          <button type="button" className="og-btn og-btn-secondary" onClick={onClose}>
+      </div>
+      <div className="og-modal-foot">
+        <span />
+        <div className="og-modal-foot-actions">
+          <button type="button" className="og-btn" onClick={onClose}>
             {t('dataTools.cancel')}
           </button>
           <button type="button" className="og-btn og-btn-primary" onClick={handleGoalSeek}>

@@ -4,6 +4,7 @@ import { de } from '../i18n/de';
 import { en } from '../i18n/en';
 import { toLocalizedFormula } from '../engine/formulaLocale';
 import type { HelpLocale } from './helpTypes';
+import { featureById } from './helpContent';
 import { buildHelpHits, foldHelpText, isHelpQuery, matchesHelp, tabOfHit, type HelpHitSource } from './helpSearch';
 
 const actions = new Proxy({}, { get: (_target, key) => (key === 'activeSheetIndex' ? 0 : () => false) }) as OpenGridCommandActions;
@@ -67,9 +68,9 @@ describe('the search of the help', () => {
     expect(fill?.detail).toMatch(/Ctrl\+D$/);
   });
 
-  it('finds a function that is not openable yet, and says so instead of staying silent', () => {
+  it('finds Wave G4 functions in search with their live summary', () => {
     const hit = search('goal seek').find((entry) => entry.kind === 'feature' && entry.id === 'goal-seek');
-    expect(hit?.detail).toBe('Built, not openable yet');
+    expect(hit?.detail).toBe(featureById('goal-seek')?.summary.en);
   });
 
   it('speaks the language of the interface', () => {

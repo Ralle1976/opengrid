@@ -82,6 +82,8 @@
 <tr><th scope="row"><kbd>Ctrl+R</kbd></th><td>Markierung nach rechts ausfüllen (Strg+R)<span class="area">Daten</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+L</kbd></th><td>Auto-Filter ein- / ausschalten<span class="area">Daten</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+F3</kbd></th><td>Namens-Manager öffnen<span class="area">Daten</span></td></tr>
+<tr><th scope="row"><kbd>Shift+F2</kbd></th><td>Kommentar bearbeiten<span class="area">Daten</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Shift+K</kbd></th><td>Hyperlink einfügen<span class="area">Daten</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+Alt+H</kbd></th><td>Zeilen der Auswahl ausblenden<span class="area">Ansicht</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+Alt+Shift+H</kbd></th><td>Versteckte Zeilen der Auswahl einblenden<span class="area">Ansicht</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+Alt+J</kbd></th><td>Spalten der Auswahl ausblenden<span class="area">Ansicht</span></td></tr>
@@ -285,15 +287,20 @@
 <li><a href="#command-palette">Befehlspalette</a></li>
 <li><a href="#examples">Beispiele und Demos</a></li>
 <li><a href="#freeze-panes">Bereiche fixieren</a></li>
+<li><a href="#sheet-protection">Blattschutz</a></li>
 <li><a href="#grid-basics">Das Tabellenblatt</a></li>
+<li><a href="#data-validation">Datenvalidierung</a></li>
 <li><a href="#language">Deutsch und Englisch</a></li>
 <li><a href="#charts">Diagramme</a></li>
 <li><a href="#print">Drucken und Seite einrichten</a></li>
+<li><a href="#data-tools">Duplikate entfernen und Text in Spalten</a></li>
+<li><a href="#virtual-grid">Ein Blatt, das nur zeichnet, was sichtbar ist</a></li>
 <li><a href="#import">Eine Datei importieren</a></li>
 <li><a href="#export">Export als XLSX, ODS oder CSV</a></li>
 <li><a href="#chart-kinds-g2">Flächen- und Ringdiagramme</a></li>
 <li><a href="#formulas-functions">Formeln und Funktionen</a></li>
 <li><a href="#help-center">Hilfe-Center</a></li>
+<li><a href="#hyperlinks">Hyperlinks in Zellen</a></li>
 <li><a href="#clipboard">Kopieren, ausschneiden, einfügen und Inhalte einfügen</a></li>
 <li><a href="#quick-tour">Kurztour und das leere Blatt</a></li>
 <li><a href="#offline-privacy">Lokal zuerst: kein Netz</a></li>
@@ -309,7 +316,10 @@
 <li><a href="#find-replace">Suchen und ersetzen</a></li>
 <li><a href="#sheet-tabs">Tabellenblätter</a></li>
 <li><a href="#merge-cells">Verbundene Zellen</a></li>
+<li><a href="#format-depth">Zahlenformat im Detail</a></li>
 <li><a href="#row-column-structure">Zeilen und Spalten: einfügen, löschen, ausblenden</a></li>
+<li><a href="#cell-comments">Zellkommentare</a></li>
+<li><a href="#goal-seek">Zielwertsuche</a></li>
 <li><a href="#selection-chart">Zusammenfassung einer Auswahl</a></li>
 </ul>
 <ul class="features">
@@ -776,50 +786,109 @@
 </div>
 </details>
 </li>
+<li>
+<details class="feature" id="data-validation">
+<summary>
+<span class="feature-title">Datenvalidierung</span>
+</summary>
+<div class="feature-body">
+<p>Eine Regel sagt, was eine Zelle enthalten darf: eine Liste zur Auswahl (mit Dropdown-Pfeil und Alt+Pfeil nach unten), eine ganze Zahl, eine Dezimalzahl, ein Datum oder einen Text einer bestimmten Länge.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Daten, Kontextmenü und die Befehlspalette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="cell-comments">
+<summary>
+<span class="feature-title">Zellkommentare</span>
+</summary>
+<div class="feature-body">
+<p>Eine Notiz an einer Zelle, mit einer kleinen roten Marke in ihrer Ecke, einer Vorschau, einem Editor (Shift+F2) und einer Übersicht aller Notizen des Blatts.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Einfügen, Kontextmenü und Shift+F2</p>
+<p class="keys-line"><kbd>Shift+F2</kbd> <span>Kommentar bearbeiten</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="hyperlinks">
+<summary>
+<span class="feature-title">Hyperlinks in Zellen</span>
+</summary>
+<div class="feature-body">
+<p>Ein Link zu einer Webseite (https:// oder http://), einer E-Mail-Adresse oder einer Zelle in der Arbeitsmappe (#Blatt1!A1), geöffnet über Ctrl+Shift+K und per Ctrl+Klick oder Link-Knopf aufgerufen.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Einfügen, Kontextmenü und Ctrl+Shift+K</p>
+<p class="keys-line"><kbd>Ctrl+Shift+K</kbd> <span>Hyperlink einfügen</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="data-tools">
+<summary>
+<span class="feature-title">Duplikate entfernen und Text in Spalten</span>
+</summary>
+<div class="feature-body">
+<p>Duplikate entfernen behält die erste gleicher Zeilen; Text in Spalten teilt Zelltext an einem Trennzeichen in die Nachbarspalten, samt Vorschau und Rückgängig in einem Schritt.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Daten und die Befehlspalette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="goal-seek">
+<summary>
+<span class="feature-title">Zielwertsuche</span>
+</summary>
+<div class="feature-body">
+<p>Findet den Eingabewert einer veränderlichen Zelle, bei dem eine Formelzelle den gewünschten Zielwert erreicht, mit Rückgängig in einem Schritt.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Daten und die Befehlspalette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="format-depth">
+<summary>
+<span class="feature-title">Zahlenformat im Detail</span>
+</summary>
+<div class="feature-body">
+<p>Setzt Unterstreichen, Durchstreichen, vertikale Ausrichtung (oben/mitte/unten), Wissenschafts- und Buchhaltungsformate sowie die Sperre je Zelle für den Blattschutz.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Start, Kontextmenü und die Befehlspalette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="sheet-protection">
+<summary>
+<span class="feature-title">Blattschutz</span>
+</summary>
+<div class="feature-body">
+<p>Ein geschütztes Blatt nimmt Änderungen nur in entsperrten Zellen an, zeigt ein Schutz-Abzeichen an Blatt und Statusleiste und bleibt über .xlsx/.ods erhalten.</p>
+<p class="where"><span class="label">Wo</span>Menüband ▸ Daten und die Befehlspalette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="virtual-grid">
+<summary>
+<span class="feature-title">Ein Blatt, das nur zeichnet, was sichtbar ist</span>
+</summary>
+<div class="feature-body">
+<p>Große Blätter zeichnen nur sichtbare Zeilen samt Puffer über Abstandszeilen, sodass Scrollen, Tastatursprünge und fixierte Bereiche flüssig bleiben.</p>
+<p class="where"><span class="label">Wo</span>Automatisch bei Blättern über 80 Zeilen</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
+</div>
+</details>
+</li>
 </ul>
 <h3 id="h-pending">Gebaut, noch nicht öffnbar</h3>
 <p>Diese Teile stecken im Code dieser Version, aber noch öffnet sie kein Knopf, kein Menü und keine Taste:</p>
 <ul class="features features-pending">
-<li class="pending" id="data-validation">
-<span class="feature-title">Datenvalidierung</span>
-<p>Eine Regel sagt, was eine Zelle enthalten darf: eine Liste zur Auswahl, eine ganze Zahl, eine Dezimalzahl, ein Datum oder einen Text einer bestimmten Länge.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
-</li>
-<li class="pending" id="cell-comments">
-<span class="feature-title">Zellkommentare</span>
-<p>Eine Notiz an einer Zelle, mit einer kleinen roten Marke in ihrer Ecke und einer Liste jeder Notiz des Blatts.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
-</li>
-<li class="pending" id="hyperlinks">
-<span class="feature-title">Hyperlinks in Zellen</span>
-<p>Ein Link zu einer Webseite, einer E-Mail-Adresse oder einem Ort in der Arbeitsmappe.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
-</li>
-<li class="pending" id="data-tools">
-<span class="feature-title">Duplikate entfernen und Text in Spalten</span>
-<p>Duplikate entfernen behält die erste gleicher Zeilen; Text in Spalten teilt einen Text an einem Trennzeichen in die Zellen daneben.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
-</li>
-<li class="pending" id="goal-seek">
-<span class="feature-title">Zielwertsuche</span>
-<p>Sie findet die Eingabe, mit der eine Formel ein gewünschtes Ergebnis erreicht.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
-</li>
-<li class="pending" id="format-depth">
-<span class="feature-title">Zahlenformat im Detail</span>
-<p>Ein Dialog für den Formatcode einer Zelle jenseits der Auswahl im Menüband.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
-</li>
-<li class="pending" id="sheet-protection">
-<span class="feature-title">Blattschutz</span>
-<p>Ein gesperrtes Blatt nimmt Änderungen nur in den Zellen an, die als frei markiert sind.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
-</li>
-<li class="pending" id="virtual-grid">
-<span class="feature-title">Ein Blatt, das nur zeichnet, was sichtbar ist</span>
-<p>Für sehr große Blätter soll das Blatt nur die sichtbaren Zeilen und Spalten zeichnen.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
-</li>
+
 </ul>
 </section>
 <section id="glossary" aria-labelledby="h-glossary">
@@ -870,7 +939,7 @@
 <li><details class="faq" id="question-phone"><summary>Funktioniert OpenGrid auf einem Telefon?</summary><p>Ja, bis zu einer Breite von 320 Pixeln. Die obere Leiste bleibt eine Zeile, die selteneren Knöpfe wandern in Weiteres, und die Knöpfe behalten eine Größe, die ein Finger trifft.</p></details></li>
 <li><details class="faq" id="question-blank-again"><summary>Wie komme ich zurück zu einem leeren Blatt?</summary><p>Beispiele &amp; Demos in der oberen Leiste bietet eine leere Arbeitsmappe an. Alles löschen in der oberen Leiste entfernt außerdem, was der Browser von der offenen Arbeitsmappe behält.</p></details></li>
 <li><details class="faq" id="question-no-sound"><summary>Die Videos haben keine Stimme. Ist das beabsichtigt?</summary><p>Ja. Die Anleitungen sind stumme Aufnahmen mit Untertiteln auf Deutsch und Englisch; man braucht keinen Ton, um ihnen zu folgen. Eine gesprochene Spur lässt sich später in dieselben Dateien legen.</p></details></li>
-<li><details class="faq" id="question-missing-pro-tools"><summary>Wo sind Datenvalidierung, Kommentare, Hyperlinks und Blattschutz?</summary><p>Im Repository, aber noch nicht in der Oberfläche: kein Menüband, kein Menü und keine Taste öffnet sie. Die Hilfe führt sie als ausstehend und sagt auf der Wiki-Seite Excel-Pro-Features-G4, was sie tun sollen.</p></details></li>
+<li><details class="faq" id="question-missing-pro-tools"><summary>Wo sind Datenvalidierung, Kommentare, Hyperlinks und Blattschutz?</summary><p>In den Reitern Daten, Einfügen und Start des Menübands, im Zell-Kontextmenü und in der Befehlspalette (Ctrl+K): Shift+F2 bearbeitet einen Kommentar, Ctrl+Shift+K öffnet Hyperlinks und Alt+Pfeil nach unten öffnet eine Validierungsliste.</p></details></li>
 <li><details class="faq" id="question-report-a-bug"><summary>Wo melde ich einen Fehler?</summary><p>In den Issues des Repository auf GitHub. Ein Sicherheitsproblem geht den Weg, den SECURITY.md beschreibt, damit es nicht öffentlich ist, bevor es behoben ist.</p></details></li>
 </ul>
 </section>

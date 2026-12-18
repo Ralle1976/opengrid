@@ -6,6 +6,7 @@ export const hyperlinksDe: Record<keyof typeof hyperlinksEn, string> = {
   'cmd.data.hyperlink.insert': 'Hyperlink einfügen',
   'cmd.data.hyperlink.edit': 'Hyperlink bearbeiten',
   'cmd.data.hyperlink.remove': 'Hyperlink entfernen',
+  'cmd.data.hyperlink.open': 'Hyperlink öffnen',
   'toolbar.hyperlink': 'Link',
   'toolbar.hyperlinkTitle': 'Hyperlink einfügen oder bearbeiten',
   'hyperlink.dialog.title': 'Hyperlink einfügen',
@@ -41,4 +42,9 @@ export const hyperlinksDe: Record<keyof typeof hyperlinksEn, string> = {
   'hyperlink.error.invalidUrl': 'Bitte geben Sie eine gültige URL ein, die mit http:// oder https:// beginnt',
   'hyperlink.error.invalidEmail': 'Bitte geben Sie eine gültige E-Mail-Adresse ein',
   'hyperlink.error.invalidCell': 'Bitte geben Sie einen gültigen Zellbezug ein (z. B. Blatt1!A1)',
+  'hyperlink.follow': 'Link öffnen',
+  'hyperlink.jumped': 'Zu {target} gesprungen.',
+  'hyperlink.missingSheet': 'Das Blatt „{name}“ existiert in dieser Arbeitsmappe nicht.',
+  'hyperlink.saved': 'Hyperlink in {ref} gespeichert.',
+  'hyperlink.removed': 'Hyperlink aus {ref} entfernt.',
 };

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { stepVisibleRow } from '../engine/autofilter';
+import { cellIsLocked, ProtectedSheetError } from '../engine/protection';
+import type { ValidationVerdict } from '../engine/validation';
 import { type WorkbookEngine } from '../engine/workbookEngine';
 import type { CellAddress, CellRange, SheetMeta } from '../types/grid';
 import { clampToSheet, type WorkbookView } from './sessionRestore';
@@ -18,6 +20,10 @@ interface CellEditsOptions {
   syncFormulaBar: () => void;
   /** Shows why an operation was refused. */
   report: (error: unknown) => void;
+  /** Checks typed input against cell validation rules before committing. */
+  validateInput?: (row: number, col: number, raw: string) => ValidationVerdict;
+  /** Called when validation rejects or warns on input. */
+  onValidationNotice?: (verdict: Extract<ValidationVerdict, { ok: false }>) => void;
   /** Takes over the sheets an operation changed. */
   commit: (sheets: SheetMeta[]) => SheetMeta[];
   /** Notes that the workbook now differs from the saved one, and has it redrawn. */
@@ -52,11 +58,25 @@ export function useCellEdits(options: CellEditsOptions) {
     options.setFormulaBarValue(raw);
   };
 
+  const checkWriteGate = (row: number, col: number, raw: string): boolean => {
+    const sheet = view.sheets[activeSheetIndex];
+    if (cellIsLocked(sheet, row, col)) {
+      options.report(new ProtectedSheetError());
+      return false;
+    }
+    if (!options.validateInput) return true;
+    const verdict = options.validateInput(row, col, raw);
+    if (verdict.ok) return true;
+    options.onValidationNotice?.(verdict);
+    return (verdict.rule.errorStyle ?? 'stop') !== 'stop';
+  };
+
   const handleCommitEdit = (moveDelta?: { dr: number; dc: number }) => {
     if (!editingCell) return;
     const committed = editingCell;
     let target = view.sheets[activeSheetIndex] ?? view.sheets[0];
     if (editBuffer !== shownRaw(committed.row, committed.col)) {
+      if (!checkWriteGate(committed.row, committed.col, editBuffer)) return;
       // Writing into a cell of the source breaks a standing cut; a commit that writes
       // nothing leaves the cut as it stands.
       options.breakCut({ start: committed, end: committed });
@@ -97,6 +117,7 @@ export function useCellEdits(options: CellEditsOptions) {
     if (formulaBarValue === shownRaw(activeCell.row, activeCell.col)) {
       return;
     }
+    if (!checkWriteGate(activeCell.row, activeCell.col, formulaBarValue)) return;
     // Writing into the active cell of a cut's source breaks the cut; a commit that
     // writes nothing leaves the cut as it stands.
     options.breakCut({ start: activeCell, end: activeCell });

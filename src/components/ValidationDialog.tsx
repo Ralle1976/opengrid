@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
 import { SuiteModal } from './SuiteModal';
 import type { ValidationRule, ValidationType } from '../types/validation';
 import { ValidationRuleEditor } from './ValidationRuleEditor';
@@ -10,6 +11,8 @@ interface ValidationDialogProps {
   rangeLabel: string;
   /** The current validation rules for the range. */
   rules: ValidationRule[];
+  /** Sheet names in the workbook, for cross-sheet list ranges. */
+  sheetNames?: string[];
   /** Called when a rule is added. */
   onAdd: (rule: ValidationRule) => void;
   /** Called when a rule is updated. */
@@ -35,6 +38,7 @@ export const ValidationDialog: React.FC<ValidationDialogProps> = ({
   range,
   rangeLabel,
   rules,
+  sheetNames = [],
   onAdd,
   onUpdate,
   onRemove,
@@ -45,7 +49,6 @@ export const ValidationDialog: React.FC<ValidationDialogProps> = ({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [newRuleType, setNewRuleType] = useState<ValidationType>('list');
 
-  // Focus the modal on mount
   useEffect(() => {
     const focusable = document.querySelector<HTMLElement>('[data-focus-initial]');
     focusable?.focus();
@@ -55,6 +58,7 @@ export const ValidationDialog: React.FC<ValidationDialogProps> = ({
     const base = DEFAULT_RULES.find((r) => r.type === newRuleType)!;
     const rule: ValidationRule = {
       ...base,
+      formula1: newRuleType === 'list' ? 'Yes,No' : base.formula1,
       minRow: range.minRow,
       maxRow: range.maxRow,
       minCol: range.minCol,
@@ -80,15 +84,27 @@ export const ValidationDialog: React.FC<ValidationDialogProps> = ({
     }
   };
 
+  const title = `${t('validation.dialog.title')} (${rangeLabel})`;
+
   return (
     <SuiteModal
-      ariaLabel={t('validation.dialogTitle', { range: rangeLabel })}
+      ariaLabel={title}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
-      className="og-validation-dialog"
-      initialFocusRef={{ current: document.querySelector('[data-focus-initial]') }}
+      className="og-modal-shell og-validation-dialog"
     >
-      <div className="og-validation-dialog-content">
+      <div className="og-modal-head">
+        <h2>{title}</h2>
+        <button
+          type="button"
+          className="og-btn og-btn-icon og-modal-close"
+          onClick={onClose}
+          aria-label={t('common.close')}
+        >
+          <X size={15} />
+        </button>
+      </div>
+      <div className="og-modal-body og-validation-dialog-content">
         <div className="og-validation-rules">
           <h3>{t('validation.existingRules')}</h3>
           {rules.length === 0 ? (
@@ -100,6 +116,8 @@ export const ValidationDialog: React.FC<ValidationDialogProps> = ({
                   <ValidationRuleEditor
                     rule={rule}
                     isEditing={editingIndex === index}
+                    sheetNames={sheetNames}
+                    onEdit={() => setEditingIndex(index)}
                     onSave={(newRule) => handleSave(rule, newRule)}
                     onCancel={handleCancel}
                     onRemove={() => handleRemove(rule)}
@@ -118,7 +136,7 @@ export const ValidationDialog: React.FC<ValidationDialogProps> = ({
               <button
                 key={type}
                 type="button"
-                className={`og-validation-type-btn ${newRuleType === type ? 'is-active' : ''}`}
+                className={`og-btn og-validation-type-btn ${newRuleType === type ? 'og-btn-active' : ''}`}
                 onClick={() => setNewRuleType(type)}
               >
                 {t(`validation.type.${type}`)}
@@ -129,6 +147,12 @@ export const ValidationDialog: React.FC<ValidationDialogProps> = ({
             {t('validation.add')}
           </button>
         </div>
+      </div>
+      <div className="og-modal-foot">
+        <span />
+        <button type="button" className="og-btn" onClick={onClose}>
+          {t('common.close')}
+        </button>
       </div>
     </SuiteModal>
   );

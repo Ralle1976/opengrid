@@ -4,6 +4,8 @@ import { GridColumnHeads } from './GridColumnHeads';
 import { GridBody } from './GridBody';
 import { GridMenuHost } from './GridMenuHost';
 import { GridFilterMenu } from './GridFilterMenu';
+import { ValidationDropdownList } from './ValidationDropdownList';
+import { useGridVirtualWindow } from './useGridVirtualWindow';
 import { useGridKeyHandlers } from './useGridKeyHandlers';
 import { useRevealActiveCell } from './gridScroll';
 import { handleEditorKeyDown } from './gridKeyboard';
@@ -97,7 +99,8 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
 
   const { frozenBand, freezeOf } = useFrozenBand(sheet, hiddenRows, hiddenCols);
 
-  useRevealActiveCell(viewportRef, tableRef, sheet.id, activeCell, frozenBand);
+  useRevealActiveCell(viewportRef, tableRef, sheet.id, activeCell, frozenBand, sheet);
+  const { rowWindow, onScroll: onVirtualScroll } = useGridVirtualWindow(viewportRef, sheet);
 
   useEffect(() => {
     if (editingCell && editorRef.current) {
@@ -176,6 +179,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
   const handleViewportScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const vp = e.currentTarget;
     filterMenu.handleScroll(vp.scrollLeft, vp.scrollTop);
+    onVirtualScroll(vp);
   };
 
   const keyHandlers = useGridKeyHandlers({
@@ -254,6 +258,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
           editorRef={editorRef}
           freezeOf={freezeOf}
           cells={cells}
+          rowWindow={rowWindow}
           onRowSelect={selectRow}
           onRowContextMenu={(e, row) => menu.openContextMenu(e, { kind: 'row', row })}
           onRowUnhide={(run) => onUnhideRows({ run })}
@@ -308,6 +313,35 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
           returnFocusRef={viewportRef}
         />
       ) : null}
+      {cells?.openListAt ? (() => {
+        const listCell = tableRef.current?.querySelector<HTMLTableCellElement>(
+          `td[data-row="${cells.openListAt.row}"][data-col="${cells.openListAt.col}"]`
+        );
+        const rect = listCell?.getBoundingClientRect();
+        const items = cells.listValuesAt?.(cells.openListAt.row, cells.openListAt.col) ?? [];
+        const anchor = rect
+          ? { left: rect.left, top: rect.bottom + 2, minWidth: rect.width }
+          : { left: 120, top: 180, minWidth: 140 };
+        return (
+          <ValidationDropdownList
+            cell={cells.openListAt}
+            items={items}
+            anchor={anchor}
+            onPick={(value) => cells.pickListValue?.(cells.openListAt!, value)}
+            onClose={() => cells.closeList?.()}
+          />
+        );
+      })() : null}
+      {(() => {
+        const prompt = editingCell ? undefined : cells?.inputPromptAt?.(activeCell.row, activeCell.col);
+        if (!prompt) return null;
+        return (
+          <div className="og-validation-prompt" role="status" aria-live="polite">
+            {prompt.title && <div className="og-validation-prompt-title">{prompt.title}</div>}
+            {prompt.prompt && <div>{prompt.prompt}</div>}
+          </div>
+        );
+      })()}
     </div>
   );
 };

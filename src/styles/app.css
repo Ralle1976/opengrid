@@ -22,6 +22,8 @@
 @import './names.css';
 @import './printSetup.css';
 @import './pivot.css';
+@import './proTools.css';
+@import './proDialogs.css';
 @import './helpCenter.css';
 /* The terms come before the pages: the narrow-screen rules of the pages narrow the glossary
    too, and a rule that comes later wins. */

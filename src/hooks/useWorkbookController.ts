@@ -81,6 +81,11 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     setFormulaBarValue: state.setFormulaBarValue,
     syncFormulaBar: () => syncFormulaBar(activeSheetIndex, activeCell),
     report,
+    validateInput: (row, col, raw) => engine.gate.checkInput(activeSheetIndex, row, col, raw),
+    onValidationNotice: (verdict) => {
+      const msg = verdict.rule.error || t('validation.error.rejected');
+      show(verdict.rule.errorTitle ? `${verdict.rule.errorTitle}: ${msg}` : msg);
+    },
     commit,
     changed,
     select: selectCell,
@@ -141,15 +146,6 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     openPrintDialog: printSetup.openPrintDialog,
     onExampleHasCharts: (hasCharts) => state.setShowChartPanel(hasCharts),
   });
-  const {
-    handleExportXlsx,
-    handleExportOds,
-    handleExportCsv,
-    handleLoadSample,
-    handleResetEmpty,
-    handlePrint,
-    handleAddSheet,
-  } = document;
 
   const names = useDefinedNames({
     engine,
@@ -198,15 +194,6 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     setSelection,
     syncFormulaBar,
   });
-  const {
-    runStructureOp,
-    runStructureOpAt,
-    fillNow,
-    handleFillDown,
-    handleFillRight,
-    handleMergeCells,
-    handleUnmergeCells,
-  } = sheetTools;
 
   const sort = useSortDialog({
     engine,
@@ -251,12 +238,6 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     setPivotDialog: state.setPivotDialog,
     closePivotDialog: state.closePivotDialog,
   });
-  const {
-    getPivotDisabled,
-    getPivotRefreshDisabled,
-    refreshPivot: refreshPivotSheet,
-    handleCreatePivot,
-  } = pivots;
 
   const extras = useWorkbookExtras({
     ...state, locale, t, select: state.selectCell,
@@ -279,24 +260,43 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     setExamples: state.setShowExamples,
     setPalette: state.setShowCommandPalette,
     setCharts: state.setShowChartPanel,
-    file: { handleExportXlsx, handleExportOds, handleExportCsv, handleLoadSample, handleResetEmpty, handlePrint },
-    addSheet: handleAddSheet,
+    file: {
+      handleExportXlsx: document.handleExportXlsx,
+      handleExportOds: document.handleExportOds,
+      handleExportCsv: document.handleExportCsv,
+      handleLoadSample: document.handleLoadSample,
+      handleResetEmpty: document.handleResetEmpty,
+      handlePrint: document.handlePrint,
+    },
+    addSheet: document.handleAddSheet,
     findReplace: { openFind, openReplace },
     pasteSpecial,
     clipboard,
     sort,
-    runStructureOp,
+    runStructureOp: sheetTools.runStructureOp,
     setFreezeMode: geometry.handleSetFreezeMode,
     features: sheetTools.features,
     names,
-    fill: { handleFillDown, handleFillRight },
-    merge: { handleMergeCells, handleUnmergeCells },
+    fill: { handleFillDown: sheetTools.handleFillDown, handleFillRight: sheetTools.handleFillRight },
+    merge: { handleMergeCells: sheetTools.handleMergeCells, handleUnmergeCells: sheetTools.handleUnmergeCells },
     openPivotDialog: state.openPivotDialog,
     closePivotDialog: state.closePivotDialog,
-    refreshPivot: refreshPivotSheet,
+    refreshPivot: pivots.refreshPivot,
     activeSheetIndex,
-    getPivotDisabled,
-    getPivotRefreshDisabled,
+    getPivotDisabled: pivots.getPivotDisabled,
+    getPivotRefreshDisabled: pivots.getPivotRefreshDisabled,
+    proActions: {
+      openValidation: extras.openValidation,
+      editComment: () => extras.openCommentEditor(),
+      openCommentsDrawer: extras.openCommentsDrawer,
+      openHyperlink: () => extras.openHyperlinkDialog(),
+      openHyperlinkTarget: () => extras.followHyperlinkAt(),
+      removeDuplicates: extras.openRemoveDuplicates,
+      textToColumns: extras.openTextToColumns,
+      goalSeek: extras.openGoalSeek,
+      openFormatDepth: extras.openFormatDepth,
+      toggleSheetProtection: extras.toggleSheetProtection,
+    },
   });
 
   return {
@@ -321,20 +321,20 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     closePasteSpecial: pasteSpecial.closePasteSpecial,
     applyPasteSpecial: pasteSpecial.applyPasteSpecial,
     ...sheetTools,
-    handleFill: fillNow,
+    handleFill: sheetTools.fillNow,
     ...names,
     handleToggleMerge: sheetTools.handleToggleMerge,
     mergeActive: activeSheet
       ? Boolean(coveringRect(activeSheet.merges, activeCell.row, activeCell.col))
       : false,
-    handleInsertRow: (row: number) => runStructureOpAt('row', 'insert', row),
-    handleDeleteRow: (row: number) => runStructureOpAt('row', 'delete', row),
-    handleInsertColumn: (col: number) => runStructureOpAt('col', 'insert', col),
-    handleDeleteColumn: (col: number) => runStructureOpAt('col', 'delete', col),
-    handleCreatePivot,
-    getPivotDisabled,
-    getPivotRefreshDisabled,
-    refreshPivot: refreshPivotSheet,
+    handleInsertRow: (row: number) => sheetTools.runStructureOpAt('row', 'insert', row),
+    handleDeleteRow: (row: number) => sheetTools.runStructureOpAt('row', 'delete', row),
+    handleInsertColumn: (col: number) => sheetTools.runStructureOpAt('col', 'insert', col),
+    handleDeleteColumn: (col: number) => sheetTools.runStructureOpAt('col', 'delete', col),
+    handleCreatePivot: pivots.handleCreatePivot,
+    getPivotDisabled: pivots.getPivotDisabled,
+    getPivotRefreshDisabled: pivots.getPivotRefreshDisabled,
+    refreshPivot: pivots.refreshPivot,
     t,
   };
 }

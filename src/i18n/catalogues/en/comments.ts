@@ -12,4 +12,12 @@ export const commentsEn = {
   'comment.drawer.addNew': 'Add New Comment',
   'comment.delete.confirm': 'Delete this comment?',
   'comment.author': 'Author',
+  'comment.editor.titleAdd': 'Add Comment — {ref}',
+  'comment.editor.titleEdit': 'Edit Comment — {ref}',
+  'comment.editor.label': 'Comment text',
+  'comment.editor.placeholder': 'Write a note for this cell…',
+  'comment.drawer.jump': 'Go to cell',
+  'comment.drawer.showButton': 'All comments',
+  'comment.saved': 'Saved comment on {ref}.',
+  'comment.deleted': 'Removed comment on {ref}.',
 } as const;

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createOpenGridCommands, type OpenGridCommandActions } from '../../core/commands';
 import { I18nProvider } from '../../i18n/I18nContext';
-import { MANUAL_PAGES, WIKI_BASE } from '../../help/helpContent';
+import { featureById, MANUAL_PAGES, WIKI_BASE } from '../../help/helpContent';
 import { HelpCenterModal } from './HelpCenterModal';
 
 // The registry wants an action behind every command; none of them runs here.
@@ -131,15 +131,15 @@ describe('the help center', () => {
     expect(entry.textContent).toContain('Watch the video');
   });
 
-  it('names a function that is not openable yet as such, instead of finding nothing', () => {
+  it('finds Wave G4 Excel Pro functions as live entries with their summary and manual link', () => {
     render(<Harness />);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'goal seek' } });
     const result = results().find((button) => button.textContent?.includes('Goal seek'));
-    expect(result?.querySelector('.og-help-result-detail')?.textContent).toBe('Built, not openable yet');
+    expect(result?.querySelector('.og-help-result-detail')?.textContent).toBe(featureById('goal-seek')?.summary.en);
 
     fireEvent.click(result!);
     const entry = document.getElementById('og-help-feature-goal-seek') as HTMLElement;
-    expect(entry.querySelector('a')?.getAttribute('href')).toBe(`${WIKI_BASE}/Excel-Pro-Features-G4`);
+    expect(entry.querySelector('a')?.getAttribute('href')).toBe(`/${MANUAL_PAGES.en}#goal-seek`);
   });
 
   it('lists the six walkthroughs and says which of them this installation has', () => {
@@ -179,7 +179,8 @@ describe('the help center', () => {
     expect(page.querySelectorAll('.og-help-feature').length).toBeGreaterThan(30);
     expect(page.textContent).toContain('Fill handle');
     expect(page.textContent).toContain('Where is my workbook stored?');
-    expect(page.textContent).toContain('Built, not openable yet');
+    expect(page.textContent).toContain('Goal seek');
+    expect(page.textContent).not.toContain('Built, not openable yet');
   });
 
   it('links the manual of its language and the wiki, both in a new tab', () => {

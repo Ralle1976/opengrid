@@ -6,6 +6,16 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Added — Wave G4 (Excel Pro Parity) & Wave G5 (Help Center) Sync
+
+- **Wave G4 Excel Pro UI, Formatting & Virtualization Wired End-to-End:**
+  - **Data Validation & In-Cell Dropdowns (`AT-74`):** Wired `useValidationDialog`, `ValidationDialog`, `ValidationRuleEditor` (live rule editing + real sheet list in `ValidationListSourcePicker`), `ValidationDropdownList` (`Alt+Down` / cell dropdown button + `role="listbox"` keyboard selection), active-cell input prompt banner, and pre-commit `engine.gate.checkInput` validation (`stop` blocks & keeps editor open with localized alert; `warning`/`info` commits with notice) across Ribbon ▸ Data, context menu, and Command Palette.
+  - **Cell Comments / Notes (`AT-75`):** Added red corner comment mark + `CommentPopover` on cells, `CommentEditDialog` (`Shift+F2` / Ribbon ▸ Insert / context menu), and `CommentsDrawer` with jump-to-cell, inline edit, and Undo/Redo support.
+  - **Cell Hyperlinks (`AT-76`):** Wired `HyperlinkDialog` (`Ctrl+Shift+K` / Ribbon ▸ Insert / context menu) with real sheet datalist, styled link cells with `Ctrl+Click` / active-cell jump trigger, internal `#Sheet!A1` cross-sheet jumps, and safe `https://`/`http://`/`mailto:` handling.
+  - **Data Tools Pro, Goal Seek & Formatting Depth (`AT-77`):** Replaced placeholders in `RemoveDuplicatesDialog`, `TextToColumnsDialog`, `GoalSeekDialog`, and `FormatDepthDialog` with live `engine.tools.*` and `engine.updateRangeStyle` mutations + Undo/Redo; implemented `scientific` and `accounting` number formatting in `address.ts`, `underline`/`strike`/`valign` rendering in `GridCell.tsx`, and Home ribbon controls (`Underline`, `Strikethrough`, `Format Cells`, `Scientific`, `Accounting`).
+  - **Sheet Protection & Grid Virtualization (`AT-78`):** Wired `SheetProtectionDialog` + pre-commit lock check (`ProtectedSheetError` -> localized `protection.blocked`), added sheet tab & status bar protection badges, integrated `useVirtualGrid` / `useGridVirtualWindow` with frozen-row-aware `GridBody` windowing and virtual-safe `useRevealActiveCell` scroll jumping.
+  - **Traceability & Docs Parity (`AT-79`, `AT-80`, `AT-81`):** Synchronized `acceptanceEvidence.g4.ts`, `helpFeaturesWaves.ts` (all G4 items marked `live`), `docs/ACCEPTANCE_TESTS.md`, `ROADMAP.md`, and rebuilt static help manuals & wiki blocks (`npm run docs:build`).
+
 ### Changed — wave 21
 
 - **Every `src` file stands under the 350-line mark.** The eleven files the

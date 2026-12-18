@@ -73,4 +73,15 @@ export interface OpenGridCommandActions {
   activeSheetIndex: number;
   getPivotDisabled: () => boolean;
   getPivotRefreshDisabled: () => boolean;
+  // Wave G4 Pro commands
+  openValidation: () => void;
+  editComment: () => void;
+  openCommentsDrawer: () => void;
+  openHyperlink: () => void;
+  openHyperlinkTarget: () => void;
+  removeDuplicates: () => void;
+  textToColumns: () => void;
+  goalSeek: () => void;
+  openFormatDepth: () => void;
+  toggleSheetProtection: () => void;
 }

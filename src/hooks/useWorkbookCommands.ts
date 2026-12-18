@@ -52,6 +52,18 @@ export interface WorkbookCommandSources {
   activeSheetIndex: number;
   getPivotDisabled: () => boolean;
   getPivotRefreshDisabled: () => boolean;
+  proActions: {
+    openValidation: () => void;
+    editComment: () => void;
+    openCommentsDrawer: () => void;
+    openHyperlink: () => void;
+    openHyperlinkTarget: () => void;
+    removeDuplicates: () => void;
+    textToColumns: () => void;
+    goalSeek: () => void;
+    openFormatDepth: () => void;
+    toggleSheetProtection: () => void;
+  };
 }
 
 /** The commands of the palette and of the keyboard, bound to the workbook they act on. */
@@ -128,6 +140,16 @@ export function useWorkbookCommands(sources: WorkbookCommandSources) {
       activeSheetIndex: sources.activeSheetIndex,
       getPivotDisabled: sources.getPivotDisabled,
       getPivotRefreshDisabled: sources.getPivotRefreshDisabled,
+      openValidation: whenNotEditing(sources.proActions.openValidation),
+      editComment: whenNotEditing(sources.proActions.editComment),
+      openCommentsDrawer: whenNotEditing(sources.proActions.openCommentsDrawer),
+      openHyperlink: whenNotEditing(sources.proActions.openHyperlink),
+      openHyperlinkTarget: whenNotEditing(sources.proActions.openHyperlinkTarget),
+      removeDuplicates: whenNotEditing(sources.proActions.removeDuplicates),
+      textToColumns: whenNotEditing(sources.proActions.textToColumns),
+      goalSeek: whenNotEditing(sources.proActions.goalSeek),
+      openFormatDepth: whenNotEditing(sources.proActions.openFormatDepth),
+      toggleSheetProtection: whenNotEditing(sources.proActions.toggleSheetProtection),
     },
     suspended
   );

@@ -73,4 +73,8 @@ export const validationEn = {
   'validation.rangeHint': 'Enter a range like A1:A10',
   'validation.ok': 'OK',
   'validation.listPlaceholder': 'e.g. A,B,C or =Sheet1!$A$1:$A$10',
+  'validation.error.rejected': 'The entered value does not match the validation rule for this cell.',
+  'validation.list.empty': 'No list entries available.',
+  'validation.dropdownAria': 'Choose allowed value',
+  'validation.saved': 'Validation rules updated.',
 } as const;

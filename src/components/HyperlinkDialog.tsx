@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
 import { SuiteModal } from './SuiteModal';
 import type { CellHyperlink } from '../types/grid';
+import { parseHyperlink } from '../engine/hyperlinks';
 
 interface HyperlinkDialogProps {
   /** The current hyperlink on the cell, if any. */
   currentLink: CellHyperlink | undefined;
+  /** Available sheet names for internal workbook jumps. */
+  sheetNames?: string[];
   /** Called when a hyperlink is added or updated. */
   onSave: (link: CellHyperlink) => void;
   /** Called when a hyperlink is removed. */
@@ -24,6 +28,7 @@ const LINK_TYPES = [
 
 export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
   currentLink,
+  sheetNames = [],
   onSave,
   onRemove,
   onClose,
@@ -66,31 +71,31 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
     switch (linkType) {
       case 'url': {
         const v = url.trim();
-        if (!v) return null;
-        if (!/^https?:\/\//i.test(v)) {
+        const parsed = parseHyperlink(v);
+        if (!v || !parsed.ok || parsed.target.kind !== 'url' || !/^https?:\/\//i.test(v)) {
           setError(t('hyperlink.error.invalidUrl'));
           return null;
         }
-        return v;
+        return parsed.stored;
       }
       case 'mailto': {
         const v = mailto.trim();
-        if (!v) return null;
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) {
+        const raw = v.startsWith('mailto:') ? v : `mailto:${v}`;
+        const parsed = parseHyperlink(raw);
+        if (!v || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.replace(/^mailto:/i, '')) || !parsed.ok) {
           setError(t('hyperlink.error.invalidEmail'));
           return null;
         }
-        return `mailto:${v}`;
+        return parsed.stored;
       }
       case 'cell': {
-        const v = cellRef.trim();
-        if (!v) return null;
-        // Validate cell reference format
-        if (!/^['\w\s]+!\$?[A-Z]+\$?\d+$/i.test(v.replace(/''/g, "'"))) {
+        const v = cellRef.trim().replace(/^#/, '');
+        const parsed = parseHyperlink(`#${v}`);
+        if (!v || !parsed.ok || parsed.target.kind !== 'cell') {
           setError(t('hyperlink.error.invalidCell'));
           return null;
         }
-        return `#${v}`;
+        return parsed.stored;
       }
     }
   }
@@ -109,21 +114,33 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
   };
 
   const isEditing = !!currentLink;
+  const title = isEditing ? t('hyperlink.editTitle') : t('hyperlink.insertTitle');
 
   return (
     <SuiteModal
-      ariaLabel={isEditing ? t('hyperlink.editTitle') : t('hyperlink.insertTitle')}
+      ariaLabel={title}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
-      className="og-hyperlink-dialog"
+      className="og-modal-shell og-hyperlink-dialog"
     >
-      <div className="og-hyperlink-dialog-content">
+      <div className="og-modal-head">
+        <h2>{title}</h2>
+        <button
+          type="button"
+          className="og-btn og-btn-icon og-modal-close"
+          onClick={onClose}
+          aria-label={t('common.close')}
+        >
+          <X size={15} />
+        </button>
+      </div>
+      <div className="og-modal-body og-hyperlink-dialog-content">
         <div className="og-hyperlink-type-selector">
           {LINK_TYPES.map((type) => (
             <button
               key={type.value}
               type="button"
-              className={`og-hyperlink-type-btn ${linkType === type.value ? 'is-active' : ''}`}
+              className={`og-btn og-hyperlink-type-btn ${linkType === type.value ? 'og-btn-active' : ''}`}
               onClick={() => { setLinkType(type.value as 'url' | 'mailto' | 'cell'); setError(null); }}
             >
               {t(type.label)}
@@ -171,10 +188,19 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
               id="hyperlink-cell"
               type="text"
               value={cellRef}
+              list="og-hyperlink-sheets"
               onChange={(e) => { setCellRef(e.target.value); setError(null); }}
-              placeholder="Sheet1!A1"
+              placeholder={sheetNames[0] ? `${sheetNames[0]}!A1` : 'Sheet1!A1'}
               className="og-hyperlink-input"
             />
+            {sheetNames.length > 0 && (
+              <datalist id="og-hyperlink-sheets">
+                {sheetNames.map((name) => {
+                  const quoted = /^[A-Za-z0-9_]+$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`;
+                  return <option key={name} value={`${quoted}!A1`} />;
+                })}
+              </datalist>
+            )}
             <p className="og-hyperlink-hint">{t('hyperlink.cellHint')}</p>
           </div>
         )}
@@ -190,14 +216,17 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
             className="og-hyperlink-input"
           />
         </div>
-
-        <div className="og-hyperlink-actions">
+      </div>
+      <div className="og-modal-foot">
+        <div>
           {isEditing && (
-            <button type="button" className="og-btn og-btn-ghost og-btn-danger" onClick={handleRemove}>
+            <button type="button" className="og-btn og-btn-danger" onClick={handleRemove}>
               {t('hyperlink.remove')}
             </button>
           )}
-          <button type="button" className="og-btn og-btn-secondary" onClick={onClose}>
+        </div>
+        <div className="og-modal-foot-actions">
+          <button type="button" className="og-btn" onClick={onClose}>
             {t('validation.cancel')}
           </button>
           <button type="button" className="og-btn og-btn-primary" onClick={handleSave}>

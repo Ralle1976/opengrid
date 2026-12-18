@@ -58,6 +58,16 @@ function makeActions(): OpenGridCommandActions {
     activeSheetIndex: 0,
     getPivotDisabled: vi.fn(() => false),
     getPivotRefreshDisabled: vi.fn(() => false),
+    openValidation: vi.fn(),
+    editComment: vi.fn(),
+    openCommentsDrawer: vi.fn(),
+    openHyperlink: vi.fn(),
+    openHyperlinkTarget: vi.fn(),
+    removeDuplicates: vi.fn(),
+    textToColumns: vi.fn(),
+    goalSeek: vi.fn(),
+    openFormatDepth: vi.fn(),
+    toggleSheetProtection: vi.fn(),
   };
 }
 

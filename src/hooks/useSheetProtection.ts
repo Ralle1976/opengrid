@@ -1,24 +1,35 @@
+import { useState } from 'react';
+import { isProtected } from '../engine/protection';
 import type { SheetMeta } from '../types/grid';
 
 export interface SheetProtectionState {
   sheetProtected: boolean;
+  dialogOpen: boolean;
 }
 
 export interface SheetProtectionActions {
-  toggleSheetProtection: () => void;
+  openProtectionDialog: () => void;
+  closeProtectionDialog: () => void;
+  setSheetProtected: (protect: boolean) => void;
 }
 
 export function useSheetProtection(
-  _sheet: SheetMeta | undefined
+  sheet: SheetMeta | undefined,
+  onApplyProtection: (protect: boolean) => void
 ): [SheetProtectionState, SheetProtectionActions] {
-  // This is a placeholder implementation - the actual implementation would
-  // integrate with the workbook controller state
+  const [dialogOpen, setDialogOpen] = useState(false);
+
   const state: SheetProtectionState = {
-    sheetProtected: false,
+    sheetProtected: isProtected(sheet),
+    dialogOpen,
   };
 
   const actions: SheetProtectionActions = {
-    toggleSheetProtection: () => {},
+    openProtectionDialog: () => setDialogOpen(true),
+    closeProtectionDialog: () => setDialogOpen(false),
+    setSheetProtected: (protect) => {
+      onApplyProtection(protect);
+    },
   };
 
   return [state, actions];

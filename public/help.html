@@ -82,6 +82,8 @@
 <tr><th scope="row"><kbd>Ctrl+R</kbd></th><td>Fill Selection Right (Ctrl+R)<span class="area">Data</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+L</kbd></th><td>Turn the Auto-Filter On / Off<span class="area">Data</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+F3</kbd></th><td>Open the Name Manager<span class="area">Data</span></td></tr>
+<tr><th scope="row"><kbd>Shift+F2</kbd></th><td>Edit Comment<span class="area">Data</span></td></tr>
+<tr><th scope="row"><kbd>Ctrl+Shift+K</kbd></th><td>Insert Hyperlink<span class="area">Data</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+Alt+H</kbd></th><td>Hide the Rows of the Selection<span class="area">View</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+Alt+Shift+H</kbd></th><td>Show the Hidden Rows the Selection Touches<span class="area">View</span></td></tr>
 <tr><th scope="row"><kbd>Ctrl+Alt+J</kbd></th><td>Hide the Columns of the Selection<span class="area">View</span></td></tr>
@@ -277,13 +279,16 @@
 <h2 id="h-functions">Functions from A to Z</h2>
 <h3 id="h-index">Index</h3>
 <ul class="index">
+<li><a href="#virtual-grid">A grid that draws only what is in view</a></li>
 <li><a href="#chart-kinds-g2">Area and doughnut charts</a></li>
 <li><a href="#autofilter">Auto-filter</a></li>
+<li><a href="#cell-comments">Cell comments</a></li>
 <li><a href="#charts">Charts</a></li>
 <li><a href="#command-palette">Command palette</a></li>
 <li><a href="#conditional-formatting">Conditional formatting</a></li>
 <li><a href="#cf-parity">Conditional formatting: scales, bars and cross-sheet rules</a></li>
 <li><a href="#clipboard">Copy, cut, paste and paste special</a></li>
+<li><a href="#data-validation">Data validation</a></li>
 <li><a href="#examples">Examples and demos</a></li>
 <li><a href="#export">Export as XLSX, ODS or CSV</a></li>
 <li><a href="#fill-handle">Fill handle and fill down</a></li>
@@ -293,7 +298,9 @@
 <li><a href="#formulas-functions">Formulas and functions</a></li>
 <li><a href="#freeze-panes">Freeze panes</a></li>
 <li><a href="#language">German and English</a></li>
+<li><a href="#goal-seek">Goal seek</a></li>
 <li><a href="#help-center">Help center</a></li>
+<li><a href="#hyperlinks">Hyperlinks in cells</a></li>
 <li><a href="#import">Import a file</a></li>
 <li><a href="#offline-privacy">Local first: no network</a></li>
 <li><a href="#context-menus">Menus of the right click</a></li>
@@ -301,11 +308,14 @@
 <li><a href="#notices">Messages of the app</a></li>
 <li><a href="#names">Name box and named ranges</a></li>
 <li><a href="#responsive">Narrow windows and phones</a></li>
+<li><a href="#format-depth">Number format in depth</a></li>
 <li><a href="#pivot-tables">Pivot tables</a></li>
 <li><a href="#print">Print and page setup</a></li>
 <li><a href="#quick-tour">Quick tour and the empty sheet</a></li>
+<li><a href="#data-tools">Remove duplicates and text to columns</a></li>
 <li><a href="#ribbon">Ribbon</a></li>
 <li><a href="#row-column-structure">Rows and columns: insert, delete, hide</a></li>
+<li><a href="#sheet-protection">Sheet protection</a></li>
 <li><a href="#sheet-tabs">Sheets</a></li>
 <li><a href="#sort">Sort</a></li>
 <li><a href="#selection-chart">Summary of a selection</a></li>
@@ -776,50 +786,109 @@
 </div>
 </details>
 </li>
+<li>
+<details class="feature" id="data-validation">
+<summary>
+<span class="feature-title">Data validation</span>
+</summary>
+<div class="feature-body">
+<p>A rule says what a cell may hold: a list to choose from (including an in-cell dropdown and Alt+Down), a whole number, a decimal, a date or a text of a certain length.</p>
+<p class="where"><span class="label">Where</span>Ribbon ▸ Data, context menu, and the command palette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="cell-comments">
+<summary>
+<span class="feature-title">Cell comments</span>
+</summary>
+<div class="feature-body">
+<p>A note on a cell, with a small red mark in its corner, a popover preview, an inline editor (Shift+F2) and a drawer listing every note of the sheet.</p>
+<p class="where"><span class="label">Where</span>Ribbon ▸ Insert, context menu, and Shift+F2</p>
+<p class="keys-line"><kbd>Shift+F2</kbd> <span>Edit Comment</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="hyperlinks">
+<summary>
+<span class="feature-title">Hyperlinks in cells</span>
+</summary>
+<div class="feature-body">
+<p>A link to a web page (https:// or http://), an email address or a cell in the workbook (#Sheet1!A1), opened with Ctrl+Shift+K and followed via Ctrl+click or the link button.</p>
+<p class="where"><span class="label">Where</span>Ribbon ▸ Insert, context menu, and Ctrl+Shift+K</p>
+<p class="keys-line"><kbd>Ctrl+Shift+K</kbd> <span>Insert Hyperlink</span></p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="data-tools">
+<summary>
+<span class="feature-title">Remove duplicates and text to columns</span>
+</summary>
+<div class="feature-body">
+<p>Remove duplicates keeps the first of equal rows; text to columns splits cell text at a delimiter into the columns beside it, with live preview and one-step undo.</p>
+<p class="where"><span class="label">Where</span>Ribbon ▸ Data, and the command palette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="goal-seek">
+<summary>
+<span class="feature-title">Goal seek</span>
+</summary>
+<div class="feature-body">
+<p>Finds the input value for a changing cell at which a formula cell reaches the target value, with one-step undo.</p>
+<p class="where"><span class="label">Where</span>Ribbon ▸ Data, and the command palette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="format-depth">
+<summary>
+<span class="feature-title">Number format in depth</span>
+</summary>
+<div class="feature-body">
+<p>Sets underline, strikethrough, vertical alignment (top/middle/bottom), scientific and accounting formats, and per-cell lock state for sheet protection.</p>
+<p class="where"><span class="label">Where</span>Ribbon ▸ Home, context menu, and the command palette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="sheet-protection">
+<summary>
+<span class="feature-title">Sheet protection</span>
+</summary>
+<div class="feature-body">
+<p>A locked sheet accepts changes only in cells marked as unlocked, shows a protection badge on the tab and status bar, and survives .xlsx/.ods round-trips.</p>
+<p class="where"><span class="label">Where</span>Ribbon ▸ Data, and the command palette</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
+</div>
+</details>
+</li>
+<li>
+<details class="feature" id="virtual-grid">
+<summary>
+<span class="feature-title">A grid that draws only what is in view</span>
+</summary>
+<div class="feature-body">
+<p>Large sheets window only visible rows plus overscan with top and bottom spacers, keeping scrolling, keyboard jumps and frozen bands fast.</p>
+<p class="where"><span class="label">Where</span>Automatic on sheets above 80 rows</p>
+<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
+</div>
+</details>
+</li>
 </ul>
 <h3 id="h-pending">Built, not openable yet</h3>
 <p>These are in the code of this version, but no button, menu or key opens them yet:</p>
 <ul class="features features-pending">
-<li class="pending" id="data-validation">
-<span class="feature-title">Data validation</span>
-<p>A rule says what a cell may hold: a list to choose from, a whole number, a decimal, a date or a text of a certain length.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
-</li>
-<li class="pending" id="cell-comments">
-<span class="feature-title">Cell comments</span>
-<p>A note on a cell, with a small red mark in its corner and a list of every note of the sheet.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
-</li>
-<li class="pending" id="hyperlinks">
-<span class="feature-title">Hyperlinks in cells</span>
-<p>A link to a web page, an email address or a place in the workbook.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
-</li>
-<li class="pending" id="data-tools">
-<span class="feature-title">Remove duplicates and text to columns</span>
-<p>Remove duplicates keeps the first of equal rows; text to columns splits a text at a separator into the cells beside it.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
-</li>
-<li class="pending" id="goal-seek">
-<span class="feature-title">Goal seek</span>
-<p>It finds the input at which a formula reaches a wanted result.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
-</li>
-<li class="pending" id="format-depth">
-<span class="feature-title">Number format in depth</span>
-<p>A dialog for the format code of a cell beyond the choices of the ribbon.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
-</li>
-<li class="pending" id="sheet-protection">
-<span class="feature-title">Sheet protection</span>
-<p>A locked sheet takes changes only in the cells marked as free.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
-</li>
-<li class="pending" id="virtual-grid">
-<span class="feature-title">A grid that draws only what is in view</span>
-<p>For very large sheets the grid is to draw the rows and columns in view only.</p>
-<p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
-</li>
+
 </ul>
 </section>
 <section id="glossary" aria-labelledby="h-glossary">
@@ -870,7 +939,7 @@
 <li><details class="faq" id="question-phone"><summary>Does OpenGrid work on a phone?</summary><p>Yes, down to a width of 320 pixels. The top bar stays one row, the lesser buttons move into More, and the buttons keep a size a finger can hit.</p></details></li>
 <li><details class="faq" id="question-blank-again"><summary>How do I get back to a blank sheet?</summary><p>Examples &amp; Demos in the top bar offers a blank workbook. Delete all in the top bar also removes what the browser keeps of the open workbook.</p></details></li>
 <li><details class="faq" id="question-no-sound"><summary>The videos have no voice. Is that intended?</summary><p>Yes. The walkthroughs are silent recordings with captions in German and English; they need no sound to be followed. A spoken track can be added to the same files later.</p></details></li>
-<li><details class="faq" id="question-missing-pro-tools"><summary>Where are data validation, comments, hyperlinks and sheet protection?</summary><p>In the repository, but not yet in the interface: no ribbon, menu or key opens them. The help lists them as pending and says what they are to do on the wiki page Excel-Pro-Features-G4.</p></details></li>
+<li><details class="faq" id="question-missing-pro-tools"><summary>Where are data validation, comments, hyperlinks and sheet protection?</summary><p>In the Data, Insert and Home tabs of the ribbon, in the cell context menu and in the command palette (Ctrl+K): Shift+F2 edits a comment, Ctrl+Shift+K opens hyperlinks, and Alt+Down opens a validation dropdown.</p></details></li>
 <li><details class="faq" id="question-report-a-bug"><summary>Where do I report a mistake?</summary><p>In the issues of the repository on GitHub. A security problem goes the way SECURITY.md describes, so that it is not public before it is fixed.</p></details></li>
 </ul>
 </section>

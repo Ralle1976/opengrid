@@ -116,110 +116,130 @@ export const GridBody: React.FC<GridBodyProps> = (props) => {
     }
     return height;
   };
-  const spacer = (height: number) => <tr className="og-row-spacer" aria-hidden="true" style={{ height }} />;
+  const frozenRows = Math.max(0, Math.min(sheet.frozenRows ?? 0, sheet.rows));
+  const spacer = (height: number, key: string) => (
+    <tr key={key} className="og-row-spacer" aria-hidden="true" style={{ height }} />
+  );
+  const { cells } = props;
+
+  const renderRow = (r: number) => {
+    if (hiddenRows.has(r)) return null;
+    return (
+      <tr
+        key={r}
+        data-row={r}
+        aria-rowindex={r + 1}
+        className={rowOutside(r) ? 'og-print-outside' : undefined}
+        style={{ height: rowHeight(sheet, r) }}
+      >
+        <GridRowHead
+          row={r}
+          selected={r >= norm.minRow && r <= norm.maxRow}
+          freeze={freezeOf(r, 0, 'rowHeader')}
+          hiddenBehind={rowRunsBefore.get(r)}
+          hiddenInFront={rowRunsLeading.get(r)}
+          onUnhide={props.onRowUnhide}
+          onSelect={props.onRowSelect}
+          onContextMenu={props.onRowContextMenu}
+          onResizeStart={props.onRowResizeStart}
+          onAutoFit={props.onRowAutoFit}
+        />
+        {Array.from({ length: sheet.cols }, (_, c) => {
+          if (hiddenCols.has(c)) return null;
+          const rect = mergeRectAt(sheet, { row: r, col: c });
+          const block = visibleBlockAt(rect, r, c, hiddenRows, hiddenCols);
+          if (!block) return null;
+          const freeze = freezeOf(r, c);
+          const listOpenHere = Boolean(
+            cells?.openListAt && cells.openListAt.row === r && cells.openListAt.col === c
+          );
+          return (
+            <GridCell
+              key={c}
+              row={r}
+              col={c}
+              colSpan={block.colSpan}
+              rowSpan={block.rowSpan}
+              isActive={
+                rect
+                  ? touchesRange(rect, { start: activeCell, end: activeCell })
+                  : activeCell.row === r && activeCell.col === c
+              }
+              isEditing={
+                editingCell !== null &&
+                (rect
+                  ? touchesRange(rect, { start: editingCell, end: editingCell })
+                  : editingCell.row === r && editingCell.col === c)
+              }
+              inRange={rect ? touchesRange(rect, selection) : isCellInRange({ row: r, col: c }, selection)}
+              isFindMatch={matchSet.has(styleKey(r, c))}
+              isCurrentFindMatch={
+                currentMatch !== undefined && currentMatch.row === r && currentMatch.col === c
+              }
+              style={sheet.styles[styleKey(r, c)]}
+              conditionalRules={sheet.conditionalFormats}
+              conditionalContext={condContext}
+              showFilterButton={
+                filter !== undefined && r === filter.minRow && c >= filter.minCol && c <= filter.maxCol
+              }
+              filterActive={allowedValuesOf(filter, c) !== undefined}
+              onFilterToggle={props.onFilterToggle}
+              borderStyle={collapsedBorderStyle(sheet.styles, r, c)}
+              evalVal={engine.getEvaluatedValue(sheetIndex, r, c)}
+              editBuffer={editBuffer}
+              stickyStyle={freeze.style}
+              frozenClass={freeze.cls}
+              editorRef={editorRef}
+              onMouseDown={props.onCellMouseDown}
+              onMouseEnter={props.onCellMouseEnter}
+              onContextMenu={props.onCellContextMenu}
+              onDoubleClick={(addr) => props.onStartEdit(addr)}
+              onChangeEditBuffer={props.onChangeEditBuffer}
+              onEditorKeyDown={props.onEditorKeyDown}
+              onCommitEdit={props.onCommitEdit}
+              hasComment={cells?.hasComment?.(r, c)}
+              hasLink={cells?.hasLink?.(r, c)}
+              hasValidationList={Boolean(cells?.listRuleAt?.(r, c))}
+              isListOpen={listOpenHere}
+              onOpenCommentPopover={cells?.openCommentPopover}
+              onFollowLink={cells?.followLink}
+              onToggleList={cells?.toggleList}
+              isFillPreview={
+                fillPreview
+                  ? rect
+                    ? touchesRange(rect, fillPreview)
+                    : isCellInRange({ row: r, col: c }, fillPreview)
+                  : false
+              }
+              cutSides={
+                cutSource && (rect ? touchesRange(rect, cutSource) : isCellInRange({ row: r, col: c }, cutSource))
+                  ? cutSidesOf(
+                      { minRow: r, maxRow: r + block.rowSpan - 1, minCol: c, maxCol: c + block.colSpan - 1 },
+                      normalizeRange(cutSource),
+                      hiddenRows,
+                      hiddenCols
+                    )
+                  : undefined
+              }
+              showFillHandle={r === fillHandleAt.row && c === fillHandleAt.col}
+              printOutside={colOutside(c)}
+              onFillHandleMouseDown={props.onFillHandleMouseDown}
+              onFillHandleDoubleClick={props.onFillHandleDoubleClick}
+            />
+          );
+        })}
+      </tr>
+    );
+  };
+
+  const windowFirst = Math.max(first, frozenRows);
   return (
     <tbody>
-      {first > 0 && spacer(heightFrom(0, first))}
-      {Array.from({ length: last - first + 1 }, (_, i) => {
-        const r = first + i;
-        if (hiddenRows.has(r)) return null;
-        return (
-          <tr
-            key={r}
-            aria-rowindex={r + 1}
-            className={rowOutside(r) ? 'og-print-outside' : undefined}
-            style={{ height: rowHeight(sheet, r) }}
-          >
-            <GridRowHead
-              row={r}
-              selected={r >= norm.minRow && r <= norm.maxRow}
-              freeze={freezeOf(r, 0, 'rowHeader')}
-              hiddenBehind={rowRunsBefore.get(r)}
-              hiddenInFront={rowRunsLeading.get(r)}
-              onUnhide={props.onRowUnhide}
-              onSelect={props.onRowSelect}
-              onContextMenu={props.onRowContextMenu}
-              onResizeStart={props.onRowResizeStart}
-              onAutoFit={props.onRowAutoFit}
-            />
-            {Array.from({ length: sheet.cols }, (_, c) => {
-              if (hiddenCols.has(c)) return null;
-              const rect = mergeRectAt(sheet, { row: r, col: c });
-              const block = visibleBlockAt(rect, r, c, hiddenRows, hiddenCols);
-              if (!block) return null;
-              const freeze = freezeOf(r, c);
-              return (
-                <GridCell
-                  key={c}
-                  row={r}
-                  col={c}
-                  colSpan={block.colSpan}
-                  rowSpan={block.rowSpan}
-                  isActive={
-                    rect
-                      ? touchesRange(rect, { start: activeCell, end: activeCell })
-                      : activeCell.row === r && activeCell.col === c
-                  }
-                  isEditing={
-                    editingCell !== null &&
-                    (rect
-                      ? touchesRange(rect, { start: editingCell, end: editingCell })
-                      : editingCell.row === r && editingCell.col === c)
-                  }
-                  inRange={rect ? touchesRange(rect, selection) : isCellInRange({ row: r, col: c }, selection)}
-                  isFindMatch={matchSet.has(styleKey(r, c))}
-                  isCurrentFindMatch={
-                    currentMatch !== undefined && currentMatch.row === r && currentMatch.col === c
-                  }
-                  style={sheet.styles[styleKey(r, c)]}
-                  conditionalRules={sheet.conditionalFormats}
-                  conditionalContext={condContext}
-                  showFilterButton={
-                    filter !== undefined && r === filter.minRow && c >= filter.minCol && c <= filter.maxCol
-                  }
-                  filterActive={allowedValuesOf(filter, c) !== undefined}
-                  onFilterToggle={props.onFilterToggle}
-                  borderStyle={collapsedBorderStyle(sheet.styles, r, c)}
-                  evalVal={engine.getEvaluatedValue(sheetIndex, r, c)}
-                  editBuffer={editBuffer}
-                  stickyStyle={freeze.style}
-                  frozenClass={freeze.cls}
-                  editorRef={editorRef}
-                  onMouseDown={props.onCellMouseDown}
-                  onMouseEnter={props.onCellMouseEnter}
-                  onContextMenu={props.onCellContextMenu}
-                  onDoubleClick={(addr) => props.onStartEdit(addr)}
-                  onChangeEditBuffer={props.onChangeEditBuffer}
-                  onEditorKeyDown={props.onEditorKeyDown}
-                  onCommitEdit={props.onCommitEdit}
-                  isFillPreview={
-                    fillPreview
-                      ? rect
-                        ? touchesRange(rect, fillPreview)
-                        : isCellInRange({ row: r, col: c }, fillPreview)
-                      : false
-                  }
-                  cutSides={
-                    cutSource && (rect ? touchesRange(rect, cutSource) : isCellInRange({ row: r, col: c }, cutSource))
-                      ? cutSidesOf(
-                          { minRow: r, maxRow: r + block.rowSpan - 1, minCol: c, maxCol: c + block.colSpan - 1 },
-                          normalizeRange(cutSource),
-                          hiddenRows,
-                          hiddenCols
-                        )
-                      : undefined
-                  }
-                  showFillHandle={r === fillHandleAt.row && c === fillHandleAt.col}
-                  printOutside={colOutside(c)}
-                  onFillHandleMouseDown={props.onFillHandleMouseDown}
-                  onFillHandleDoubleClick={props.onFillHandleDoubleClick}
-                />
-              );
-            })}
-          </tr>
-        );
-      })}
-      {last < sheet.rows - 1 && spacer(heightFrom(last + 1, sheet.rows))}
+      {Array.from({ length: Math.min(frozenRows, sheet.rows) }, (_, r) => renderRow(r))}
+      {windowFirst > frozenRows && spacer(heightFrom(frozenRows, windowFirst), 'spacer-top')}
+      {windowFirst <= last &&
+        Array.from({ length: last - windowFirst + 1 }, (_, i) => renderRow(windowFirst + i))}
+      {last < sheet.rows - 1 && spacer(heightFrom(last + 1, sheet.rows), 'spacer-bottom')}
     </tbody>
   );
 };

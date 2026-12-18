@@ -5,6 +5,8 @@ import type { ValidationRule, ValidationType, ValidationOperator, ValidationErro
 interface ValidationRuleEditorProps {
   rule: ValidationRule;
   isEditing: boolean;
+  sheetNames?: string[];
+  onEdit: () => void;
   onSave: (rule: ValidationRule) => void;
   onCancel: () => void;
   onRemove: () => void;
@@ -28,6 +30,8 @@ const ERROR_STYLES: { value: ValidationErrorStyle; label: string }[] = [
 export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
   rule,
   isEditing,
+  sheetNames = [],
+  onEdit,
   onSave,
   onCancel,
   onRemove,
@@ -67,24 +71,26 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
         <span className="og-validation-rule-type">{t(`validation.type.${rule.type}`)}</span>
         {rule.type === 'list' ? (
           <>
-            <span className="og-validation-rule-detail">{t('validation.listSource', { source: rule.formula1 || t('validation.manualEntry') })}</span>
+            <span className="og-validation-rule-detail">
+              {`${t('validation.listSource')}: ${rule.formula1 || t('validation.manualEntry')}`}
+            </span>
             {rule.allowBlank && <span className="og-validation-rule-badge">{t('validation.allowBlank')}</span>}
             {rule.hideDropdown && <span className="og-validation-rule-badge">{t('validation.hideDropdown')}</span>}
           </>
         ) : (
           <>
             <span className="og-validation-rule-detail">
-              {t(`validation.operator.${rule.operator}`)}: {rule.formula1}
+              {t(`validation.operator.${rule.operator ?? 'between'}`)}: {rule.formula1}
               {isTwoSided && ` - ${rule.formula2}`}
             </span>
           </>
         )}
         <span className="og-validation-rule-error-style">{t(`validation.errorStyle.${rule.errorStyle ?? 'stop'}`)}</span>
         <div className="og-validation-rule-actions">
-          <button type="button" className="og-btn og-btn-ghost og-btn-sm" onClick={() => {}} disabled>
+          <button type="button" className="og-btn og-btn-sm" onClick={onEdit}>
             {t('validation.edit')}
           </button>
-          <button type="button" className="og-btn og-btn-ghost og-btn-sm og-btn-danger" onClick={onRemove}>
+          <button type="button" className="og-btn og-btn-sm og-btn-danger" onClick={onRemove}>
             {t('validation.remove')}
           </button>
         </div>
@@ -211,7 +217,7 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
 
       <div className="og-validation-edit-row">
         <label className="og-validation-edit-label">
-          {t('validation.inputPrompt')}
+          {t('validation.inputMessage')}
           <input
             type="text"
             value={editRule.promptTitle ?? ''}
@@ -254,7 +260,7 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
             type="text"
             value={editRule.error ?? ''}
             onChange={(e) => handleChange('error', e.target.value || undefined)}
-            placeholder={t('validation.errorPlaceholder')}
+            placeholder={t('validation.error.placeholder')}
             className="og-validation-edit-input"
           />
         </label>
@@ -274,6 +280,7 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
 
       {showSourcePicker && (
         <ValidationListSourcePicker
+          sheetNames={sheetNames}
           onPick={(range) => {
             handleChange('formula1', range);
             setShowSourcePicker(false);

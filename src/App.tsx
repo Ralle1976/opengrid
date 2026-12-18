@@ -54,6 +54,13 @@ const Workbench = () => {
     activeContent.rows === 0 &&
     activeContent.cols === 0;
 
+  const openOverlay = (kind: 'help' | 'examples' | 'palette') => {
+    ctrl.setShowHelp(kind === 'help' ? (prev) => !prev : false);
+    ctrl.setShowExamples(kind === 'examples');
+    ctrl.setShowCommandPalette(kind === 'palette');
+  };
+  const toggleHelp = () => openOverlay('help');
+
   const finishTour = () => {
     setTourStep(null);
     window.localStorage.setItem(TOUR_SEEN_KEY, '1');
@@ -86,11 +93,7 @@ const Workbench = () => {
         onExportXlsx={ctrl.handleExportXlsx}
         onExportOds={ctrl.handleExportOds}
         onExportCsv={ctrl.handleExportCsv}
-        onOpenExamples={() => {
-          ctrl.setShowHelp(false);
-          ctrl.setShowCommandPalette(false);
-          ctrl.setShowExamples(true);
-        }}
+        onOpenExamples={() => openOverlay('examples')}
         onPrint={ctrl.handlePrint}
         keepLocalCopy={ctrl.keepLocalCopy}
         onToggleKeepLocal={() => void ctrl.handleToggleKeepLocal()}
@@ -98,16 +101,8 @@ const Workbench = () => {
         locale={locale}
         onSetLocale={setLocale}
         returnFocusRef={gridRef}
-        onOpenCommandPalette={() => {
-          ctrl.setShowHelp(false);
-          ctrl.setShowExamples(false);
-          ctrl.setShowCommandPalette(true);
-        }}
-        onToggleHelp={() => {
-          ctrl.setShowCommandPalette(false);
-          ctrl.setShowExamples(false);
-          ctrl.setShowHelp((prev) => !prev);
-        }}
+        onOpenCommandPalette={() => openOverlay('palette')}
+        onToggleHelp={toggleHelp}
         onInsertPivot={ctrl.openPivotDialog}
         onRefreshPivot={() => ctrl.refreshPivot(ctrl.activeSheetIndex)}
         pivotDisabled={ctrl.getPivotDisabled()}
@@ -135,6 +130,9 @@ const Workbench = () => {
         onPaste={() => void ctrl.handlePasteFromClipboard()}
         onToggleBold={ctrl.handleToggleBold}
         onToggleItalic={ctrl.handleToggleItalic}
+        onToggleUnderline={ctrl.handleToggleUnderline}
+        onToggleStrikethrough={ctrl.handleToggleStrikethrough}
+        onOpenFormatDepth={ctrl.openFormatDepth}
         onSetAlign={ctrl.handleSetAlign}
         onSetNumFmt={ctrl.handleSetNumFmt}
         onSetFontColor={ctrl.handleSetFontColor}
@@ -171,11 +169,16 @@ const Workbench = () => {
         onExportXlsx={ctrl.handleExportXlsx}
         onExportOds={ctrl.handleExportOds}
         onExportCsv={ctrl.handleExportCsv}
-        onToggleHelp={() => {
-          ctrl.setShowCommandPalette(false);
-          ctrl.setShowExamples(false);
-          ctrl.setShowHelp((prev) => !prev);
-        }}
+        onToggleHelp={toggleHelp}
+        onOpenValidation={ctrl.openValidation}
+        onEditComment={() => ctrl.openCommentEditor()}
+        onOpenCommentsDrawer={ctrl.openCommentsDrawer}
+        onOpenHyperlink={() => ctrl.openHyperlinkDialog()}
+        onOpenRemoveDuplicates={ctrl.openRemoveDuplicates}
+        onOpenTextToColumns={ctrl.openTextToColumns}
+        onOpenGoalSeek={ctrl.openGoalSeek}
+        sheetProtected={ctrl.sheetProtected}
+        onToggleSheetProtection={ctrl.toggleSheetProtection}
       />
 
       <FormulaBar
@@ -191,15 +194,8 @@ const Workbench = () => {
         onCommit={ctrl.handleFormulaBarCommit}
         onCancel={() => ctrl.syncFormulaBar(ctrl.activeSheetIndex, ctrl.activeCell)}
         onInsert={(formula) => ctrl.handleInsertFormula(formula)}
-        onJump={(text) => {
-          ctrl.jumpTo(text);
-          // The sheet keeps the keyboard, so the next key goes to the cell that was jumped to.
-          gridRef.current?.focus();
-        }}
-        onJumpName={(name) => {
-          ctrl.jumpToName(name);
-          gridRef.current?.focus();
-        }}
+        onJump={(text) => { ctrl.jumpTo(text); gridRef.current?.focus(); }}
+        onJumpName={(name) => { ctrl.jumpToName(name); gridRef.current?.focus(); }}
         onDefineName={ctrl.openDefineName}
         onOpenNameManager={ctrl.openNameManager}
         returnFocusRef={gridRef}
@@ -296,6 +292,7 @@ const Workbench = () => {
               onCancelCut={ctrl.cancelCut}
               onOpenSortDialog={ctrl.openFilterSortDialog}
               showGridlines={showGridlines}
+              cells={ctrl.cellExtras}
             />
           )}
         </div>

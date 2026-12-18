@@ -115,7 +115,7 @@ describe('the content of the help', () => {
     for (const criterion of PROCESS_CRITERIA) {
       expect(claimed.has(criterion), `${criterion} is a gate and belongs to no entry`).toBe(false);
     }
-    for (let number = 1; number <= 80; number += 1) {
+    for (let number = 1; number <= 81; number += 1) {
       const criterion = `AT-${String(number).padStart(2, '0')}`;
       if (PROCESS_CRITERIA.includes(criterion)) continue;
       expect(claimed.has(criterion), `${criterion} is named by no entry`).toBe(true);
@@ -125,7 +125,7 @@ describe('the content of the help', () => {
   it('has four pages, and finds a feature by its id', () => {
     expect(HELP_TABS.map((tab) => tab.id)).toEqual(['shortcuts', 'formulas', 'videos', 'glossary']);
     expect(featureById('help-center')?.status).toBe('live');
-    expect(featureById('goal-seek')?.status).toBe('pending');
+    expect(featureById('goal-seek')?.status).toBe('live');
     expect(featureById('nothing')).toBeUndefined();
   });
 

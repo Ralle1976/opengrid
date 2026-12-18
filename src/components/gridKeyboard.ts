@@ -151,6 +151,26 @@ export function handleGridViewportKeyDown(
     return;
   }
 
+  if (e.altKey && !isMod && e.key === 'ArrowDown') {
+    if (ctx.cells?.listRuleAt?.(ctx.activeCell.row, ctx.activeCell.col)) {
+      e.preventDefault();
+      ctx.cells.toggleList?.(ctx.activeCell);
+      return;
+    }
+  }
+
+  if (e.key === 'F2' && e.shiftKey && !isMod && !e.altKey) {
+    e.preventDefault();
+    ctx.cells?.editComment?.(ctx.activeCell);
+    return;
+  }
+
+  if (isMod && e.shiftKey && keyLower === 'k') {
+    e.preventDefault();
+    ctx.cells?.editHyperlink?.(ctx.activeCell);
+    return;
+  }
+
   if (e.key === 'F2') {
     e.preventDefault();
     ctx.onStartEdit(ctx.activeCell);

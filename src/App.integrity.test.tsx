@@ -146,6 +146,9 @@ describe('workbook integrity in the running app', () => {
     expect(
       (screen.getByLabelText('Name box: defined name, cell address or range') as HTMLInputElement).value
     ).toBe('A1:A120');
+    expect(screen.getByText('line 1')).toBeTruthy();
+    grid.scrollTop = 3000;
+    fireEvent.scroll(grid);
     expect(screen.getByText('line 120')).toBeTruthy();
 
     await waitFor(() => expect(savedSnapshot()?.payload.sheets[0].data).toHaveLength(120));

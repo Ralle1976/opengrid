@@ -121,19 +121,23 @@ export const HelpFeatureList: React.FC<HelpFeatureListProps> = ({ commands, focu
         ))}
       </ul>
 
-      <h3 className="og-popover-subhead">{t('help.ref.pendingTitle')}</h3>
-      <p className="og-popover-intro">{t('help.ref.pendingIntro')}</p>
-      <ul className="og-help-feature-list og-help-feature-list-pending">
-        {PENDING_FEATURES.map((feature) => (
-          <HelpFeatureEntry
-            key={feature.id}
-            feature={feature}
-            commands={commands}
-            opened={focusId === feature.id}
-            onWatchVideo={onWatchVideo}
-          />
-        ))}
-      </ul>
+      {PENDING_FEATURES.length > 0 && (
+        <>
+          <h3 className="og-popover-subhead">{t('help.ref.pendingTitle')}</h3>
+          <p className="og-popover-intro">{t('help.ref.pendingIntro')}</p>
+          <ul className="og-help-feature-list og-help-feature-list-pending">
+            {PENDING_FEATURES.map((feature) => (
+              <HelpFeatureEntry
+                key={feature.id}
+                feature={feature}
+                commands={commands}
+                opened={focusId === feature.id}
+                onWatchVideo={onWatchVideo}
+              />
+            ))}
+          </ul>
+        </>
+      )}
     </>
   );
 };

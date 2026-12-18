@@ -20,6 +20,9 @@ export interface FormatToolbarProps {
   onPaste: () => void;
   onToggleBold: () => void;
   onToggleItalic: () => void;
+  onToggleUnderline: () => void;
+  onToggleStrikethrough: () => void;
+  onOpenFormatDepth: () => void;
   onSetAlign: (align: HorizontalAlign) => void;
   onSetNumFmt: (fmt: NumberFormat) => void;
   onSetFontColor: (color: string | null) => void;
@@ -57,4 +60,13 @@ export interface FormatToolbarProps {
   onExportOds: () => void;
   onExportCsv: () => void;
   onToggleHelp: () => void;
+  onOpenValidation: () => void;
+  onEditComment: () => void;
+  onOpenCommentsDrawer: () => void;
+  onOpenHyperlink: () => void;
+  onOpenRemoveDuplicates: () => void;
+  onOpenTextToColumns: () => void;
+  onOpenGoalSeek: () => void;
+  sheetProtected: boolean;
+  onToggleSheetProtection: () => void;
 }

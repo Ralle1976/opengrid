@@ -1,58 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
+import { X } from 'lucide-react';
+import { splitText, type TextDelimiter } from '../engine/dataTools';
+import { normalizeRange } from '../engine/address';
 import { SuiteModal } from './SuiteModal';
 import type { SheetMeta, CellRange } from '../types/grid';
-import { colIndexToLabel } from '../engine/address';
-
-type Delimiter = 'comma' | 'semicolon' | 'tab' | 'space' | 'custom';
 
 interface TextToColumnsDialogProps {
   sheet: SheetMeta;
   selection: CellRange;
+  readCellDisplay: (row: number, col: number) => string;
+  onApply: (delimiter: TextDelimiter, custom?: string) => number;
   onClose: () => void;
   returnFocusRef: React.RefObject<HTMLElement | null>;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
 export const TextToColumnsDialog: React.FC<TextToColumnsDialogProps> = ({
-  sheet: _sheet,
   selection,
+  readCellDisplay,
+  onApply,
   onClose,
   returnFocusRef,
   t,
 }) => {
   const [step, setStep] = useState(1);
-  const [delimiter, setDelimiter] = useState<Delimiter>('comma');
+  const [delimiter, setDelimiter] = useState<TextDelimiter>('comma');
   const [customDelimiter, setCustomDelimiter] = useState('');
-  const [previewData, setPreviewData] = useState<string[][]>([]);
 
-  useEffect(() => {
-    generatePreview();
-  }, [delimiter, customDelimiter]);
-
-  const generatePreview = () => {
-    const norm = {
-      minRow: Math.min(selection.start.row, selection.end.row),
-      maxRow: Math.max(selection.start.row, selection.end.row),
-      minCol: Math.min(selection.start.col, selection.end.col),
-      maxCol: Math.max(selection.start.col, selection.end.col),
-    };
+  const previewData = useMemo(() => {
+    const norm = normalizeRange(selection);
+    const maxPreview = Math.min(norm.maxRow, norm.minRow + 19);
     const rows: string[][] = [];
-    for (let r = norm.minRow; r <= norm.maxRow; r++) {
-      const cellValue = `Cell ${colIndexToLabel(norm.minCol)}${r + 1}`;
-      const splitChar = delimiter === 'comma' ? ',' : delimiter === 'semicolon' ? ';' : delimiter === 'tab' ? '\t' : delimiter === 'space' ? ' ' : customDelimiter;
-      rows.push(cellValue.split(splitChar));
+    for (let r = norm.minRow; r <= maxPreview; r++) {
+      rows.push(splitText(readCellDisplay(r, norm.minCol), delimiter, customDelimiter));
     }
-    setPreviewData(rows);
-  };
-
-  const handleNext = () => setStep(2);
-  const handleBack = () => setStep(1);
+    return rows;
+  }, [selection, readCellDisplay, delimiter, customDelimiter]);
 
   const handleFinish = () => {
+    onApply(delimiter, customDelimiter);
     onClose();
   };
 
-  const delimiterOptions: { value: Delimiter; label: string }[] = [
+  const delimiterOptions: { value: TextDelimiter; label: string }[] = [
     { value: 'comma', label: t('dataTools.textToColumns.delimiter.comma') },
     { value: 'semicolon', label: t('dataTools.textToColumns.delimiter.semicolon') },
     { value: 'tab', label: t('dataTools.textToColumns.delimiter.tab') },
@@ -65,9 +55,20 @@ export const TextToColumnsDialog: React.FC<TextToColumnsDialogProps> = ({
       ariaLabel={t('dataTools.textToColumns.dialogTitle')}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
-      className="og-data-tools-dialog"
+      className="og-modal-shell og-data-tools-dialog"
     >
-      <div className="og-data-tools-content">
+      <div className="og-modal-head">
+        <h2>{t('dataTools.textToColumns.dialogTitle')}</h2>
+        <button
+          type="button"
+          className="og-btn og-btn-icon og-modal-close"
+          onClick={onClose}
+          aria-label={t('common.close')}
+        >
+          <X size={15} />
+        </button>
+      </div>
+      <div className="og-modal-body og-data-tools-content">
         <p className="og-data-tools-step">
           {step === 1 ? t('dataTools.textToColumns.step1') : t('dataTools.textToColumns.step2')}
         </p>
@@ -96,7 +97,7 @@ export const TextToColumnsDialog: React.FC<TextToColumnsDialogProps> = ({
                 onChange={(e) => setCustomDelimiter(e.target.value)}
                 placeholder={t('dataTools.textToColumns.customPlaceholder')}
                 className="og-data-tools-custom-delimiter"
-                maxLength={1}
+                maxLength={4}
               />
             )}
           </div>
@@ -118,16 +119,21 @@ export const TextToColumnsDialog: React.FC<TextToColumnsDialogProps> = ({
             </table>
           </div>
         )}
-
-        <div className="og-data-tools-actions">
+      </div>
+      <div className="og-modal-foot">
+        <span />
+        <div className="og-modal-foot-actions">
+          <button type="button" className="og-btn" onClick={onClose}>
+            {t('dataTools.cancel')}
+          </button>
           {step === 1 && (
-            <button type="button" className="og-btn og-btn-primary" onClick={handleNext}>
+            <button type="button" className="og-btn og-btn-primary" onClick={() => setStep(2)}>
               {t('dataTools.textToColumns.next')}
             </button>
           )}
           {step === 2 && (
             <>
-              <button type="button" className="og-btn og-btn-secondary" onClick={handleBack}>
+              <button type="button" className="og-btn" onClick={() => setStep(1)}>
                 {t('dataTools.textToColumns.back')}
               </button>
               <button type="button" className="og-btn og-btn-primary" onClick={handleFinish}>
@@ -135,9 +141,6 @@ export const TextToColumnsDialog: React.FC<TextToColumnsDialogProps> = ({
               </button>
             </>
           )}
-          <button type="button" className="og-btn og-btn-secondary" onClick={onClose}>
-            {t('dataTools.cancel')}
-          </button>
         </div>
       </div>
     </SuiteModal>

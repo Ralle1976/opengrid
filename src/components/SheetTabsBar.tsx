@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Plus, RefreshCw, X } from 'lucide-react';
+import { Lock, Plus, RefreshCw, X } from 'lucide-react';
+import { isProtected } from '../engine/protection';
 import { useI18n } from '../i18n/I18nContext';
 import type { SelectionStats, SheetMeta } from '../types/grid';
 import { BuildVersion } from './BuildVersion';
@@ -139,7 +140,12 @@ export const SheetTabsBar: React.FC<SheetTabsBarProps> = ({
                   style={{ width: 90, fontSize: 12, padding: '0 4px' }}
                 />
               ) : (
-                <span>{sheet.name}</span>
+                <span className="og-sheet-name-wrap">
+                  {isProtected(sheet) && (
+                    <Lock size={11} className="og-sheet-lock" aria-hidden="true" />
+                  )}
+                  <span>{sheet.name}</span>
+                </span>
               )}
               {sheets.length > 1 && (
                 <span
@@ -226,6 +232,16 @@ export const SheetTabsBar: React.FC<SheetTabsBarProps> = ({
         {filterNote ? (
           <span className="og-filter-note" role="status">
             {filterNote}
+          </span>
+        ) : null}
+        {isProtected(sheets[activeSheetIndex]) ? (
+          <span
+            className="og-protected-badge"
+            role="status"
+            title={t('protection.badgeTitle')}
+          >
+            <Lock size={11} aria-hidden="true" />
+            <span>{t('protection.badge')}</span>
           </span>
         ) : null}
         <BuildVersion />

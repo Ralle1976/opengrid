@@ -8,6 +8,12 @@ import {
   Download,
   Sheet,
   RefreshCw,
+  ShieldCheck,
+  ShieldAlert,
+  CopyX,
+  Columns3,
+  Target,
+  Shield,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { FormatToolbarProps } from './ribbonProps';
@@ -27,6 +33,12 @@ export const DataTab: React.FC<FormatToolbarProps> = ({
   onRefreshPivot,
   pivotDisabled,
   pivotRefreshDisabled,
+  onOpenValidation,
+  onOpenRemoveDuplicates,
+  onOpenTextToColumns,
+  onOpenGoalSeek,
+  sheetProtected,
+  onToggleSheetProtection,
 }) => {
   const { t } = useI18n();
 
@@ -150,6 +162,65 @@ export const DataTab: React.FC<FormatToolbarProps> = ({
                 </button>
               </div>
               <span className="og-ribbon-group-label">{t('ribbon.group.tables')}</span>
+            </div>
+
+            <span className="og-divider-v" aria-hidden="true" />
+
+            <div className="og-ribbon-group">
+              <div className="og-ribbon-controls">
+                <button
+                  type="button"
+                  className="og-btn"
+                  onClick={onOpenValidation}
+                  title={t('toolbar.validationTitle')}
+                  aria-label={t('toolbar.validation')}
+                >
+                  <ShieldCheck size={14} />
+                  <span>{t('toolbar.validation')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="og-btn"
+                  onClick={onOpenRemoveDuplicates}
+                  title={t('toolbar.removeDuplicatesTitle')}
+                  aria-label={t('toolbar.removeDuplicates')}
+                >
+                  <CopyX size={14} />
+                  <span>{t('toolbar.removeDuplicates')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="og-btn"
+                  onClick={onOpenTextToColumns}
+                  title={t('toolbar.textToColumnsTitle')}
+                  aria-label={t('toolbar.textToColumns')}
+                >
+                  <Columns3 size={14} />
+                  <span>{t('toolbar.textToColumns')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="og-btn"
+                  onClick={onOpenGoalSeek}
+                  title={t('toolbar.goalSeekTitle')}
+                  aria-label={t('toolbar.goalSeek')}
+                >
+                  <Target size={14} />
+                  <span>{t('toolbar.goalSeek')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`og-btn ${sheetProtected ? 'og-btn-active' : ''}`}
+                  onClick={onToggleSheetProtection}
+                  title={t('toolbar.protectionTitle')}
+                  aria-label={t('toolbar.protection')}
+                  aria-pressed={sheetProtected}
+                >
+                  {sheetProtected ? <ShieldAlert size={14} /> : <Shield size={14} />}
+                  <span>{t('toolbar.protection')}</span>
+                </button>
+              </div>
+              <span className="og-ribbon-group-label">{t('ribbon.group.proTools')}</span>
             </div>
           </>
   );

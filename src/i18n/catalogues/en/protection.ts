@@ -25,4 +25,8 @@ export const protectionEn = {
   'protection.dialog.deleteColumns': 'Delete columns',
   'protection.dialog.deleteRows': 'Delete rows',
   'protection.passwordMismatch': 'Passwords do not match.',
+  'protection.enabledNotice': 'Sheet "{name}" is now protected. Unlocked cells remain editable.',
+  'protection.disabledNotice': 'Protection removed from sheet "{name}".',
+  'protection.badge': 'Protected',
+  'protection.badgeTitle': 'This sheet is protected; unlock cells via Format Cells or unprotect the sheet',
 } as const;

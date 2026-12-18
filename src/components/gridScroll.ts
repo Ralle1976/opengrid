@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import type { CellAddress } from '../types/grid';
+import { HEADER_HEIGHT } from '../engine/gridDefaults';
+import { rowHeight } from '../engine/freezePanes';
+import type { CellAddress, SheetMeta } from '../types/grid';
 import type { FrozenBand } from './useFrozenBand';
 
 const NO_BAND: FrozenBand = { rows: 0, cols: 0, width: 0, height: 0 };
@@ -36,7 +38,8 @@ export function useRevealActiveCell(
   tableRef: RefObject<HTMLTableElement | null>,
   sheetId: string,
   activeCell: CellAddress,
-  band: FrozenBand = NO_BAND
+  band: FrozenBand = NO_BAND,
+  sheet?: SheetMeta
 ): void {
   const shownSheetRef = useRef(sheetId);
 
@@ -49,9 +52,28 @@ export function useRevealActiveCell(
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
     }
-    const cell = table.rows[activeCell.row + 1]?.cells[activeCell.col + 1];
+    const cell =
+      table.querySelector<HTMLTableCellElement>(
+        `td[data-row="${activeCell.row}"][data-col="${activeCell.col}"]`
+      ) ?? table.rows[activeCell.row + 1]?.cells[activeCell.col + 1];
     const corner = table.rows[0]?.cells[0];
-    if (!cell || !corner) return;
+    if (!cell || !corner) {
+      // When virtualization hides the target row outside the rendered window, scroll the
+      // viewport into range first so the window mounts the row cleanly.
+      if (sheet && activeCell.row >= band.rows) {
+        let top = 0;
+        for (let r = 0; r < activeCell.row; r += 1) top += rowHeight(sheet, r);
+        const h = rowHeight(sheet, activeCell.row);
+        const headerH = table.tHead?.offsetHeight ?? HEADER_HEIGHT;
+        const viewH = Math.max(200, viewport.clientHeight);
+        if (top < viewport.scrollTop + band.height) {
+          viewport.scrollTop = Math.max(0, top - band.height);
+        } else if (top + h > viewport.scrollTop + viewH - headerH) {
+          viewport.scrollTop = Math.max(0, top + h - viewH + headerH);
+        }
+      }
+      return;
+    }
     const origin = viewport.getBoundingClientRect();
     const { dx, dy } = revealDelta(
       cell.getBoundingClientRect(),

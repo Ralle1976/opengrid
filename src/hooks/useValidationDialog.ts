@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import type { ValidationRule } from '../types/validation';
-import type { CellRange } from '../types/grid';
+import type { CellRange, SheetMeta } from '../types/grid';
 
 export interface ValidationDialogState {
   isOpen: boolean;
@@ -17,25 +18,47 @@ export interface ValidationDialogActions {
 }
 
 export function useValidationDialog(
-  _getRules: () => ValidationRule[],
-  _setRules: (rules: ValidationRule[]) => void,
-  _commit: (next: unknown[]) => unknown[]
+  getRules: () => ValidationRule[],
+  setRules: (rules: ValidationRule[]) => SheetMeta[],
+  commit: (next: SheetMeta[]) => SheetMeta[]
 ): [ValidationDialogState, ValidationDialogActions] {
-  // This is a placeholder implementation - the actual implementation would
-  // integrate with the workbook controller state
+  const [isOpen, setIsOpen] = useState(false);
+  const [range, setRange] = useState<CellRange | null>(null);
+  const [rangeLabel, setRangeLabel] = useState('');
+
   const state: ValidationDialogState = {
-    isOpen: false,
-    range: null,
-    rangeLabel: '',
-    rules: [],
+    isOpen,
+    range,
+    rangeLabel,
+    rules: isOpen ? getRules() : [],
   };
 
   const actions: ValidationDialogActions = {
-    openValidationDialog: () => {},
-    closeValidationDialog: () => {},
-    addValidationRule: () => {},
-    updateValidationRule: () => {},
-    removeValidationRule: () => {},
+    openValidationDialog: (nextRange, nextLabel) => {
+      setRange(nextRange);
+      setRangeLabel(nextLabel);
+      setIsOpen(true);
+    },
+    closeValidationDialog: () => setIsOpen(false),
+    addValidationRule: (rule) => {
+      const next = [...getRules(), rule];
+      commit(setRules(next));
+    },
+    updateValidationRule: (oldRule, newRule) => {
+      const current = getRules();
+      const idx = current.indexOf(oldRule);
+      const next =
+        idx >= 0
+          ? current.map((r, i) => (i === idx ? newRule : r))
+          : [...current, newRule];
+      commit(setRules(next));
+    },
+    removeValidationRule: (rule) => {
+      const current = getRules();
+      const idx = current.indexOf(rule);
+      const next = idx >= 0 ? current.filter((_, i) => i !== idx) : current.filter((r) => r !== rule);
+      commit(setRules(next));
+    },
   };
 
   return [state, actions];

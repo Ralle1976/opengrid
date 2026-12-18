@@ -4,6 +4,7 @@ export const hyperlinksEn = {
   'cmd.data.hyperlink.insert': 'Insert Hyperlink',
   'cmd.data.hyperlink.edit': 'Edit Hyperlink',
   'cmd.data.hyperlink.remove': 'Remove Hyperlink',
+  'cmd.data.hyperlink.open': 'Open Hyperlink',
   'toolbar.hyperlink': 'Link',
   'toolbar.hyperlinkTitle': 'Insert or edit a hyperlink',
   'hyperlink.dialog.title': 'Insert Hyperlink',
@@ -39,4 +40,9 @@ export const hyperlinksEn = {
   'hyperlink.error.invalidUrl': 'Please enter a valid URL starting with http:// or https://',
   'hyperlink.error.invalidEmail': 'Please enter a valid email address',
   'hyperlink.error.invalidCell': 'Please enter a valid cell reference (e.g., Sheet1!A1)',
+  'hyperlink.follow': 'Open link',
+  'hyperlink.jumped': 'Jumped to {target}.',
+  'hyperlink.missingSheet': 'Sheet "{name}" does not exist in this workbook.',
+  'hyperlink.saved': 'Hyperlink saved on {ref}.',
+  'hyperlink.removed': 'Hyperlink removed from {ref}.',
 } as const;

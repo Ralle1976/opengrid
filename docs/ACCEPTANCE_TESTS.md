@@ -117,11 +117,15 @@
 ## 11. Wave G4 — Excel Pro Parity (v0.4.0)
 
 - **AT-74 Data Validation & In-Cell Dropdowns:** List (comma-separated values or sheet range e.g. `=Sheet1!$A$2:$A$10`), Whole Number, Decimal, Date, Text Length; operators between/notBetween/equal/notEqual/greaterThan/lessThan/greaterOrEqual/lessOrEqual; optional Input Prompt and Error Alert (stop/warning/info); interactive in-cell dropdown arrow + Alt+Down to pick value; validation on commit (stop blocks & reverts, warning/info notifies); Undo/Redo + session persistence + .xlsx `<dataValidations>` & .ods `table:content-validation` round-trip.
-- **AT-75 Cell Comments / Notes:** Red corner triangle indicator, hover/click preview, add/edit/delete via context menu / Review ribbon / Shift+F2, Comments overview drawer, Undo/Redo, .xlsx `xl/comments*.xml` & .ods `office:annotation` round-trip.
+- **AT-75 Cell Comments / Notes:** Red corner triangle indicator, hover/click preview, add/edit/delete via context menu / Insert ribbon / Shift+F2, Comments overview drawer, Undo/Redo, .xlsx `xl/comments*.xml` & .ods `office:annotation` round-trip.
 - **AT-76 Cell Hyperlinks:** Insert/Edit/Remove hyperlink (`Ctrl+Shift+K` / Insert ribbon / context menu) for strict `https://`, `http://`, `mailto:` URLs (rejecting `javascript:`/`data:`/`vbscript:`) or internal sheet/cell jumps (`#Summary!A1`); clickable link interaction; .xlsx/.ods round-trip.
 - **AT-77 Data Tools Pro, Goal Seek & Formatting Depth:** Remove Duplicates (column checkboxes, header toggle, summary notice, 1-step Undo); Text to Columns (comma/semicolon/tab/space/custom delimiter, live preview, splits into adjacent columns, 1-step Undo); Goal Seek (Set cell, To value, By changing cell — iterative bisection/secant solver over HyperFormula with convergence tolerance + max iterations + clear failure message + 1-step Undo); Formatting Depth: Underline, Strikethrough, Vertical alignment (top/middle/bottom), Scientific (`0.00E+00`) & Accounting number format presets persisted in .xlsx/.ods + Undo.
 - **AT-78 Sheet Protection & Grid Virtualization:** Toggle Sheet Protection (per-cell locked default true, unlocked cells editable, protected edit shows clear localized notice, .xlsx `<sheetProtection>` round-trip); Row/column viewport virtualization with overscan for large sheets (2000+ rows) preserving keyboard jumps, freeze panes, merged cells, Playwright proofs.
 - **AT-79 Localization:** All new UI labels/notices fully translated in both EN and DE catalogues (`src/i18n/catalogues/`); parity test validates key coverage.
 - **AT-80 Traceability:** New AT-* criteria and `src/core/acceptanceEvidence.g4.ts` entries added atomically with their tests (`acceptanceCoverage.test.ts` stays green).
+
+## 12. Wave G5 — Help Center, Walkthroughs & Static Manual
+
+- **AT-81 Help Center, Walkthroughs & Offline Manual:** Clicking `?`, pressing `F1`/`Ctrl+/`, or navigating to `?help=1#shortcuts|formulas|videos|glossary` opens the four-tab Help Center with cross-tab search, working command shortcuts, clickable formula recipes, six silent `.webm`/`.mp4` walkthroughs with DE/EN WebVTT captions, glossary/FAQ, and synchronized zero-script `public/hilfe.html` & `public/help.html` manuals verified by `npm run docs:check-drift`.
 
 

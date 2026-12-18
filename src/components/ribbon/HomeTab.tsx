@@ -7,6 +7,9 @@ import {
   ClipboardPaste,
   Bold,
   Italic,
+  Underline,
+  Strikethrough,
+  SlidersHorizontal,
   Type,
   PaintBucket,
   AlignLeft,
@@ -40,6 +43,9 @@ export const HomeTab: React.FC<FormatToolbarProps> = ({
   onPaste,
   onToggleBold,
   onToggleItalic,
+  onToggleUnderline,
+  onToggleStrikethrough,
+  onOpenFormatDepth,
   onSetAlign,
   onSetNumFmt,
   onSetFontColor,
@@ -134,6 +140,26 @@ export const HomeTab: React.FC<FormatToolbarProps> = ({
                 >
                   <Italic size={14} />
                 </button>
+                <button
+                  type="button"
+                  className={`og-btn og-btn-icon ${activeStyle.underline ? 'og-btn-active' : ''}`}
+                  onClick={onToggleUnderline}
+                  title={t('toolbar.underlineTitle')}
+                  aria-label={t('toolbar.underline')}
+                  aria-pressed={Boolean(activeStyle.underline)}
+                >
+                  <Underline size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={`og-btn og-btn-icon ${activeStyle.strike ? 'og-btn-active' : ''}`}
+                  onClick={onToggleStrikethrough}
+                  title={t('toolbar.strikethroughTitle')}
+                  aria-label={t('toolbar.strikethrough')}
+                  aria-pressed={Boolean(activeStyle.strike)}
+                >
+                  <Strikethrough size={14} />
+                </button>
                 <ColorPickerButton
                   icon={<Type size={14} />}
                   labelKey="toolbar.fontColor"
@@ -227,7 +253,18 @@ export const HomeTab: React.FC<FormatToolbarProps> = ({
                   <option value="date">{t('toolbar.fmtDate')}</option>
                   <option value="datetime">{t('toolbar.fmtDateTime')}</option>
                   <option value="time">{t('toolbar.fmtTime')}</option>
+                  <option value="scientific">{t('toolbar.fmtScientific')}</option>
+                  <option value="accounting">{t('toolbar.fmtAccounting')}</option>
                 </ToolbarSelect>
+                <button
+                  type="button"
+                  className="og-btn og-btn-icon"
+                  onClick={onOpenFormatDepth}
+                  title={t('toolbar.formatDepthTitle')}
+                  aria-label={t('toolbar.formatDepth')}
+                >
+                  <SlidersHorizontal size={14} />
+                </button>
               </div>
               <span className="og-ribbon-group-label">{t('ribbon.group.number')}</span>
             </div>

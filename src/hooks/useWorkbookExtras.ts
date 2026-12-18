@@ -41,5 +41,14 @@ export interface ExtrasContext {
 
 /** The features of the cells and the tools of the sheet, raised on the same view of the workbook. */
 export function useWorkbookExtras(context: ExtrasContext) {
-  return { ...useCellExtras(context), ...useProTools(context) };
+  const cell = useCellExtras(context);
+  const pro = useProTools(context);
+  return {
+    ...cell,
+    ...pro,
+    cellExtras: {
+      ...cell.cellExtras,
+      openFormatDepth: pro.openFormatDepth,
+    },
+  };
 }

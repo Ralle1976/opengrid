@@ -75,4 +75,8 @@ export const validationDe: Record<keyof typeof validationEn, string> = {
   'validation.rangeHint': 'Einen Bereich wie A1:A10 eingeben',
   'validation.ok': 'OK',
   'validation.listPlaceholder': 'z. B. A,B,C oder =Blatt1!$A$1:$A$10',
+  'validation.error.rejected': 'Der eingegebene Wert entspricht nicht der Validierungsregel dieser Zelle.',
+  'validation.list.empty': 'Keine Listeneinträge verfügbar.',
+  'validation.dropdownAria': 'Zulässigen Wert auswählen',
+  'validation.saved': 'Validierungsregeln aktualisiert.',
 };

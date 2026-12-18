@@ -1,77 +1,71 @@
 import React from 'react';
+import type { useWorkbookController } from '../hooks/useWorkbookController';
 import { RemoveDuplicatesDialog } from './RemoveDuplicatesDialog';
 import { TextToColumnsDialog } from './TextToColumnsDialog';
 import { GoalSeekDialog } from './GoalSeekDialog';
 import { FormatDepthDialog } from './FormatDepthDialog';
 
 interface DataToolsDialogsProps {
-  ctrl: {
-    activeSheet: any;
-    selection: any;
-    t: (key: string, vars?: Record<string, string | number>) => string;
-    showRemoveDuplicates: boolean;
-    setShowRemoveDuplicates: (show: boolean) => void;
-    showTextToColumns: boolean;
-    setShowTextToColumns: (show: boolean) => void;
-    showGoalSeek: boolean;
-    setShowGoalSeek: (show: boolean) => void;
-    showFormatDepth: boolean;
-    setShowFormatDepth: (show: boolean) => void;
-    returnFocusRef: React.RefObject<HTMLElement | null>;
-  };
+  ctrl: ReturnType<typeof useWorkbookController>;
+  returnFocusRef: React.RefObject<HTMLElement | null>;
 }
 
-export const DataToolsDialogs: React.FC<DataToolsDialogsProps> = ({ ctrl }) => {
-  const { activeSheet, selection, returnFocusRef } = ctrl;
+export const DataToolsDialogs: React.FC<DataToolsDialogsProps> = ({ ctrl, returnFocusRef }) => {
+  const { activeSheet, selection, dataToolsState, dataToolsActions, t } = ctrl;
+  if (!activeSheet) return null;
 
-  // Remove Duplicates Dialog
-  if (ctrl.showRemoveDuplicates && activeSheet) {
+  const translate = (key: string, vars?: Record<string, string | number>) =>
+    t(key as never, vars);
+
+  if (dataToolsState.showRemoveDuplicates) {
     return (
       <RemoveDuplicatesDialog
         sheet={activeSheet}
         selection={selection}
-        onClose={() => ctrl.setShowRemoveDuplicates(false)}
+        onApply={ctrl.runRemoveDuplicates}
+        onClose={dataToolsActions.closeRemoveDuplicates}
         returnFocusRef={returnFocusRef}
-        t={ctrl.t}
+        t={translate}
       />
     );
   }
 
-  // Text to Columns Dialog
-  if (ctrl.showTextToColumns && activeSheet) {
+  if (dataToolsState.showTextToColumns) {
     return (
       <TextToColumnsDialog
         sheet={activeSheet}
         selection={selection}
-        onClose={() => ctrl.setShowTextToColumns(false)}
+        readCellDisplay={(row, col) => ctrl.engine.cellDisplay(ctrl.activeSheetIndex, row, col)}
+        onApply={ctrl.runTextToColumns}
+        onClose={dataToolsActions.closeTextToColumns}
         returnFocusRef={returnFocusRef}
-        t={ctrl.t}
+        t={translate}
       />
     );
   }
 
-  // Goal Seek Dialog
-  if (ctrl.showGoalSeek && activeSheet) {
+  if (dataToolsState.showGoalSeek) {
     return (
       <GoalSeekDialog
         sheet={activeSheet}
         selection={selection}
-        onClose={() => ctrl.setShowGoalSeek(false)}
+        onApply={ctrl.runGoalSeek}
+        onClose={dataToolsActions.closeGoalSeek}
         returnFocusRef={returnFocusRef}
-        t={ctrl.t}
+        t={translate}
       />
     );
   }
 
-  // Format Depth Dialog
-  if (ctrl.showFormatDepth && activeSheet) {
+  if (dataToolsState.showFormatDepth) {
     return (
       <FormatDepthDialog
         sheet={activeSheet}
         selection={selection}
-        onClose={() => ctrl.setShowFormatDepth(false)}
+        onApply={ctrl.applyFormatDepth}
+        onClose={dataToolsActions.closeFormatDepth}
         returnFocusRef={returnFocusRef}
-        t={ctrl.t}
+        t={translate}
       />
     );
   }

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { X } from 'lucide-react';
 import { SuiteModal } from './SuiteModal';
 import type { CellComment } from '../types/comments';
+import type { CellAddress } from '../types/grid';
 import { colIndexToLabel } from '../engine/address';
 
 interface CommentsDrawerProps {
@@ -8,6 +10,12 @@ interface CommentsDrawerProps {
   comments: (CellComment & { row: number; col: number })[];
   /** The name of the active sheet. */
   sheetName: string;
+  /** Currently selected cell for adding a new comment when empty. */
+  activeCell?: CellAddress;
+  /** Called to jump to a commented cell. */
+  onJumpToCell?: (row: number, col: number) => void;
+  /** Called to open the comment editor on a cell. */
+  onAddNew?: (cell: CellAddress) => void;
   /** Called when a comment is updated. */
   onUpdate: (row: number, col: number, text: string, author?: string) => void;
   /** Called when a comment is deleted. */
@@ -22,6 +30,9 @@ interface CommentsDrawerProps {
 export const CommentsDrawer: React.FC<CommentsDrawerProps> = ({
   comments,
   sheetName,
+  activeCell = { row: 0, col: 0 },
+  onJumpToCell,
+  onAddNew,
   onUpdate,
   onDelete,
   onClose,
@@ -46,28 +57,45 @@ export const CommentsDrawer: React.FC<CommentsDrawerProps> = ({
   };
 
   const handleDeleteComment = (row: number, col: number) => {
-    if (window.confirm(t('comment.delete.confirm'))) {
-      onDelete(row, col);
-      if (editingComment?.row === row && editingComment?.col === col) {
-        setEditingComment(null);
-      }
+    onDelete(row, col);
+    if (editingComment?.row === row && editingComment?.col === col) {
+      setEditingComment(null);
     }
   };
 
   const formatRef = (row: number, col: number) => `${colIndexToLabel(col)}${row + 1}`;
+  const title = `${t('comment.drawer.title')} — ${sheetName}`;
 
   return (
     <SuiteModal
-      ariaLabel={`${t('comment.drawer.title')} — ${sheetName}`}
+      ariaLabel={title}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
-      className="og-comments-drawer"
+      className="og-modal-shell og-comments-drawer"
     >
-      <div className="og-comments-drawer-content">
+      <div className="og-modal-head">
+        <h2>{title}</h2>
+        <button
+          type="button"
+          className="og-btn og-btn-icon og-modal-close"
+          onClick={onClose}
+          aria-label={t('common.close')}
+        >
+          <X size={15} />
+        </button>
+      </div>
+      <div className="og-modal-body og-comments-drawer-content">
         {comments.length === 0 ? (
           <div className="og-comments-empty">
             <p>{t('comment.drawer.empty')}</p>
-            <button type="button" className="og-btn og-btn-primary" onClick={() => setEditingComment({ row: 0, col: 0 })}>
+            <button
+              type="button"
+              className="og-btn og-btn-primary"
+              onClick={() => {
+                onClose();
+                onAddNew?.(activeCell);
+              }}
+            >
               {t('comment.drawer.addNew')}
             </button>
           </div>
@@ -78,7 +106,7 @@ export const CommentsDrawer: React.FC<CommentsDrawerProps> = ({
                 {editingComment?.row === comment.row && editingComment?.col === comment.col ? (
                   <div className="og-comment-edit">
                     <textarea
-                      value={newCommentText || comment.text}
+                      value={newCommentText}
                       onChange={(e) => setNewCommentText(e.target.value)}
                       className="og-comment-edit-textarea"
                       autoFocus
@@ -86,16 +114,20 @@ export const CommentsDrawer: React.FC<CommentsDrawerProps> = ({
                     />
                     <input
                       type="text"
-                      value={newCommentAuthor ?? comment.author ?? ''}
+                      value={newCommentAuthor}
                       onChange={(e) => setNewCommentAuthor(e.target.value)}
                       placeholder={t('comment.author')}
                       className="og-comment-edit-author"
                     />
                     <div className="og-comment-edit-actions">
-                      <button type="button" className="og-btn og-btn-primary og-btn-sm" onClick={() => handleSaveComment(comment.row, comment.col, newCommentText, newCommentAuthor || undefined)}>
+                      <button
+                        type="button"
+                        className="og-btn og-btn-primary"
+                        onClick={() => handleSaveComment(comment.row, comment.col, newCommentText, newCommentAuthor || undefined)}
+                      >
                         {t('validation.save')}
                       </button>
-                      <button type="button" className="og-btn og-btn-secondary og-btn-sm" onClick={handleCancelEdit}>
+                      <button type="button" className="og-btn" onClick={handleCancelEdit}>
                         {t('validation.cancel')}
                       </button>
                     </div>
@@ -108,10 +140,34 @@ export const CommentsDrawer: React.FC<CommentsDrawerProps> = ({
                     </div>
                     <div className="og-comment-text">{comment.text}</div>
                     <div className="og-comment-actions">
-                      <button type="button" className="og-btn og-btn-ghost og-btn-sm" onClick={() => setEditingComment({ row: comment.row, col: comment.col })}>
+                      {onJumpToCell && (
+                        <button
+                          type="button"
+                          className="og-btn"
+                          onClick={() => {
+                            onJumpToCell(comment.row, comment.col);
+                            onClose();
+                          }}
+                        >
+                          {t('comment.drawer.jump')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="og-btn"
+                        onClick={() => {
+                          setEditingComment({ row: comment.row, col: comment.col });
+                          setNewCommentText(comment.text);
+                          setNewCommentAuthor(comment.author ?? '');
+                        }}
+                      >
                         {t('cmd.data.comment.edit')}
                       </button>
-                      <button type="button" className="og-btn og-btn-ghost og-btn-sm og-btn-danger" onClick={() => handleDeleteComment(comment.row, comment.col)}>
+                      <button
+                        type="button"
+                        className="og-btn og-btn-danger"
+                        onClick={() => handleDeleteComment(comment.row, comment.col)}
+                      >
                         {t('cmd.data.comment.delete')}
                       </button>
                     </div>
@@ -121,6 +177,21 @@ export const CommentsDrawer: React.FC<CommentsDrawerProps> = ({
             ))}
           </ul>
         )}
+      </div>
+      <div className="og-modal-foot">
+        <button
+          type="button"
+          className="og-btn"
+          onClick={() => {
+            onClose();
+            onAddNew?.(activeCell);
+          }}
+        >
+          {t('comment.drawer.addNew')}
+        </button>
+        <button type="button" className="og-btn" onClick={onClose}>
+          {t('common.close')}
+        </button>
       </div>
     </SuiteModal>
   );

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { CellComment } from '../types/comments';
 
 interface CommentPopoverProps {
@@ -27,9 +27,31 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   t,
 }) => {
   const author = comment.author ?? t('comment.author');
-  
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [onClose]);
+
   return (
     <div
+      ref={rootRef}
       className="og-comment-popover"
       style={{ left: anchor.left, top: anchor.top }}
       role="dialog"

@@ -203,6 +203,29 @@ export function formatEvaluatedValue(
       case 'percent':
         display = PERCENT_FMT.format(val);
         break;
+      case 'scientific': {
+        const exp = val.toExponential(decimals ?? 2).replace('e', 'E');
+        display = locale === 'de' ? exp.replace('.', ',') : exp;
+        break;
+      }
+      case 'accounting': {
+        const formatter = currencyCode ? codeFormatterOf(currencyCode, locale) : null;
+        const formatAbs = (n: number) =>
+          formatter
+            ? formatter.format(n)
+            : currencyCode
+              ? `${PLAIN_FORMATTER[locale].format(n)} ${currencyCode.toUpperCase()}`
+              : CURRENCY_FORMATTER[locale].format(n);
+        if (val === 0) {
+          const sym = currencyCode ? (currencyCode.toUpperCase()) : CURRENCY_BY_LOCALE[locale].symbol;
+          display = `${sym} -`;
+        } else if (val < 0) {
+          display = `(${formatAbs(Math.abs(val))})`;
+        } else {
+          display = formatAbs(val);
+        }
+        break;
+      }
       case 'number':
         display =
           decimals === 0

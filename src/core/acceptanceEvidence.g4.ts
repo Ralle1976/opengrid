@@ -1,5 +1,5 @@
 /**
- * Where the Wave G4 — Excel Pro Parity criteria of docs/ACCEPTANCE_TESTS.md are proven.
+ * Where the Wave G4 — Excel Pro Parity and Wave G5 — Help Center criteria of docs/ACCEPTANCE_TESTS.md are proven.
  */
 export const G4_EVIDENCE: Record<string, { evidence: string[]; description: string }> = {
   'AT-74': {
@@ -12,37 +12,41 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/components/ValidationDialog.tsx',
       '/src/components/ValidationRuleEditor.tsx',
       '/src/components/ValidationListSourcePicker.tsx',
+      '/src/components/ValidationDropdownList.tsx',
       '/src/hooks/useValidationDialog.ts',
+      '/src/hooks/useCellExtras.ts',
+      '/src/hooks/useCellEdits.ts',
       '/src/components/GridCell.tsx',
-      '/src/components/FormulaBar.tsx',
+      '/src/components/SpreadsheetGrid.tsx',
       '/src/components/gridKeyboard.ts',
       '/src/components/GridContextMenu.tsx',
-      '/src/components/WorkbenchDialogs.tsx',
+      '/src/components/CellExtrasDialogs.tsx',
       '/src/hooks/useWorkbookController.ts',
       '/src/engine/io/featuresRoundtrip.test.ts',
     ],
     description:
       'Data Validation & In-Cell Dropdowns: list (comma-separated or sheet range), whole number, decimal, date, text length; operators between/notBetween/equal/notEqual/greater/less/greaterOrEqual/lessOrEqual; input prompt and error alert (stop/warning/info); interactive dropdown arrow + Alt+Down; validation on commit with stop blocking; Undo/Redo + session persistence + .xlsx <dataValidations> / .ods table:content-validation round-trip.',
   },
-'AT-75': {
+  'AT-75': {
     evidence: [
       '/src/engine/comments.ts',
       '/src/engine/comments.test.ts',
       '/src/engine/io/xlsxComments.ts',
       '/src/engine/io/odsComments.ts',
       '/src/components/CommentPopover.tsx',
+      '/src/components/CommentEditDialog.tsx',
       '/src/components/CommentsDrawer.tsx',
       '/src/hooks/useCommentDrawer.ts',
       '/src/components/GridCell.tsx',
       '/src/components/GridContextMenu.tsx',
-      '/src/components/WorkbenchDialogs.tsx',
+      '/src/components/CellExtrasDialogs.tsx',
       '/src/hooks/useWorkbookController.ts',
       '/src/engine/io/featuresRoundtrip.test.ts',
     ],
     description:
-      'Cell Comments / Notes: red corner triangle indicator, hover/click preview via CommentPopover, add/edit/delete via context menu / Review ribbon / Shift+F2, CommentsDrawer overview, Undo/Redo, .xlsx xl/comments*.xml & .ods office:annotation round-trip.',
+      'Cell Comments / Notes: red corner triangle indicator, popover preview, add/edit/delete via context menu / Insert ribbon / Shift+F2, CommentsDrawer overview, Undo/Redo, .xlsx xl/comments*.xml & .ods office:annotation round-trip.',
   },
-'AT-76': {
+  'AT-76': {
     evidence: [
       '/src/engine/hyperlinks.ts',
       '/src/engine/hyperlinks.test.ts',
@@ -52,7 +56,7 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/hooks/useHyperlinkDialog.ts',
       '/src/components/GridCell.tsx',
       '/src/components/GridContextMenu.tsx',
-      '/src/components/WorkbenchDialogs.tsx',
+      '/src/components/CellExtrasDialogs.tsx',
       '/src/hooks/useWorkbookController.ts',
       '/src/components/gridKeyboard.ts',
       '/src/engine/io/featuresRoundtrip.test.ts',
@@ -60,26 +64,28 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
     description:
       'Cell Hyperlinks: insert/edit/remove via Ctrl+Shift+K / Insert ribbon / context menu; strict https://, http://, mailto: URLs (rejecting javascript:/data:/vbscript:) and internal sheet/cell jumps (#Summary!A1); clickable link interaction; .xlsx relationships+hyperlinks & .ods xlink:href round-trip.',
   },
-'AT-77': {
+  'AT-77': {
     evidence: [
       '/src/engine/dataTools.ts',
       '/src/engine/dataTools.test.ts',
       '/src/engine/goalSeek.ts',
       '/src/engine/goalSeek.test.ts',
+      '/src/engine/address.ts',
       '/src/components/DataToolsDialogs.tsx',
       '/src/components/RemoveDuplicatesDialog.tsx',
       '/src/components/TextToColumnsDialog.tsx',
       '/src/components/GoalSeekDialog.tsx',
       '/src/components/FormatDepthDialog.tsx',
       '/src/hooks/useDataToolsDialogs.ts',
+      '/src/hooks/useProTools.ts',
       '/src/components/GridContextMenu.tsx',
-      '/src/components/WorkbenchDialogs.tsx',
+      '/src/components/ProToolsDialogs.tsx',
       '/src/hooks/useWorkbookController.ts',
     ],
     description:
       'Data Tools Pro, Goal Seek & Formatting Depth: Remove Duplicates (column checkboxes, header toggle, summary notice, 1-step Undo); Text to Columns (comma/semicolon/tab/space/custom delimiter with live preview, splits into adjacent columns, 1-step Undo); Goal Seek (Set cell, To value, By changing cell — iterative bisection/secant solver over HyperFormula with convergence tolerance + max iterations + clear failure message + 1-step Undo); Formatting Depth (Underline, Strikethrough, Vertical alignment top/middle/bottom, Scientific 0.00E+00 & Accounting number format presets, persisted in .xlsx/.ods + Undo).',
   },
-'AT-78': {
+  'AT-78': {
     evidence: [
       '/src/engine/protection.ts',
       '/src/engine/protection.test.ts',
@@ -87,30 +93,19 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/engine/io/odsProtection.ts',
       '/src/components/SheetProtectionDialog.tsx',
       '/src/hooks/useSheetProtection.ts',
-      '/src/components/GridCell.tsx',
-      '/src/components/GridContextMenu.tsx',
-      '/src/components/WorkbenchDialogs.tsx',
-      '/src/hooks/useWorkbookController.ts',
+      '/src/components/SheetTabsBar.tsx',
+      '/src/components/ProToolsDialogs.tsx',
       '/src/engine/engineWrites.ts',
-    ],
-    description:
-      'Sheet Protection: toggle protection (per-cell locked flag default true, unlocked cells editable, protected edit shows clear localized notice), .xlsx <sheetProtection> & .ods table:protected round-trip.',
-  },
-  'AT-79': {
-    evidence: [
       '/src/components/useVirtualGrid.ts',
+      '/src/components/useGridVirtualWindow.ts',
       '/src/components/SpreadsheetGrid.tsx',
       '/src/components/GridBody.tsx',
-      '/src/components/GridRowHead.tsx',
-      '/src/components/GridColumnHeads.tsx',
-      '/src/components/useFrozenBand.ts',
-      '/src/components/mergeLayout.ts',
-      '/src/components/gridKeyboard.ts',
+      '/src/components/gridScroll.ts',
     ],
     description:
-      'Grid Viewport Virtualization: lightweight row/column viewport windowing with overscan in SpreadsheetGrid so large sheets (2000+ rows) render only visible rows + overscan smoothly without breaking keyboard jumps, freeze panes, merged cells, or Playwright proofs.',
+      'Sheet Protection & Grid Virtualization: toggle protection (per-cell locked flag default true, unlocked cells editable, protected edit shows clear localized notice, tab/status badge, .xlsx <sheetProtection> & .ods table:protected round-trip); row viewport virtualization with overscan and spacer rows preserving keyboard jumps, freeze panes, and merged cells.',
   },
-  'AT-80': {
+  'AT-79': {
     evidence: [
       '/src/i18n/catalogues/en/validation.ts',
       '/src/i18n/catalogues/de/validation.ts',
@@ -126,5 +121,30 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
     ],
     description:
       'Localization: All new UI labels/notices for Wave G4 features fully translated in both EN and DE catalogues; parity test validates key coverage.',
+  },
+  'AT-80': {
+    evidence: [
+      '/src/core/acceptanceEvidence.ts',
+      '/src/core/acceptanceEvidence.g4.ts',
+      '/src/i18n/parity.test.ts',
+      '/src/help/helpContent.test.ts',
+    ],
+    description:
+      'Traceability: All AT-* criteria and acceptanceEvidence modules remain 100% synchronized with docs/ACCEPTANCE_TESTS.md.',
+  },
+  'AT-81': {
+    evidence: [
+      '/src/components/help/HelpCenterModal.tsx',
+      '/src/components/help/HelpShortcutsTab.tsx',
+      '/src/components/help/HelpFormulasTab.tsx',
+      '/src/components/help/HelpVideosTab.tsx',
+      '/src/components/help/HelpGlossaryTab.tsx',
+      '/src/help/helpContent.ts',
+      '/src/help/helpContent.test.ts',
+      '/src/help/helpSearch.test.ts',
+      '/src/App.helpDeepLink.test.tsx',
+    ],
+    description:
+      'Help Center, Walkthroughs & Offline Manual (Wave G5): four-tab help modal (Shortcuts, Formulas, Videos, Glossary) with unified search, ?help=1#tab deep links, six silent WebM/MP4 walkthroughs with DE/EN WebVTT captions, and script-free static HTML manuals verified by docs:check-drift.',
   },
 };

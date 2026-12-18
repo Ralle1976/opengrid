@@ -54,7 +54,7 @@ Examples & Demos in the top bar offers a blank workbook. Delete all in the top b
 **The videos have no voice. Is that intended?**  
 Yes. The walkthroughs are silent recordings with captions in German and English; they need no sound to be followed. A spoken track can be added to the same files later.
 **Where are data validation, comments, hyperlinks and sheet protection?**  
-In the repository, but not yet in the interface: no ribbon, menu or key opens them. The help lists them as pending and says what they are to do on the wiki page Excel-Pro-Features-G4.
+In the Data, Insert and Home tabs of the ribbon, in the cell context menu and in the command palette (Ctrl+K): Shift+F2 edits a comment, Ctrl+Shift+K opens hyperlinks, and Alt+Down opens a validation dropdown.
 **Where do I report a mistake?**  
 In the issues of the repository on GitHub. A security problem goes the way SECURITY.md describes, so that it is not public before it is fixed.
 <!-- opengrid:faq:end -->

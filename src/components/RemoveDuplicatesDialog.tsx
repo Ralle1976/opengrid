@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
 import { SuiteModal } from './SuiteModal';
 import type { SheetMeta, CellRange } from '../types/grid';
 import { colIndexToLabel } from '../engine/address';
@@ -6,6 +7,7 @@ import { colIndexToLabel } from '../engine/address';
 interface RemoveDuplicatesDialogProps {
   sheet: SheetMeta;
   selection: CellRange;
+  onApply: (columns: number[], hasHeader: boolean) => { removed: number; remaining: number };
   onClose: () => void;
   returnFocusRef: React.RefObject<HTMLElement | null>;
   t: (key: string, vars?: Record<string, string | number>) => string;
@@ -14,6 +16,7 @@ interface RemoveDuplicatesDialogProps {
 export const RemoveDuplicatesDialog: React.FC<RemoveDuplicatesDialogProps> = ({
   sheet: _sheet,
   selection,
+  onApply,
   onClose,
   returnFocusRef,
   t,
@@ -24,8 +27,6 @@ export const RemoveDuplicatesDialog: React.FC<RemoveDuplicatesDialogProps> = ({
 
   useEffect(() => {
     const norm = {
-      minRow: Math.min(selection.start.row, selection.end.row),
-      maxRow: Math.max(selection.start.row, selection.end.row),
       minCol: Math.min(selection.start.col, selection.end.col),
       maxCol: Math.max(selection.start.col, selection.end.col),
     };
@@ -41,10 +42,15 @@ export const RemoveDuplicatesDialog: React.FC<RemoveDuplicatesDialogProps> = ({
   const handleClearAll = () => setColumns((prev) => prev.map(() => false));
 
   const handleRemove = () => {
-    const selectedCount = columns.filter(Boolean).length;
-    if (selectedCount === 0) return;
-    // In a real implementation, this would call the engine's remove duplicates function
-    setResult({ duplicates: 5, remaining: 20 });
+    const selectedOffsets = columns
+      .map((checked, idx) => (checked ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (selectedOffsets.length === 0) return;
+    const outcome = onApply(selectedOffsets, hasHeader);
+    setResult({ duplicates: outcome.removed, remaining: outcome.remaining });
+    if (outcome.removed > 0) {
+      onClose();
+    }
   };
 
   return (
@@ -52,15 +58,27 @@ export const RemoveDuplicatesDialog: React.FC<RemoveDuplicatesDialogProps> = ({
       ariaLabel={t('dataTools.removeDuplicates.dialogTitle')}
       onClose={onClose}
       returnFocusRef={returnFocusRef}
-      className="og-data-tools-dialog"
+      className="og-modal-shell og-data-tools-dialog"
     >
-      <div className="og-data-tools-content">
+      <div className="og-modal-head">
+        <h2>{t('dataTools.removeDuplicates.dialogTitle')}</h2>
+        <button
+          type="button"
+          className="og-btn og-btn-icon og-modal-close"
+          onClick={onClose}
+          aria-label={t('common.close')}
+        >
+          <X size={15} />
+        </button>
+      </div>
+      <div className="og-modal-body og-data-tools-content">
         <p className="og-data-tools-description">{t('dataTools.removeDuplicates.selectColumns')}</p>
-        
+
         <div className="og-data-tools-column-list">
           <div className="og-data-tools-column-header">
             <input
               type="checkbox"
+              aria-label={t('dataTools.removeDuplicates.selectAll')}
               checked={columns.every(Boolean) && columns.length > 0}
               onChange={(e) => (e.target.checked ? handleSelectAll() : handleClearAll())}
             />
@@ -88,11 +106,11 @@ export const RemoveDuplicatesDialog: React.FC<RemoveDuplicatesDialogProps> = ({
             checked={hasHeader}
             onChange={(e) => setHasHeader(e.target.checked)}
           />
-          {t('dataTools.removeDuplicates.hasHeader')}
+          <span>{t('dataTools.removeDuplicates.hasHeader')}</span>
         </label>
 
         {result && (
-          <div className="og-data-tools-result">
+          <div className="og-data-tools-result" role="status">
             {result.duplicates > 0 ? (
               <p>{t('dataTools.removeDuplicates.duplicateCount', { count: result.duplicates, remaining: result.remaining })}</p>
             ) : (
@@ -100,12 +118,19 @@ export const RemoveDuplicatesDialog: React.FC<RemoveDuplicatesDialogProps> = ({
             )}
           </div>
         )}
-
-        <div className="og-data-tools-actions">
-          <button type="button" className="og-btn og-btn-secondary" onClick={onClose}>
+      </div>
+      <div className="og-modal-foot">
+        <span />
+        <div className="og-modal-foot-actions">
+          <button type="button" className="og-btn" onClick={onClose}>
             {t('dataTools.cancel')}
           </button>
-          <button type="button" className="og-btn og-btn-primary" onClick={handleRemove} disabled={!columns.some(Boolean)}>
+          <button
+            type="button"
+            className="og-btn og-btn-primary"
+            onClick={handleRemove}
+            disabled={!columns.some(Boolean)}
+          >
             {t('dataTools.ok')}
           </button>
         </div>

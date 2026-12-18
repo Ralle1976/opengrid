@@ -34,6 +34,10 @@ export function useStyleActions({
       commit(engine.updateRangeStyle(activeSheetIndex, selection, { bold: !activeStyle.bold })),
     handleToggleItalic: () =>
       commit(engine.updateRangeStyle(activeSheetIndex, selection, { italic: !activeStyle.italic })),
+    handleToggleUnderline: () =>
+      commit(engine.updateRangeStyle(activeSheetIndex, selection, { underline: !activeStyle.underline })),
+    handleToggleStrikethrough: () =>
+      commit(engine.updateRangeStyle(activeSheetIndex, selection, { strike: !activeStyle.strike })),
     handleSetAlign: (align: HorizontalAlign) =>
       commit(engine.updateRangeStyle(activeSheetIndex, selection, { align })),
     // Picking a format again starts the money over: the styles merge by spread, so the code

@@ -75,9 +75,7 @@ What the browser keeps and how the app is built is in [Privacy and architecture]
 
 ## What OpenGrid does not have (yet)
 
-Arbitrary multi-cell formula expressions in conditional-formatting rules (value rules support cross-sheet `=` threshold cell references).
-
-Data validation, hyperlinks, comments, sheet protection, remove duplicates, text to columns, goal seek, a format dialog for number format codes, and a virtualised grid: the code of wave G4 for these is in the repository — engine, file formats and dialogs — but no ribbon button, menu entry or key opens it, and the grid shows nothing of them. The help center therefore lists every one of them as pending. What each can already do, and what is missing before you can use it, is in [Excel Pro features (G4)](Excel-Pro-Features-G4.md).
+Arbitrary multi-cell formula expressions in conditional-formatting rules (value rules support cross-sheet `=` threshold cell references). Native Excel/Calc chart objects and native `pivotCache` objects remain out of scope; OpenGrid stores charts and pivot definitions in its own namespace alongside real cell values. All [Wave G4 Excel Pro features](Excel-Pro-Features-G4.md) (data validation, comments, hyperlinks, sheet protection, remove duplicates, text to columns, goal seek, deeper formats, and grid row virtualization) are live in the ribbon, context menus, and Command Palette.
 
 What is deliberately out of scope and what is planned is in [the specification wall](https://github.com/Ralle1976/opengrid/blob/main/docs/SPEC_WALL.md) and the [roadmap](https://github.com/Ralle1976/opengrid/blob/main/ROADMAP.md).
 

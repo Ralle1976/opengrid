@@ -66,6 +66,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
   onUnhideCols,
   canUnhideRows,
   canUnhideCols,
+  cells,
   onClose,
 }) => {
   const { t } = useI18n();
@@ -87,7 +88,42 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
   );
 
   if (target.kind === 'cell') {
+    const addr = { row: target.row, col: target.col };
+    const hasComment = cells?.hasComment?.(target.row, target.col) ?? false;
+    const hasLink = cells?.hasLink?.(target.row, target.col) ?? false;
     entries.push({ id: 'sort', label: t('menu.sort'), onSelect: () => onSort(target.row, target.col) });
+    if (cells) {
+      entries.push(
+        { id: 'sep-cell-extras', label: '', separator: true },
+        {
+          id: 'comment',
+          label: t(hasComment ? 'cmd.data.comment.edit' : 'cmd.data.comment.add'),
+          onSelect: () => cells.editComment?.(addr),
+        },
+        {
+          id: 'hyperlink',
+          label: t(hasLink ? 'cmd.data.hyperlink.edit' : 'cmd.data.hyperlink.insert'),
+          onSelect: () => cells.editHyperlink?.(addr),
+        },
+        ...(hasLink
+          ? [{
+              id: 'follow-link',
+              label: t('hyperlink.follow'),
+              onSelect: () => cells.followLink?.(addr),
+            }]
+          : []),
+        {
+          id: 'validation',
+          label: t('validation.dialog.title'),
+          onSelect: () => cells.openValidation?.(),
+        },
+        {
+          id: 'format-depth',
+          label: t('dataTools.formatDepth.title'),
+          onSelect: () => cells.openFormatDepth?.(),
+        }
+      );
+    }
   }
 
   if (target.kind === 'column') {

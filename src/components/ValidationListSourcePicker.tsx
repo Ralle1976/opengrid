@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { SuiteModal } from './SuiteModal';
 
 interface ValidationListSourcePickerProps {
+  /** Sheet names available in the workbook. */
+  sheetNames?: string[];
   /** Called when a range is picked. */
   onPick: (range: string) => void;
   /** Called when the picker is cancelled. */
@@ -10,6 +12,7 @@ interface ValidationListSourcePickerProps {
 }
 
 export const ValidationListSourcePicker: React.FC<ValidationListSourcePickerProps> = ({
+  sheetNames = [],
   onPick,
   onCancel,
   t,
@@ -18,9 +21,16 @@ export const ValidationListSourcePicker: React.FC<ValidationListSourcePickerProp
   const [rangeInput, setRangeInput] = useState<string>('');
 
   const handleSubmit = () => {
-    if (!rangeInput.trim()) return;
-    const range = selectedSheet === 'current' ? rangeInput.trim() : `'${selectedSheet}'!${rangeInput.trim()}`;
-    onPick(range);
+    const cleanRange = rangeInput.trim().replace(/^=/, '');
+    if (!cleanRange) return;
+    if (selectedSheet === 'current') {
+      onPick(`=${cleanRange}`);
+      return;
+    }
+    const quoted = /^[A-Za-z0-9_]+$/.test(selectedSheet)
+      ? selectedSheet
+      : `'${selectedSheet.replace(/'/g, "''")}'`;
+    onPick(`=${quoted}!${cleanRange}`);
   };
 
   return (
@@ -28,24 +38,33 @@ export const ValidationListSourcePicker: React.FC<ValidationListSourcePickerProp
       ariaLabel={t('validation.pickRangeTitle')}
       onClose={onCancel}
       returnFocusRef={{ current: null }}
-      className="og-validation-source-picker"
+      className="og-modal-shell og-validation-source-picker"
     >
-      <div className="og-source-picker-content">
+      <div className="og-modal-head">
+        <h2>{t('validation.pickRangeTitle')}</h2>
+      </div>
+      <div className="og-modal-body og-source-picker-content">
         <div className="og-source-picker-field">
-          <label>{t('validation.sheet')}</label>
+          <label htmlFor="og-source-sheet">{t('validation.sheet')}</label>
           <select
+            id="og-source-sheet"
             value={selectedSheet}
             onChange={(e) => setSelectedSheet(e.target.value)}
             className="og-source-picker-select"
           >
             <option value="current">{t('validation.currentSheet')}</option>
-            {/* In real implementation, sheets would be listed here */}
+            {sheetNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
           </select>
         </div>
 
         <div className="og-source-picker-field">
-          <label>{t('validation.range')}</label>
+          <label htmlFor="og-source-range">{t('validation.range')}</label>
           <input
+            id="og-source-range"
             type="text"
             value={rangeInput}
             onChange={(e) => setRangeInput(e.target.value)}
@@ -56,7 +75,7 @@ export const ValidationListSourcePicker: React.FC<ValidationListSourcePickerProp
         </div>
 
         <div className="og-source-picker-actions">
-          <button type="button" className="og-btn og-btn-secondary" onClick={onCancel}>
+          <button type="button" className="og-btn" onClick={onCancel}>
             {t('validation.cancel')}
           </button>
           <button type="button" className="og-btn og-btn-primary" onClick={handleSubmit}>

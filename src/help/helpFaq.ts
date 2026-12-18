@@ -86,8 +86,8 @@ export const FAQ: readonly HelpFaq[] = [
     id: 'missing-pro-tools',
     question: { en: 'Where are data validation, comments, hyperlinks and sheet protection?', de: 'Wo sind Datenvalidierung, Kommentare, Hyperlinks und Blattschutz?' },
     answer: {
-      en: 'In the repository, but not yet in the interface: no ribbon, menu or key opens them. The help lists them as pending and says what they are to do on the wiki page Excel-Pro-Features-G4.',
-      de: 'Im Repository, aber noch nicht in der Oberfläche: kein Menüband, kein Menü und keine Taste öffnet sie. Die Hilfe führt sie als ausstehend und sagt auf der Wiki-Seite Excel-Pro-Features-G4, was sie tun sollen.',
+      en: 'In the Data, Insert and Home tabs of the ribbon, in the cell context menu and in the command palette (Ctrl+K): Shift+F2 edits a comment, Ctrl+Shift+K opens hyperlinks, and Alt+Down opens a validation dropdown.',
+      de: 'In den Reitern Daten, Einfügen und Start des Menübands, im Zell-Kontextmenü und in der Befehlspalette (Ctrl+K): Shift+F2 bearbeitet einen Kommentar, Ctrl+Shift+K öffnet Hyperlinks und Alt+Pfeil nach unten öffnet eine Validierungsliste.',
     },
   },
   {

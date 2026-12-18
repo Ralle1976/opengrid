@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { CellHyperlink } from '../types/hyperlinks';
 import type { CellAddress } from '../types/grid';
 
@@ -15,22 +16,32 @@ export interface HyperlinkDialogActions {
 }
 
 export function useHyperlinkDialog(
-  _getLink: (cell: CellAddress) => CellHyperlink | undefined,
-  _setLink: (cell: CellAddress, link: CellHyperlink | undefined) => void
+  getLink: (cell: CellAddress) => CellHyperlink | undefined,
+  setLink: (cell: CellAddress, link: CellHyperlink | undefined) => void
 ): [HyperlinkDialogState, HyperlinkDialogActions] {
-  // This is a placeholder implementation - the actual implementation would
-  // integrate with the workbook controller state
+  const [cell, setCell] = useState<CellAddress | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
   const state: HyperlinkDialogState = {
-    isOpen: false,
-    currentLink: undefined,
-    cell: null,
+    isOpen,
+    currentLink: isOpen && cell ? getLink(cell) : undefined,
+    cell,
   };
 
   const actions: HyperlinkDialogActions = {
-    openHyperlinkDialog: () => {},
-    closeHyperlinkDialog: () => {},
-    saveHyperlink: () => {},
-    removeHyperlink: () => {},
+    openHyperlinkDialog: (target) => {
+      setCell(target);
+      setIsOpen(true);
+    },
+    closeHyperlinkDialog: () => setIsOpen(false),
+    saveHyperlink: (link) => {
+      if (!cell) return;
+      setLink(cell, link);
+    },
+    removeHyperlink: () => {
+      if (!cell) return;
+      setLink(cell, undefined);
+    },
   };
 
   return [state, actions];

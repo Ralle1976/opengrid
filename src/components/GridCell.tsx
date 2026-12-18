@@ -1,5 +1,5 @@
 import React from 'react';
-import { Filter } from 'lucide-react';
+import { ChevronDown, ExternalLink, Filter } from 'lucide-react';
 import { colIndexToLabel, formatEvaluatedValue } from '../engine/address';
 import {
   conditionalStyleOf,
@@ -60,6 +60,13 @@ interface GridCellProps {
   onChangeEditBuffer: (val: string) => void;
   onEditorKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onCommitEdit: () => void;
+  hasComment?: boolean;
+  hasLink?: boolean;
+  hasValidationList?: boolean;
+  isListOpen?: boolean;
+  onOpenCommentPopover?: (addr: CellAddress, anchor: { left: number; top: number }) => void;
+  onFollowLink?: (addr: CellAddress) => void;
+  onToggleList?: (addr: CellAddress) => void;
 }
 
 export const GridCell: React.FC<GridCellProps> = ({
@@ -97,6 +104,13 @@ export const GridCell: React.FC<GridCellProps> = ({
   onChangeEditBuffer,
   onEditorKeyDown,
   onCommitEdit,
+  hasComment,
+  hasLink,
+  hasValidationList,
+  isListOpen,
+  onOpenCommentPopover,
+  onFollowLink,
+  onToggleList,
 }) => {
   const { t, locale } = useI18n();
   const { display, isError, isNumeric } = formatEvaluatedValue(
@@ -116,9 +130,18 @@ export const GridCell: React.FC<GridCellProps> = ({
   // height, whose sticky offsets cannot follow a grown row.
   const wrapsVisible = Boolean(style?.wrap) && !frozenClass?.includes('is-frozen-row');
 
+  const decoration = [
+    look.underline ? 'underline' : '',
+    look.strike ? 'line-through' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const inlineStyle: React.CSSProperties = {
     fontWeight: look.bold ? 600 : undefined,
     fontStyle: look.italic ? 'italic' : undefined,
+    textDecoration: decoration || undefined,
+    verticalAlign: look.valign ?? undefined,
     textAlign: look.align && look.align !== 'auto' ? look.align : undefined,
     color: look.fontColor ? `#${look.fontColor}` : undefined,
     backgroundColor: look.fillColor ? `#${look.fillColor}` : undefined,
@@ -134,6 +157,9 @@ export const GridCell: React.FC<GridCellProps> = ({
     'og-cell',
     isNumeric ? 'is-numeric' : '',
     isError ? 'is-error' : '',
+    hasLink ? 'og-cell-link' : '',
+    hasComment ? 'og-has-comment' : '',
+    hasValidationList && isActive ? 'og-has-dropdown' : '',
     inRange && !isActive ? 'is-in-range' : '',
     isFindMatch ? 'is-find-match' : '',
     isCurrentFindMatch ? 'is-find-current' : '',
@@ -156,13 +182,22 @@ export const GridCell: React.FC<GridCellProps> = ({
   return (
     <td
       role="gridcell"
+      data-row={row}
+      data-col={col}
       aria-selected={inRange}
       colSpan={colSpan}
       rowSpan={rowSpan}
       title={isError ? t('grid.errorTitle', { value: display }) : display}
       className={className}
       style={inlineStyle}
-      onMouseDown={(e) => onMouseDown(e, { row, col })}
+      onMouseDown={(e) => {
+        if (hasLink && !isEditing && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          onFollowLink?.({ row, col });
+          return;
+        }
+        onMouseDown(e, { row, col });
+      }}
       onMouseEnter={() => onMouseEnter({ row, col })}
       onContextMenu={(e) => onContextMenu?.(e, { row, col })}
       onDoubleClick={() => onDoubleClick({ row, col })}
@@ -195,6 +230,61 @@ export const GridCell: React.FC<GridCellProps> = ({
       ) : (
         display
       )}
+      {hasComment && !isEditing ? (
+        <button
+          type="button"
+          className="og-cell-comment-mark"
+          aria-label={t('comment.popover.label', { ref: `${colIndexToLabel(col)}${row + 1}` })}
+          title={t('comment.popover.label', { ref: `${colIndexToLabel(col)}${row + 1}` })}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            const rect = e.currentTarget.getBoundingClientRect();
+            onOpenCommentPopover?.({ row, col }, { left: rect.right + 6, top: rect.top });
+          }}
+        />
+      ) : null}
+      {hasLink && isActive && !isEditing ? (
+        <button
+          type="button"
+          className="og-cell-link-btn"
+          aria-label={t('hyperlink.follow')}
+          title={t('hyperlink.follow')}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onFollowLink?.({ row, col });
+          }}
+        >
+          <ExternalLink size={10} />
+        </button>
+      ) : null}
+      {hasValidationList && isActive && !isEditing ? (
+        <button
+          type="button"
+          className="og-validation-btn"
+          aria-haspopup="listbox"
+          aria-expanded={Boolean(isListOpen)}
+          aria-label={t('validation.dropdownAria')}
+          title={t('validation.dropdownAria')}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleList?.({ row, col });
+          }}
+        >
+          <ChevronDown size={11} />
+        </button>
+      ) : null}
       {showFilterButton && !isEditing ? (
         <button
           type="button"

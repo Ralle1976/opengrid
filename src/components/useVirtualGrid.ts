@@ -151,14 +151,14 @@ export function useVirtualGrid(options: VirtualGridOptions): VirtualGridResult {
     [findLastVisibleCol, firstVisibleCol, clientWidth]
   );
 
-  // Include frozen rows/cols in visible range
+  // Include frozen rows/cols in visible range; start keeps firstVisibleRow so large sheets only render the viewport window.
   const visibleRowRange = {
-    start: 0,
+    start: firstVisibleRow,
     end: Math.max(lastVisibleRow, frozenRows - 1),
   };
 
   const visibleColRange = {
-    start: 0,
+    start: firstVisibleCol,
     end: Math.max(lastVisibleCol, frozenCols - 1),
   };
 
