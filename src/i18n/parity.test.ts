@@ -10,6 +10,7 @@ import { hyperlinksEn } from './catalogues/en/hyperlinks';
 import { protectionEn } from './catalogues/en/protection';
 import { validationEn } from './catalogues/en/validation';
 import { helpEn } from './catalogues/en/help';
+import { formulaAuditEn } from './catalogues/en/formulaAudit';
 import { de } from './de';
 import { en } from './en';
 import type { Messages } from './messages';
@@ -50,6 +51,7 @@ describe('locale dictionaries', () => {
       dataToolsEn,
       protectionEn,
       helpEn,
+      formulaAuditEn,
     ];
     const seen = new Map<string, number>();
     catalogues.forEach((catalogue, index) => {

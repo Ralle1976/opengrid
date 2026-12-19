@@ -1,3 +1,4 @@
+import type { AuditOverlayRole } from '../types/formulaAudit';
 import type { CellAddress, CellComment, ValidationRule } from '../types/grid';
 
 /**
@@ -30,4 +31,6 @@ export interface GridCellExtras {
   followLink?: (addr: CellAddress) => void;
   openValidation?: () => void;
   openFormatDepth?: () => void;
+  /** Visual formula audit overlay role for a cell, when tracing or inspecting errors. */
+  auditRoleAt?: (row: number, col: number) => AuditOverlayRole | undefined;
 }

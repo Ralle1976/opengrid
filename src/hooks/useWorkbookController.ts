@@ -166,12 +166,17 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     t,
   });
 
-  const { openFind, openReplace, ...findReplace } = useFindReplace({
+  const { openFind, openWorkbookFind, openReplace, ...findReplace } = useFindReplace({
     engine,
     activeSheetIndex,
     activeCell,
     version,
+    locale,
     select: selectCell,
+    setActiveSheetIndex,
+    setActiveCell,
+    setSelection,
+    syncFormulaBar,
     changed,
     refreshFormulaBar: (addr) => syncFormulaBar(activeSheetIndex, addr),
   });
@@ -269,7 +274,7 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
       handlePrint: document.handlePrint,
     },
     addSheet: document.handleAddSheet,
-    findReplace: { openFind, openReplace },
+    findReplace: { openFind, openWorkbookFind, openReplace },
     pasteSpecial,
     clipboard,
     sort,
@@ -297,6 +302,7 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
       openFormatDepth: extras.openFormatDepth,
       toggleSheetProtection: extras.toggleSheetProtection,
     },
+    formulaAudit: extras,
   });
 
   return {

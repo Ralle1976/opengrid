@@ -214,5 +214,42 @@ export function dataCommands(actions: OpenGridCommandActions): SuiteCommand[] {
       keywords: ['protect', 'protection', 'lock', 'sheet', 'unlock'],
       run: actions.toggleSheetProtection,
     },
+    {
+      id: 'formula.audit.toggle',
+      label: 'Toggle Formula Audit Panel',
+      category: 'Data',
+      keywords: ['formula', 'audit', 'trace', 'error', 'precedents', 'dependents', 'formelüberwachung'],
+      run: () => actions.toggleFormulaAudit?.(),
+    },
+    {
+      id: 'formula.audit.precedents',
+      label: 'Trace Precedents',
+      category: 'Data',
+      keywords: ['formula', 'audit', 'precedents', 'inputs', 'vorgänger'],
+      run: () => actions.tracePrecedents?.(),
+    },
+    {
+      id: 'formula.audit.dependents',
+      label: 'Trace Dependents',
+      category: 'Data',
+      keywords: ['formula', 'audit', 'dependents', 'references', 'nachfolger'],
+      run: () => actions.traceDependents?.(),
+    },
+    {
+      id: 'formula.audit.clear',
+      label: 'Clear Formula Audit Trace',
+      category: 'Data',
+      keywords: ['formula', 'audit', 'clear', 'arrows', 'highlights', 'löschen'],
+      run: () => actions.clearFormulaAudit?.(),
+    },
+    {
+      id: 'find.workbook',
+      label: 'Find Across Workbook',
+      category: 'Edit',
+      shortcut: 'Ctrl+Shift+F',
+      bindings: [{ key: 'f', mod: true, shift: true }],
+      keywords: ['find', 'search', 'workbook', 'all sheets', 'formula', 'name', 'suchen', 'arbeitsmappe'],
+      run: () => actions.openWorkbookFind?.(),
+    },
   ];
 }

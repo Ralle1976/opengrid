@@ -48,6 +48,8 @@ In the help center, tab **Formulas & Functions**, each of these goes into the ac
 | Area and doughnut charts | Besides the first kinds a chart is an area, a stacked area or a doughnut. The three kinds survive a trip through an .xlsx file and an .ods file. | Ribbon ▸ Insert, and Ctrl+Shift+C | `Ctrl+Shift+C` |
 | Pivot tables | A pivot table sums up a block of data: fields go to rows, columns and values, and the result stands on a new sheet as plain values. Refresh pivot builds it again after the source changes. The definition travels in an .xlsx file and an .ods file. | Data in the top bar, and the command palette | — |
 | Conditional formatting: scales, bars and cross-sheet rules | A rule also knows between, starts with, ends with, duplicate and unique. A two-colour scale or a data bar paints a cell by its place in the range, and a limit may come from a cell of another sheet. | Ribbon ▸ Data, and the command palette | — |
+| Formula audit and error inspector | Traces formula precedents and dependents across sheets, highlights links with non-color-only badges, and lists every workbook formula error with explanations, hints, and one-click jumps. | Ribbon ▸ Formulas ▸ Formula Auditing, and the command palette | — |
+| Workbook-wide search across values, formulas, and names | Searches across the active sheet or the entire workbook for display values, canonical or German formulas, and defined names, jumping directly to matching cells and sheets. | Ctrl+F (scope toggle) and Ctrl+Shift+F | `Ctrl+Shift+F` |
 <!-- opengrid:features:end -->
 
 ## Shown in the walkthroughs

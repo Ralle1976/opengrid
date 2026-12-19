@@ -2,6 +2,7 @@ import type { Locale, Messages } from '../i18n/messages';
 import type { WorkbookEngine } from '../engine/workbookEngine';
 import type { CellAddress, CellRange, SheetMeta } from '../types/grid';
 import { useCellExtras } from './useCellExtras';
+import { useFormulaAudit } from './useFormulaAudit';
 import { useProTools } from './useProTools';
 
 export type ExtrasTranslate = (
@@ -39,16 +40,42 @@ export interface ExtrasContext {
   syncFormulaBar: (sheetIdx: number, addr: CellAddress) => void;
 }
 
-/** The features of the cells and the tools of the sheet, raised on the same view of the workbook. */
+/** The features of the cells, formula audit, and the tools of the sheet, raised on the same view of the workbook. */
 export function useWorkbookExtras(context: ExtrasContext) {
   const cell = useCellExtras(context);
   const pro = useProTools(context);
+  const audit = useFormulaAudit({
+    engine: context.engine,
+    activeSheetIndex: context.activeSheetIndex,
+    activeCell: context.activeCell,
+    version: context.version,
+    locale: context.locale,
+    select: context.select,
+    setActiveSheetIndex: context.setActiveSheetIndex,
+    syncFormulaBar: context.syncFormulaBar,
+    commitOpenEdit: context.commitOpenEdit,
+  });
   return {
     ...cell,
     ...pro,
+    auditOpen: audit.auditOpen,
+    traceMode: audit.traceMode,
+    activeTrace: audit.activeTrace,
+    selectedAuditCell: audit.selectedCell,
+    workbookErrors: audit.workbookErrors,
+    auditErrorCount: audit.errorCount,
+    toggleAuditPanel: audit.toggleAuditPanel,
+    openAuditPanel: audit.openAuditPanel,
+    closeAuditPanel: audit.closeAuditPanel,
+    tracePrecedents: audit.tracePrecedents,
+    traceDependents: audit.traceDependents,
+    traceBoth: audit.traceBoth,
+    clearTrace: audit.clearTrace,
+    jumpToAuditCell: audit.jumpToAuditCell,
     cellExtras: {
       ...cell.cellExtras,
       openFormatDepth: pro.openFormatDepth,
+      auditRoleAt: audit.auditRoleAt,
     },
   };
 }

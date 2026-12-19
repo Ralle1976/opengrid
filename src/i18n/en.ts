@@ -12,6 +12,7 @@ import { hyperlinksEn } from './catalogues/en/hyperlinks';
 import { dataToolsEn } from './catalogues/en/dataTools';
 import { protectionEn } from './catalogues/en/protection';
 import { helpEn } from './catalogues/en/help';
+import { formulaAuditEn } from './catalogues/en/formulaAudit';
 
 export const en = {
   ...shellEn,
@@ -25,4 +26,5 @@ export const en = {
   ...dataToolsEn,
   ...protectionEn,
   ...helpEn,
+  ...formulaAuditEn,
 };

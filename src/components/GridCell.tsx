@@ -8,7 +8,16 @@ import {
 } from '../engine/conditionalFormat';
 import { useI18n } from '../i18n/I18nContext';
 import type { CutSides } from './mergeLayout';
+import type { AuditOverlayRole } from '../types/formulaAudit';
 import type { CellAddress, CellStyle, ConditionalFormatRule } from '../types/grid';
+
+const AUDIT_BADGE_GLYPH: Record<AuditOverlayRole, string> = {
+  origin: '◉',
+  precedent: '↙',
+  dependent: '↗',
+  both: '⇄',
+  error: '!',
+};
 
 interface GridCellProps {
   row: number;
@@ -64,6 +73,7 @@ interface GridCellProps {
   hasLink?: boolean;
   hasValidationList?: boolean;
   isListOpen?: boolean;
+  auditRole?: AuditOverlayRole;
   onOpenCommentPopover?: (addr: CellAddress, anchor: { left: number; top: number }) => void;
   onFollowLink?: (addr: CellAddress) => void;
   onToggleList?: (addr: CellAddress) => void;
@@ -108,6 +118,7 @@ export const GridCell: React.FC<GridCellProps> = ({
   hasLink,
   hasValidationList,
   isListOpen,
+  auditRole,
   onOpenCommentPopover,
   onFollowLink,
   onToggleList,
@@ -173,6 +184,7 @@ export const GridCell: React.FC<GridCellProps> = ({
     printOutside ? 'og-print-outside' : '',
     showFilterButton ? 'og-has-filter-button' : '',
     isActive ? 'is-active' : '',
+    auditRole ? `is-audit-${auditRole}` : '',
     wrapsVisible ? 'og-cell-wrap' : '',
     frozenClass ?? '',
   ]
@@ -230,6 +242,11 @@ export const GridCell: React.FC<GridCellProps> = ({
       ) : (
         display
       )}
+      {auditRole && !isEditing ? (
+        <span className={`og-audit-badge is-${auditRole}`} data-audit-role={auditRole} aria-hidden="true">
+          {AUDIT_BADGE_GLYPH[auditRole]}
+        </span>
+      ) : null}
       {hasComment && !isEditing ? (
         <button
           type="button"

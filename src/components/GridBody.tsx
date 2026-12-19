@@ -201,6 +201,7 @@ export const GridBody: React.FC<GridBodyProps> = (props) => {
               hasLink={cells?.hasLink?.(r, c)}
               hasValidationList={Boolean(cells?.listRuleAt?.(r, c))}
               isListOpen={listOpenHere}
+              auditRole={cells?.auditRoleAt?.(r, c)}
               onOpenCommentPopover={cells?.openCommentPopover}
               onFollowLink={cells?.followLink}
               onToggleList={cells?.toggleList}

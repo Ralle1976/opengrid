@@ -17,9 +17,11 @@ import type {
   SheetMeta,
 } from '../types/grid';
 import type { ChartPatch, SheetChart } from '../types/chart';
+import type { FormulaTraceResult, WorkbookAuditSummary } from '../types/formulaAudit';
 import { formatEvaluatedValue } from './address';
 import { hiddenRowsOf } from './autofilter';
 import { type BorderMode } from './borders';
+import { auditWorkbookErrors, traceFormulaCell } from './formulaAudit';
 import { type FormulaLocale } from './formulaLocale';
 import { inspectFormula } from './io/formulaSafety';
 import { ValidationGate } from './validationRead';
@@ -294,5 +296,15 @@ export class Workbook extends WorkbookCore {
 
   public extractSheetMatrix(sheetIndex: number, includeFormulas = true): RawCellValue[][] {
     return extractSheetMatrixOf(this.hf, this.book.live(), sheetIndex, includeFormulas);
+  }
+
+  /** Traces precedents and dependents for a cell across all sheets. */
+  public traceCell(sheetIndex: number, row: number, col: number, maxDepth = 8): FormulaTraceResult {
+    return traceFormulaCell(this.hf, this.book.live(), this.locale, sheetIndex, row, col, maxDepth);
+  }
+
+  /** Scans every sheet for formula errors and produces diagnostic entries. */
+  public auditWorkbook(): WorkbookAuditSummary {
+    return auditWorkbookErrors(this.hf, this.book.live(), this.locale);
   }
 }

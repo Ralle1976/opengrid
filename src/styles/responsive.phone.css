@@ -214,6 +214,26 @@
     max-width: none;
     box-shadow: none;
   }
+
+  .og-findbar-row {
+    gap: 6px;
+  }
+
+  .og-find-input {
+    flex: 1 1 140px;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .og-findbar .og-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .og-find-match-preview {
+    max-width: 100%;
+  }
 }
 
 /* Wider portrait phones (390px+) can spare wider horizontal touch targets while staying on 1 row. */

@@ -69,4 +69,10 @@ export interface FormatToolbarProps {
   onOpenGoalSeek: () => void;
   sheetProtected: boolean;
   onToggleSheetProtection: () => void;
+  auditOpen?: boolean;
+  auditErrorCount?: number;
+  onToggleAuditPanel?: () => void;
+  onTracePrecedents?: () => void;
+  onTraceDependents?: () => void;
+  onClearTrace?: () => void;
 }

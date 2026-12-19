@@ -13,6 +13,7 @@ import { hyperlinksDe } from './catalogues/de/hyperlinks';
 import { dataToolsDe } from './catalogues/de/dataTools';
 import { protectionDe } from './catalogues/de/protection';
 import { helpDe } from './catalogues/de/help';
+import { formulaAuditDe } from './catalogues/de/formulaAudit';
 
 export const de: Messages = {
   ...shellDe,
@@ -26,4 +27,5 @@ export const de: Messages = {
   ...dataToolsDe,
   ...protectionDe,
   ...helpDe,
+  ...formulaAuditDe,
 };

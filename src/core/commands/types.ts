@@ -84,4 +84,10 @@ export interface OpenGridCommandActions {
   goalSeek: () => void;
   openFormatDepth: () => void;
   toggleSheetProtection: () => void;
+  // Wave G5 Formula Audit & Workbook Search
+  openWorkbookFind?: () => void;
+  toggleFormulaAudit?: () => void;
+  tracePrecedents?: () => void;
+  traceDependents?: () => void;
+  clearFormulaAudit?: () => void;
 }

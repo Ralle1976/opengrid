@@ -4,7 +4,7 @@ import { FormatToolbar } from './components/FormatToolbar';
 import { FormulaBar } from './components/FormulaBar';
 import { SpreadsheetGrid } from './components/SpreadsheetGrid';
 import { SheetTabsBar } from './components/SheetTabsBar';
-import { SelectionChartPanel } from './components/SelectionChartPanel';
+import { WorkbenchRails } from './components/WorkbenchRails';
 import { FindReplaceBar } from './components/FindReplaceBar';
 import { EmptyStarterHint } from './components/EmptyStarterHint';
 import { PivotBar } from './components/PivotBar';
@@ -179,6 +179,12 @@ const Workbench = () => {
         onOpenGoalSeek={ctrl.openGoalSeek}
         sheetProtected={ctrl.sheetProtected}
         onToggleSheetProtection={ctrl.toggleSheetProtection}
+        auditOpen={ctrl.auditOpen}
+        auditErrorCount={ctrl.auditErrorCount}
+        onToggleAuditPanel={ctrl.toggleAuditPanel}
+        onTracePrecedents={ctrl.tracePrecedents}
+        onTraceDependents={ctrl.traceDependents}
+        onClearTrace={ctrl.clearTrace}
       />
 
       <FormulaBar
@@ -219,12 +225,18 @@ const Workbench = () => {
               replacement={ctrl.replaceText}
               matchCase={ctrl.matchCase}
               showReplace={ctrl.showReplace}
-              matchCount={ctrl.findMatches.length}
+              searchScope={ctrl.searchScope}
+              searchInFormulas={ctrl.searchInFormulas}
+              activeMatch={ctrl.activeMatch}
+              truncated={ctrl.searchTruncated}
+              matchCount={ctrl.workbookMatches.length}
               currentMatchIndex={ctrl.currentMatchIndex}
               onQueryChange={ctrl.handleFindQueryChange}
               onReplacementChange={ctrl.setReplaceText}
               onToggleMatchCase={() => ctrl.setMatchCase((prev) => !prev)}
               onToggleShowReplace={() => ctrl.setShowReplace((prev) => !prev)}
+              onToggleScope={ctrl.toggleSearchScope}
+              onToggleSearchInFormulas={ctrl.toggleSearchInFormulas}
               onPrev={ctrl.handleFindPrev}
               onNext={ctrl.handleFindNext}
               onReplaceOne={ctrl.handleReplaceOne}
@@ -245,7 +257,7 @@ const Workbench = () => {
               editingCell={ctrl.editingCell}
               editBuffer={ctrl.editBuffer}
               findMatches={ctrl.findMatches}
-              currentMatchIndex={ctrl.currentMatchIndex}
+              currentMatchIndex={ctrl.activeSheetMatchIndex}
               onSelect={ctrl.handleSelect}
               onStartEdit={ctrl.handleStartEdit}
               onChangeEditBuffer={(val) => {
@@ -297,20 +309,11 @@ const Workbench = () => {
           )}
         </div>
 
-        {ctrl.showChartPanel && (
-          <SelectionChartPanel
-            rangeLabel={ctrl.rangeLabel}
-            stats={ctrl.stats}
-            charts={ctrl.charts}
-            chartData={ctrl.chartData}
-            onAddChart={ctrl.handleAddChart}
-            onUpdateChart={ctrl.handleUpdateChart}
-            onRemoveChart={ctrl.handleRemoveChart}
-            onExportFailed={() => ctrl.show(t('chart.exportFailed'))}
-            returnFocusRef={gridRef}
-            onClose={() => ctrl.setShowChartPanel(false)}
-          />
-        )}
+        <WorkbenchRails
+          ctrl={ctrl}
+          gridRef={gridRef}
+          onExportFailed={() => ctrl.show(t('chart.exportFailed'))}
+        />
       </div>
 
       <SheetTabsBar

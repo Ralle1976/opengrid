@@ -52,6 +52,7 @@ The keys as the app shows them. `Ctrl` and `⌘` are the same key to the app, so
 | `Ctrl+F3` | Open the Name Manager | Data |
 | `Shift+F2` | Edit Comment | Data |
 | `Ctrl+Shift+K` | Insert Hyperlink | Data |
+| `Ctrl+Shift+F` | Find Across Workbook | Edit |
 | `Ctrl+Alt+H` | Hide the Rows of the Selection | View |
 | `Ctrl+Alt+Shift+H` | Show the Hidden Rows the Selection Touches | View |
 | `Ctrl+Alt+J` | Hide the Columns of the Selection | View |

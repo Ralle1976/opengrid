@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ChevronDown, ChevronUp, Replace, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Globe, Replace, X } from 'lucide-react';
+import type { SearchScope, WorkbookSearchMatch } from '../engine/workbookSearch';
 
 export interface SuiteFindBarProps {
   query: string;
@@ -17,12 +18,26 @@ export interface SuiteFindBarProps {
   onReplaceOne: () => void;
   onReplaceAll: () => void;
   onClose: () => void;
+  searchScope?: SearchScope;
+  onToggleScope?: () => void;
+  searchInFormulas?: boolean;
+  onToggleSearchInFormulas?: () => void;
+  activeMatch?: WorkbookSearchMatch | null;
+  truncated?: boolean;
   ariaLabel?: string;
   findPlaceholder?: string;
   findAriaLabel?: string;
   replacePlaceholder?: string;
   replaceAriaLabel?: string;
   matchCaseLabel?: string;
+  scopeSheetLabel?: string;
+  scopeWorkbookLabel?: string;
+  scopeToggleTitle?: string;
+  formulasLabel?: string;
+  formulasTitle?: string;
+  matchKindFormulaLabel?: string;
+  matchKindNameLabel?: string;
+  matchKindValueLabel?: string;
   prevLabel?: string;
   prevTitle?: string;
   nextLabel?: string;
@@ -37,7 +52,7 @@ export interface SuiteFindBarProps {
 }
 
 /**
- * Shared @open-suite/ui floating find-and-replace workbench bar.
+ * Shared floating find-and-replace workbench bar with optional workbook scope and formula search toggles.
  */
 export const SuiteFindBar: React.FC<SuiteFindBarProps> = ({
   query,
@@ -55,12 +70,26 @@ export const SuiteFindBar: React.FC<SuiteFindBarProps> = ({
   onReplaceOne,
   onReplaceAll,
   onClose,
+  searchScope = 'sheet',
+  onToggleScope,
+  searchInFormulas = true,
+  onToggleSearchInFormulas,
+  activeMatch = null,
+  truncated = false,
   ariaLabel = 'Find and Replace',
   findPlaceholder = 'Find...',
   findAriaLabel = 'Find',
   replacePlaceholder = 'Replace with...',
   replaceAriaLabel = 'Replace with',
   matchCaseLabel = 'Match case',
+  scopeSheetLabel = 'Sheet',
+  scopeWorkbookLabel = 'Workbook',
+  scopeToggleTitle = 'Toggle search scope (Sheet / Workbook)',
+  formulasLabel = 'fx',
+  formulasTitle = 'Include formulas and defined names',
+  matchKindFormulaLabel = 'Formula',
+  matchKindNameLabel = 'Name',
+  matchKindValueLabel = 'Value',
   prevLabel = 'Previous match',
   prevTitle = 'Previous match (Shift+Enter)',
   nextLabel = 'Next match',
@@ -80,12 +109,22 @@ export const SuiteFindBar: React.FC<SuiteFindBarProps> = ({
     inputRef.current?.select();
   }, []);
 
+  const totalText = truncated ? `${matchCount}+` : String(matchCount);
   const badgeText =
     query === ''
       ? '0 / 0'
       : matchCount === 0
         ? noMatchesText
-        : `${currentMatchIndex + 1} / ${matchCount}`;
+        : `${currentMatchIndex + 1} / ${totalText}`;
+
+  const kindLabel =
+    activeMatch?.kind === 'formula'
+      ? matchKindFormulaLabel
+      : activeMatch?.kind === 'name'
+        ? matchKindNameLabel
+        : activeMatch?.kind === 'value'
+          ? matchKindValueLabel
+          : null;
 
   const containerClasses = className ? `og-findbar ${className}` : 'og-findbar';
 
@@ -123,6 +162,33 @@ export const SuiteFindBar: React.FC<SuiteFindBarProps> = ({
         <span className="og-find-count" aria-live="polite">
           {badgeText}
         </span>
+        {onToggleScope && (
+          <button
+            type="button"
+            className={`og-btn og-find-scope-btn ${searchScope === 'workbook' ? 'og-btn-active' : ''}`}
+            onClick={onToggleScope}
+            title={scopeToggleTitle}
+            aria-label={scopeToggleTitle}
+            aria-pressed={searchScope === 'workbook'}
+            data-find-scope={searchScope}
+          >
+            <Globe size={12} aria-hidden="true" />
+            <span>{searchScope === 'workbook' ? scopeWorkbookLabel : scopeSheetLabel}</span>
+          </button>
+        )}
+        {onToggleSearchInFormulas && (
+          <button
+            type="button"
+            className={`og-btn og-btn-icon og-find-formula-btn ${searchInFormulas ? 'og-btn-active' : ''}`}
+            onClick={onToggleSearchInFormulas}
+            title={formulasTitle}
+            aria-label={formulasTitle}
+            aria-pressed={searchInFormulas}
+            data-find-formulas={searchInFormulas ? 'on' : 'off'}
+          >
+            <span style={{ fontSize: 11, fontWeight: 600 }}>{formulasLabel}</span>
+          </button>
+        )}
         <button
           type="button"
           className={`og-btn og-btn-icon ${matchCase ? 'og-btn-active' : ''}`}
@@ -174,6 +240,20 @@ export const SuiteFindBar: React.FC<SuiteFindBarProps> = ({
         </button>
       </div>
 
+      {activeMatch && (searchScope === 'workbook' || activeMatch.kind !== 'value') && (
+        <div className="og-findbar-meta" data-find-match-meta>
+          {kindLabel && (
+            <span className="og-find-match-badge" data-match-kind={activeMatch.kind}>
+              {kindLabel}
+            </span>
+          )}
+          <span className="og-find-match-loc">{activeMatch.locationLabel}</span>
+          <span className="og-find-match-preview" title={activeMatch.preview}>
+            {activeMatch.preview}
+          </span>
+        </div>
+      )}
+
       {showReplace && (
         <div className="og-findbar-row">
           <input
@@ -194,7 +274,7 @@ export const SuiteFindBar: React.FC<SuiteFindBarProps> = ({
             type="button"
             className="og-btn"
             onClick={onReplaceOne}
-            disabled={matchCount === 0}
+            disabled={matchCount === 0 || activeMatch?.kind === 'name'}
           >
             {replaceLabel}
           </button>

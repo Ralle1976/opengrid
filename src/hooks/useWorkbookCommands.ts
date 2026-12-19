@@ -31,7 +31,7 @@ export interface WorkbookCommandSources {
     'handleExportXlsx' | 'handleExportOds' | 'handleExportCsv' | 'handleLoadSample' | 'handleResetEmpty' | 'handlePrint'
   >;
   addSheet: ReturnType<typeof useSheetList>['handleAddSheet'];
-  findReplace: Pick<ReturnType<typeof useFindReplace>, 'openFind' | 'openReplace'>;
+  findReplace: Pick<ReturnType<typeof useFindReplace>, 'openFind' | 'openWorkbookFind' | 'openReplace'>;
   pasteSpecial: ReturnType<typeof usePasteSpecial>;
   clipboard: Pick<
     ReturnType<typeof useCellClipboard>,
@@ -64,6 +64,12 @@ export interface WorkbookCommandSources {
     openFormatDepth: () => void;
     toggleSheetProtection: () => void;
   };
+  formulaAudit?: {
+    toggleAuditPanel: () => void;
+    tracePrecedents: () => void;
+    traceDependents: () => void;
+    clearTrace: () => void;
+  };
 }
 
 /** The commands of the palette and of the keyboard, bound to the workbook they act on. */
@@ -95,6 +101,7 @@ export function useWorkbookCommands(sources: WorkbookCommandSources) {
       newBlank: sources.file.handleResetEmpty,
       print: sources.file.handlePrint,
       openFind: sources.findReplace.openFind,
+      openWorkbookFind: sources.findReplace.openWorkbookFind,
       openReplace: sources.findReplace.openReplace,
       copy: whenNotEditing(sources.clipboard.handleCopy),
       cut: whenNotEditing(sources.clipboard.handleCut),
@@ -150,6 +157,18 @@ export function useWorkbookCommands(sources: WorkbookCommandSources) {
       goalSeek: whenNotEditing(sources.proActions.goalSeek),
       openFormatDepth: whenNotEditing(sources.proActions.openFormatDepth),
       toggleSheetProtection: whenNotEditing(sources.proActions.toggleSheetProtection),
+      toggleFormulaAudit: sources.formulaAudit
+        ? whenNotEditing(sources.formulaAudit.toggleAuditPanel)
+        : undefined,
+      tracePrecedents: sources.formulaAudit
+        ? whenNotEditing(sources.formulaAudit.tracePrecedents)
+        : undefined,
+      traceDependents: sources.formulaAudit
+        ? whenNotEditing(sources.formulaAudit.traceDependents)
+        : undefined,
+      clearFormulaAudit: sources.formulaAudit
+        ? whenNotEditing(sources.formulaAudit.clearTrace)
+        : undefined,
     },
     suspended
   );

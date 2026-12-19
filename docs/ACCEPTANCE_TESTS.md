@@ -127,5 +127,9 @@
 ## 12. Wave G5 — Help Center, Walkthroughs & Static Manual
 
 - **AT-81 Help Center, Walkthroughs & Offline Manual:** Clicking `?`, pressing `F1`/`Ctrl+/`, or navigating to `?help=1#shortcuts|formulas|videos|glossary` opens the four-tab Help Center with cross-tab search, working command shortcuts, clickable formula recipes, six silent `.webm`/`.mp4` walkthroughs with DE/EN WebVTT captions, glossary/FAQ, and synchronized zero-script `public/hilfe.html` & `public/help.html` manuals verified by `npm run docs:check-drift`.
+- **AT-82 Formula Auditing & Precedent/Dependent Trace:** Ribbon `Formulas ▸ Formula Auditing` (`Audit`, `Precedents`, `Dependents`, `Clear`) and Command Palette (`formula.audit.*`) open the Formula Audit side rail and trace precedents and dependents across cells, ranges, and sheets (cycle-safe), highlighting cells with non-color-only geometric/symbolic badges, clickable cross-sheet jumps, and Escape/Close focus restoration.
+- **AT-83 Formula Error Diagnostics:** Workbook-wide scan (`auditWorkbook`) detects `#REF!`, `#DIV/0!`, `#VALUE!`, `#NAME?`, `#CYCLE!`, `#N/A`, `#NUM!`, and `#NULL!` across all sheets, displaying localized reason/hint diagnostics, non-color-only icon+glyph+code badges, and one-click cell jumps in the Formula Audit panel.
+- **AT-84 Multi-Sheet Workbook Search (Values, Formulas & Names):** `Ctrl+F` / `Ctrl+Shift+F` (`find.workbook`) adds Sheet/Workbook scope and `fx` formula/name toggles to search display values, canonical and DE-localized formulas, and defined names across all sheets while skipping hidden/filtered rows, chunking large grids without blocking the UI thread, keeping AT-12/AT-36 single-sheet find/replace intact, and maintaining `>= 44×44 px` mobile touch targets.
+
 
 

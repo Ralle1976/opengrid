@@ -12,6 +12,7 @@ import { G2_EVIDENCE } from './acceptanceEvidence.g2';
 import { G3_EVIDENCE } from './acceptanceEvidence.g3';
 import { WAVE20_EVIDENCE } from './acceptanceEvidence.wave20';
 import { G4_EVIDENCE } from './acceptanceEvidence.g4';
+import { G5_EVIDENCE } from './acceptanceEvidence.g5';
 
 export const AT_TRACEABILITY: Record<string, { evidence: string[]; description: string }> = {
   ...BASE_EVIDENCE,
@@ -23,4 +24,5 @@ export const AT_TRACEABILITY: Record<string, { evidence: string[]; description: 
   ...G3_EVIDENCE,
   ...WAVE20_EVIDENCE,
   ...G4_EVIDENCE,
+  ...G5_EVIDENCE,
 };
