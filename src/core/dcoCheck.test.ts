@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import commitMsgHook from '../../.githooks/commit-msg?raw';
@@ -14,6 +14,7 @@ import guard from '../../scripts/zero-leak-guard.mjs?raw';
 // A throwaway clone with the hooks of this repository armed, as a contributor's clone has them.
 let clone = '';
 let remote = '';
+let emptyGitConfig = '';
 // The history of this repository in little: a commit made before the gate, then the gate itself.
 let first = '';
 let gate = '';
@@ -23,7 +24,6 @@ let gate = '';
 const ENV: NodeJS.ProcessEnv = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !/^(GIT_|ZERO_LEAK_)/.test(key)),
 );
-ENV.GIT_CONFIG_GLOBAL = devNull;
 ENV.GIT_CONFIG_NOSYSTEM = '1';
 
 type Report = { status: number | null; stdout: string; stderr: string };
@@ -80,6 +80,9 @@ function slippedCommit(message: string) {
 beforeEach(() => {
   clone = mkdtempSync(path.join(tmpdir(), 'opengrid-dco-'));
   remote = `${clone}-remote.git`;
+  emptyGitConfig = `${clone}-empty.gitconfig`;
+  writeFileSync(emptyGitConfig, '');
+  ENV.GIT_CONFIG_GLOBAL = emptyGitConfig;
   git('init', '-q', '-b', 'main');
   git('config', 'user.name', 'Dev');
   git('config', 'user.email', 'dev@example.invalid');
@@ -89,6 +92,7 @@ beforeEach(() => {
 afterEach(() => {
   rmSync(clone, { recursive: true, force: true });
   rmSync(remote, { recursive: true, force: true });
+  rmSync(emptyGitConfig, { force: true });
 });
 
 describe('DCO sign-off gate (the armed hooks of this repository in a temporary clone)', () => {
