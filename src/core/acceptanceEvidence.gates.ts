@@ -1,6 +1,6 @@
 /**
- * The evidence of AT-25 to AT-28 of docs/ACCEPTANCE_TESTS.md: the release gates. The parts
- * are joined in acceptanceEvidence.ts.
+ * The evidence of the release gates of docs/ACCEPTANCE_TESTS.md: AT-25 to AT-28, AT-31 and
+ * AT-85. The parts are joined in acceptanceEvidence.ts.
  */
 export const GATE_EVIDENCE: Record<string, { evidence: string[]; description: string }> = {
   'AT-25': {
@@ -50,6 +50,10 @@ export const GATE_EVIDENCE: Record<string, { evidence: string[]; description: st
   },
   'AT-28': {
     evidence: ['/.github/workflows/ci.yml'],
-    description: 'CI workflow: build, test and hygiene; no deploy, tag or publish',
+    description: 'CI workflow: build, test, drift gate, hygiene and DCO; no deploy, tag or publish',
+  },
+  'AT-85': {
+    evidence: ['/scripts/dco-check.mjs', '/.github/workflows/ci.yml', '/src/core/dcoCheck.test.ts'],
+    description: 'DCO sign-off gate: commit-msg hook, pre-push, npm run dco and CI refuse an unsigned commit',
   },
 };

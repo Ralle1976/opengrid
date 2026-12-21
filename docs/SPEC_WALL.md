@@ -171,7 +171,7 @@ OpenGrid is a local-first, browser-based spreadsheet workbench built with clean-
    - A construct is judged by its structure, not by a substring: a pipe or a bracket inside a quoted string, a name that merely begins like a function (`=EXECUTIVE_SUMMARY`), a structured reference (`Table1[Column]`) and a name in brackets are harmless and pass. The CSV export keeps its own guard, which marks any text beginning with `=`, `+`, `-`, `@`, a tab or a line break.
 
 ## 3. Suite Reuse Alignment
-- **Governance Kit:** Shares the zero-leak guard (`scripts/zero-leak-guard.mjs`) and `.githooks/` (`pre-commit`, `commit-msg`, `pre-push`) with the Open Office Suite. `.github/workflows/ci.yml` runs build, test and hygiene on every push and pull request — no deploy, no tag, no publish.
+- **Governance Kit:** Shares the zero-leak guard (`scripts/zero-leak-guard.mjs`) and `.githooks/` (`pre-commit`, `commit-msg`, `pre-push`) with the Open Office Suite. The `commit-msg` and `pre-push` hooks also call `scripts/dco-check.mjs`, the DCO gate of AT-85, which came after the kit. `.github/workflows/ci.yml` runs build, test, the documentation drift gate, hygiene and the DCO check on every push and pull request — no deploy, no tag, no publish.
 - **Design Tokens:** Uses `src/styles/tokens.css` (surfaces, text levels, single forest-emerald accent, `tabular-nums` monospace, `1px` hairlines, `prefers-reduced-motion`).
 - **Grid-Specific Layer:** Maintains an independent keyboard-first table grid (`src/components/SpreadsheetGrid.tsx`, `src/components/gridKeyboard.ts`, `src/engine/workbookEngine.ts`) tailored to cell selection and formula evaluation.
 
@@ -183,7 +183,7 @@ OpenGrid is a local-first, browser-based spreadsheet workbench built with clean-
 - Chart objects floating directly over the grid cells (charts live in the side rail beside the grid).
 
 ## 5. Verification Gates
-A release candidate passes five commands: `npm run build`, `npm test`, `npm run proof` (rendered desktop and mobile screenshots), `npm run veto` (the buyer objections decided against the production build in a real browser) and `npm run hygiene` (zero-leak guard over the worktree and the full history). `ci.yml` runs the first two and the last on every push; proof and veto need a browser and are run by hand. The release steps and gates are in `docs/RELEASE_CHECKLIST.md`. The G2 wave adds the objections BV-34 to BV-39 for the pivot, the two chart kinds and the two safety gates; the criteria are recorded in `docs/ACCEPTANCE_TESTS.md`.
+A release candidate passes six commands: `npm run build`, `npm test`, `npm run proof` (rendered desktop and mobile screenshots), `npm run veto` (the buyer objections decided against the production build in a real browser), `npm run hygiene` (zero-leak guard over the worktree and the full history) and `npm run dco` (a `Signed-off-by` trailer on every commit). `ci.yml` runs build, test, hygiene and the DCO check on every push, beside the documentation drift gate; proof and veto need a browser and are run by hand. The release steps and gates are in `docs/RELEASE_CHECKLIST.md`. The G2 wave adds the objections BV-34 to BV-39 for the pivot, the two chart kinds and the two safety gates; the criteria are recorded in `docs/ACCEPTANCE_TESTS.md`.
 
 ## 6. Wave G4 — Excel Pro Parity Scope (`v0.4.0`)
 

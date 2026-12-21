@@ -1,3 +1,4 @@
 #!/usr/bin/env sh
 set -eu
 node scripts/zero-leak-guard.mjs --commit-msg "$1"
+node scripts/dco-check.mjs --commit-msg "$1"

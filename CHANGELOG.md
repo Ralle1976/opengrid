@@ -6,6 +6,10 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Added — DCO Gate
+
+- **DCO Sign-Off Gate (`AT-85`):** `scripts/dco-check.mjs` refuses a commit message without a `Signed-off-by` trailer (armed `commit-msg` hook) and a history with an unsigned commit (`pre-push` hook, `npm run dco`, CI). Merge commits are left out, and so are a stash and a note; the two commits made before the gate existed are listed in `scripts/dco-baseline.txt`, which never covers a commit made after it. Resolves the DCO gap reported in #1.
+
 ### Added — Wave G4 (Excel Pro Parity) & Wave G5 (Help Center) Sync
 
 - **Wave G4 Excel Pro UI, Formatting & Virtualization Wired End-to-End:**

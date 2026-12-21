@@ -63,14 +63,15 @@ describe('Acceptance Tests Traceability (docs/ACCEPTANCE_TESTS.md)', () => {
     const workflow = ciWorkflow.replace(/\r\n/g, '\n');
     expect(workflow).toMatch(/^permissions:\n {2}contents: read$/m);
     expect(workflow).toContain('fetch-depth: 0');
-    for (const step of ['npm ci', 'npm run build', 'npm test', 'npm run hygiene']) {
-      expect(workflow, `CI workflow lacks "${step}"`).toContain(step);
-    }
-    // A comment may say what the workflow leaves out; a step may not do it.
+    // A comment may say what the workflow leaves out; a step may not do it, and a command that
+    // only a comment names does not count as run.
     const instructions = workflow
       .split('\n')
       .map((line) => line.replace(/\s#.*$/, ''))
       .join('\n');
+    for (const step of ['npm ci', 'npm run build', 'npm test', 'npm run docs:check-drift', 'npm run hygiene', 'npm run dco']) {
+      expect(instructions, `CI workflow lacks "${step}"`).toContain(step);
+    }
     expect(instructions).not.toMatch(/deploy|publish|release|secrets\./i);
     expect(instructions).not.toMatch(/^\s*tags?:/m);
   });

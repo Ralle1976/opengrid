@@ -14,12 +14,13 @@ tagged and published.
 | G5 | Buyer veto | `npm run veto` | All end-to-end buyer checks pass against `dist/` |
 | G6 | Dependencies | `npm audit` | Zero known high/critical vulnerabilities |
 | G7 | Lockfile | `npm ci` | Installs deterministically without modifying `package-lock.json` |
+| G8 | DCO | `npm run dco` | `[DCO] PASS (self-test, --history, … commits, … in baseline)` |
 
 ## 2. Pre-Tag Checks
 
 - [ ] `git status` is clean and CI on GitHub is green
 - [ ] Hooks are armed locally: `git config core.hooksPath .githooks`
-- [ ] Every commit carries a DCO sign-off (`git commit -s`)
+- [ ] Every commit carries a DCO sign-off: `npm run dco` passes, and `scripts/dco-baseline.txt` names only commits that are still in the history
 - [ ] `docs/ACCEPTANCE_TESTS.md` traceability (`src/core/acceptanceCoverage.test.ts`) is green
 - [ ] `THIRD_PARTY_NOTICES.md` matches `package-lock.json` (`src/core/thirdPartyNotices.test.ts`)
 

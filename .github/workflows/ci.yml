@@ -36,3 +36,6 @@ jobs:
       # wall-clock budgets, so they stay manual release gates.
       - name: Zero-Leak Hygiene Guard (worktree + full git history)
         run: npm run hygiene
+      # Every commit carries a Signed-off-by trailer. Merge commits are left out.
+      - name: DCO Sign-Off Check
+        run: npm run dco

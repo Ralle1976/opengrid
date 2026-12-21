@@ -1,0 +1,5 @@
+# Commits made before the DCO gate existed (scripts/dco-check.mjs). They stay unsigned, and the
+# gate passes them. A commit made after the gate is never covered, however it is listed here.
+# A line that names no commit of the history is reported on every run.
+299384154d5d0a01f0186cb0e3cec98950fe4c2f
+bd1aa05f0530536f95ff7c594972392d8b6c7b6b
