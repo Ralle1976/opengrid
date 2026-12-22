@@ -75,7 +75,7 @@ export const RemoveDuplicatesDialog: React.FC<RemoveDuplicatesDialogProps> = ({
         <p className="og-data-tools-description">{t('dataTools.removeDuplicates.selectColumns')}</p>
 
         <div className="og-data-tools-column-list">
-          <div className="og-data-tools-column-header">
+          <label className="og-data-tools-column-header">
             <input
               type="checkbox"
               aria-label={t('dataTools.removeDuplicates.selectAll')}
@@ -83,7 +83,7 @@ export const RemoveDuplicatesDialog: React.FC<RemoveDuplicatesDialogProps> = ({
               onChange={(e) => (e.target.checked ? handleSelectAll() : handleClearAll())}
             />
             <span>{t('dataTools.removeDuplicates.columns')}</span>
-          </div>
+          </label>
           {columns.map((checked, index) => {
             const colIndex = Math.min(selection.start.col, selection.end.col) + index;
             const header = colIndexToLabel(colIndex);

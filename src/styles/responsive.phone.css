@@ -113,19 +113,19 @@
   }
 
   .og-sheet-tab {
-    height: 40px;
-    min-height: 40px;
+    height: 44px;
+    min-height: 44px;
     padding: 0 12px;
   }
 
   .og-sheet-add {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 
   .og-sheet-pivot-refresh {
-    height: 40px;
-    min-height: 40px;
+    height: 44px;
+    min-height: 44px;
     padding: 0 10px;
   }
 
@@ -151,7 +151,7 @@
   }
 
   .og-formula-bar {
-    height: 44px;
+    height: 45px;
   }
 
   .og-cell-badge {
@@ -164,15 +164,15 @@
   }
 
   .og-name-list .og-menu-btn {
-    width: 28px;
+    width: 44px;
   }
 
   .og-formula-action-btn {
-    width: 36px;
+    width: 44px;
   }
 
   .og-fx-button {
-    width: 38px;
+    width: 44px;
   }
 
   .og-popover-backdrop {
@@ -236,11 +236,92 @@
   }
 }
 
-/* Wider portrait phones (390px+) can spare wider horizontal touch targets while staying on 1 row. */
+/* Wider portrait phones (385px+) keep all 8 top-bar actions at 44px width on 1 row. */
 @media (min-width: 385px) and (max-width: 640px) {
+  .og-topbar {
+    padding: 0 2px;
+    gap: 2px;
+  }
+
+  .og-topbar-actions {
+    gap: 1px;
+  }
+
   .og-topbar-actions .og-btn {
-    min-width: 36px;
-    padding: 0 6px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 4px;
+  }
+}
+
+@media (min-width: 385px) and (max-width: 430px) {
+  .og-brand-mark {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* Touch & short-window targets across dialogs, palette, and option lists. */
+@media (max-width: 640px), (max-height: 480px), (pointer: coarse) {
+  .og-command-input-wrap {
+    padding: 4px 14px;
+  }
+
+  .og-command-input {
+    min-height: 44px;
+  }
+
+  .og-command-item {
+    min-height: 44px;
+  }
+
+  .og-popover .og-input:not(textarea),
+  .og-popover .og-select,
+  .og-popover .og-btn,
+  .og-popover .pivot-dialog__source-input,
+  .og-popover .pivot-dialog__target-input,
+  .og-popover .pivot-dialog__format-select,
+  .og-popover .pivot-dialog__btn,
+  .og-popover .pivot-dialog__field-list-add,
+  .og-popover .pivot-dialog__field-item-agg,
+  .og-popover .pivot-dialog__field-item-remove,
+  .og-popover .pivot-dialog__add-menu-item {
+    min-height: 44px;
+  }
+
+  .og-popover .og-btn-icon,
+  .og-popover .pivot-dialog__field-item-remove {
+    min-width: 44px;
+  }
+
+  .og-sort-choice,
+  .og-sort-check,
+  .og-paste-choice,
+  .og-data-tools-checkbox,
+  .og-data-tools-column-item,
+  .og-data-tools-column-header,
+  .og-cond-check,
+  .pivot-dialog__checkbox,
+  .pivot-dialog__total-option,
+  .og-filter-check {
+    min-height: 44px;
+    height: auto;
+  }
+
+  .og-popover input[type='checkbox'],
+  .og-popover input[type='radio'],
+  .og-filter-menu input[type='checkbox'] {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    flex-shrink: 0;
+  }
+
+  .og-empty-hint .og-btn-xs,
+  .og-empty-hint-close {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 

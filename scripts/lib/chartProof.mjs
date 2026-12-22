@@ -87,10 +87,17 @@ async function openKinds(page, shoot, name) {
   );
   const cut = await clippedTexts(page, '.og-menu-item');
   check(cut.length === 0, `The list of the kinds cuts off an entry: ${cut.join(', ')}`);
+  const expectedRow = await page.evaluate(
+    (base) => (window.innerWidth <= 640 || window.innerHeight <= 480 ? 44 : base),
+    ROW
+  );
   const rows = await page
     .locator('.og-menu-item')
     .evaluateAll((items) => [...new Set(items.map((item) => Math.round(item.getBoundingClientRect().height)))]);
-  check(rows.join() === String(ROW), `The list of the kinds squeezes its rows to ${rows.join(', ')}px where they are ${ROW}px`);
+  check(
+    rows.join() === String(expectedRow),
+    `The list of the kinds squeezes its rows to ${rows.join(', ')}px where they are ${expectedRow}px`
+  );
   const offenders = await layoutOffenders(page, MENU);
   check(offenders.length === 0, `The list of the kinds breaks the layout: ${offenders.join('; ')}`);
   await page.locator(MENU).evaluate((list) => {

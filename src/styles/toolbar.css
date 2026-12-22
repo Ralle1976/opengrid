@@ -110,7 +110,7 @@
 .og-select {
   height: 28px;
   padding: 0 8px;
-  border: 1px solid var(--og-border-strong);
+  border: 1px solid var(--og-field-border);
   border-radius: var(--og-radius-sm);
   background: var(--og-surface);
   font-size: 12px;

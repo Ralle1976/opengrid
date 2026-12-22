@@ -16,7 +16,8 @@
 }
 
 .og-btn-xs {
-  height: 22px;
-  padding: 0 6px;
+  height: auto;
+  min-height: 24px;
+  padding: 2px 6px;
   font-size: 11px;
 }

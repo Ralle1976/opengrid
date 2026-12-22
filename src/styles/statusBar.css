@@ -148,7 +148,7 @@
   padding: 1px 6px;
   border: 1px solid var(--og-border);
   border-radius: 3px;
-  background: var(--og-bg);
+  background: var(--og-header);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--og-text-secondary);

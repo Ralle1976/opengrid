@@ -6,9 +6,13 @@
 
 .og-popover.og-help-modal {
   /* The line every edge of the help wears. */
-  --og-help-edge: #8d8b83;
+  --og-help-edge: var(--og-field-border);
   max-width: 760px;
   height: min(760px, calc(100vh - 32px));
+}
+
+.og-help-controls {
+  display: contents;
 }
 
 .og-help-first-head {

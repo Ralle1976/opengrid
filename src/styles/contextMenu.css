@@ -37,8 +37,22 @@
   cursor: default;
 }
 
+@media (forced-colors: active) {
+  .og-context-item:disabled {
+    color: GrayText;
+  }
+}
+
 .og-context-separator {
   height: 1px;
   margin: 4px 6px;
   background: var(--og-gridline);
+}
+
+@media (max-width: 640px), (max-height: 480px), (pointer: coarse) {
+  .og-context-item {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
 }

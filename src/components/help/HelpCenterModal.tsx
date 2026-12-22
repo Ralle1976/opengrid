@@ -151,50 +151,52 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
         </button>
       </div>
 
-      <div className="og-help-search">
-        <Search size={15} aria-hidden="true" />
-        <input
-          type="text"
-          role="searchbox"
-          inputMode="search"
-          enterKeyHint="search"
-          aria-label={t('help.search.label')}
-          placeholder={t('help.search.placeholder')}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={onSearchKeyDown}
-        />
-        {query && (
-          <button
-            type="button"
-            className="og-help-search-clear"
-            aria-label={t('help.search.clear')}
-            onClick={() => setQuery('')}
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      <div className="og-help-tabs" role="tablist" aria-label={t('help.tabList')} onKeyDown={onTabListKeyDown}>
-        {HELP_TABS.map((entry) => {
-          const active = entry.id === tab;
-          return (
+      <div className="og-help-controls">
+        <div className="og-help-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            type="text"
+            role="searchbox"
+            inputMode="search"
+            enterKeyHint="search"
+            aria-label={t('help.search.label')}
+            placeholder={t('help.search.placeholder')}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={onSearchKeyDown}
+          />
+          {query && (
             <button
-              key={entry.id}
-              id={`og-help-tab-${entry.id}`}
               type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls="og-help-panel"
-              tabIndex={active ? 0 : -1}
-              className={active ? 'og-help-tab is-active' : 'og-help-tab'}
-              onClick={() => chooseTab(entry.id)}
+              className="og-help-search-clear"
+              aria-label={t('help.search.clear')}
+              onClick={() => setQuery('')}
             >
-              {t(entry.labelKey)}
+              <X size={14} aria-hidden="true" />
             </button>
-          );
-        })}
+          )}
+        </div>
+
+        <div className="og-help-tabs" role="tablist" aria-label={t('help.tabList')} onKeyDown={onTabListKeyDown}>
+          {HELP_TABS.map((entry) => {
+            const active = entry.id === tab;
+            return (
+              <button
+                key={entry.id}
+                id={`og-help-tab-${entry.id}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls="og-help-panel"
+                tabIndex={active ? 0 : -1}
+                className={active ? 'og-help-tab is-active' : 'og-help-tab'}
+                onClick={() => chooseTab(entry.id)}
+              >
+                {t(entry.labelKey)}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div

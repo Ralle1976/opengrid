@@ -168,6 +168,14 @@ async function helpCenter(browser, baseUrl, shoot, errors, stage, viewport) {
   // Every control a finger has to find.
   await checkTouch(page, { root: '.og-help-modal' }, `help ${stage}`);
 
+  // On short landscape screens, the body must still carry at least 180px of scrollable reading room.
+  if (viewport.height <= 480) {
+    const bodyHeight = await page.evaluate(
+      () => document.querySelector('.og-help-modal .og-modal-body')?.clientHeight ?? 0
+    );
+    check(bodyHeight >= 180, `Help body height on ${stage} is ${bodyHeight}px (< 180px)`);
+  }
+
   // The strip of the pages cuts what lies beyond its scroll box: inside it, every page keeps
   // the whole room a finger needs.
   const cut = await page.evaluate((least) => {
@@ -265,11 +273,12 @@ async function manual(browser, baseUrl, shoot, errors, stage, viewport) {
   await context.close();
 }
 
-/** The proof of the help, on a desk and on a phone. */
+/** The proof of the help, on a desk, on a phone, and in landscape. */
 export async function helpCenterProof(browser, server, shoot, errors) {
   const baseUrl = server.baseUrl;
   await helpCenter(browser, baseUrl, shoot, errors, 'desktop', { width: 1440, height: 900 });
   await helpCenter(browser, baseUrl, shoot, errors, 'mobile', { width: 390, height: 844 });
+  await helpCenter(browser, baseUrl, shoot, errors, 'landscape', { width: 844, height: 390 });
   await deepLinks(browser, baseUrl, errors);
   await captions(browser, baseUrl, errors);
   await manual(browser, baseUrl, shoot, errors, 'desktop', { width: 1440, height: 900 });

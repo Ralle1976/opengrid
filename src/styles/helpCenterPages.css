@@ -313,3 +313,66 @@
     justify-content: flex-end;
   }
 }
+
+/* --- A landscape phone is short: keep the body roomy while preserving 44 px targets --- */
+@media (max-height: 480px) {
+  .og-popover.og-help-modal {
+    height: calc(100vh - 16px);
+    height: calc(100dvh - 16px);
+  }
+
+  .og-help-modal .og-modal-head {
+    padding: 2px 12px;
+  }
+
+  .og-help-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px 0;
+    border-bottom: 1px solid var(--og-help-edge);
+    flex-shrink: 0;
+  }
+
+  .og-help-search {
+    flex: 0 1 220px;
+    min-width: 140px;
+    height: 46px;
+    margin: 0 0 3px;
+  }
+
+  .og-help-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    border-bottom: 0;
+  }
+
+  .og-help-tab {
+    flex: 0 0 auto;
+    height: 45px;
+    margin: 0;
+    padding: 0 10px;
+  }
+
+  .og-help-modal .og-modal-body {
+    padding: 8px 14px;
+  }
+
+  .og-help-modal .og-help-foot {
+    padding: 2px 12px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .og-help-modal .og-help-foot-actions {
+    width: auto;
+    margin-left: auto;
+  }
+}
+
+@media (max-height: 480px) and (max-width: 560px) {
+  .og-help-modal .og-help-foot {
+    flex-wrap: wrap;
+  }
+}
