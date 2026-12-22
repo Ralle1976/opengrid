@@ -90,4 +90,14 @@ describe('the page setup parts of an .xlsx', () => {
       "'O''Brien'!$A$1:$A$1"
     );
   });
+
+  it('defaults an omitted or default orientation to portrait like Excel', () => {
+    const marginsOnly = parseXlsxPageSetup(
+      '<pageMargins left="0.75" right="0.75" top="1" bottom="1" header="0.5" footer="0.5"/>'
+    );
+    expect(marginsOnly?.orientation).toBe('portrait');
+    expect(parseXlsxPageSetup('<pageSetup paperSize="9"/>')?.orientation).toBe('portrait');
+    expect(parseXlsxPageSetup('<pageSetup paperSize="9" orientation="default"/>')?.orientation).toBe('portrait');
+    expect(parseXlsxPageSetup('<pageSetup paperSize="9" orientation="landscape"/>')?.orientation).toBe('landscape');
+  });
 });

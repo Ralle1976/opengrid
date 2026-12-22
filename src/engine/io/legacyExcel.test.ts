@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as XLSX from 'xlsx';
 import { parseWorkbookBuffer } from './index';
-import { toBuffer } from './testFixtures';
+import { patchZipEntry, toBuffer, workbookBytes } from './testFixtures';
 
 const u16 = (value: number) => [value & 255, (value >> 8) & 255];
 const u32 = (value: number) => [...u16(value & 0xffff), ...u16(value >>> 16)];
@@ -57,5 +57,44 @@ describe('an Excel 97-2003 file', () => {
     const texts = ['M\u00fcller', '\u20ac 100', '\u201eTest\u201c \u2013 ok', '\u041c\u043e\u0441\u043a\u0432\u0430'];
     const [sheet] = parseWorkbookBuffer(toBuffer(excel97Bytes(texts)), 'list.xls');
     expect(sheet.data.map((row) => row[0])).toEqual(texts);
+  });
+
+  it('imports an .xls with an unknown record and an .ods with conditional number formats without console.error', () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      // Unknown BIFF record 0xffff between BOF and LABEL triggers SheetJS "Missing Info for XLS Record 0xffff".
+      const name = [...'Sheet1'].map((character) => character.charCodeAt(0));
+      const boundsheet = (position: number) =>
+        record(0x0085, [...u32(position), ...u16(0), 0, name.length, 0, ...name]);
+      const head = [...bof(0x0005), ...record(0x0042, u16(1252))];
+      const position = head.length + boundsheet(0).length + eof().length;
+      const stream = [
+        ...head,
+        ...boundsheet(position),
+        ...eof(),
+        ...bof(0x0010),
+        ...record(0xffff, [0, 0]),
+        ...label(0, 'ok'),
+        ...eof(),
+      ];
+      const cfb = XLSX.CFB.utils.cfb_new();
+      XLSX.CFB.utils.cfb_add(cfb, '/Workbook', new Uint8Array(stream));
+      const xlsBytes = new Uint8Array(XLSX.CFB.write(cfb, { type: 'array' }) as ArrayBuffer);
+      expect(parseWorkbookBuffer(toBuffer(xlsBytes), 'legacy_excel97.xls')[0].data).toEqual([['ok']]);
+
+      const odsBytes = patchZipEntry(workbookBytes('ods', [['Sheet1', [[42]]]]), 'content.xml', (xml) =>
+        xml.replace(
+          '</office:automatic-styles>',
+          '<number:number-style style:name="Npos"><number:number number:decimal-places="0"/></number:number-style>' +
+            '<number:number-style style:name="Ncond"><number:number number:decimal-places="0"/>' +
+            '<style:map style:condition="value()&gt;0" style:apply-style-name="Npos"/></number:number-style>' +
+            '</office:automatic-styles>'
+        )
+      );
+      expect(parseWorkbookBuffer(toBuffer(odsBytes), 'real_lo.ods')[0].data).toEqual([[42]]);
+      expect(errSpy).not.toHaveBeenCalled();
+    } finally {
+      errSpy.mockRestore();
+    }
   });
 });
