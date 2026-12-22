@@ -43,6 +43,8 @@ const IDENTIFIER = /[A-Za-z_][A-Za-z0-9_.äöüßÄÖÜ]*/gy;
 // or numeric name would read as a decimal number before the `!`, so it goes in
 // quotes. `2025!A1` is the way it is written, never the way it is read.
 const DIGIT_NAME = /[0-9][A-Za-z0-9_.]*(?=!)/y;
+// Error literals (#DIV/0!, #N/A, #REF!, #NUM!, #VALUE!, #NAME?, #NULL!) must pass through verbatim.
+const ERROR_LITERAL = /#(?:DIV\/0!|N\/A|[A-Za-z0-9_]+[!?])/y;
 const DE_NUMBER = /\d+(?:,\d+|\.\d*)?(?:[Ee][+-]?\d+)?/y;
 const EN_NUMBER = /\d+(?:\.\d*)?(?:[Ee][+-]?\d+)?/y;
 const DE_LEADING_DECIMAL = /[.,]\d+(?:[Ee][+-]?\d+)?/y;
@@ -130,6 +132,16 @@ function rewrite(formula: string, options: RewriteOptions): string {
     }
     if (ch === '{') braceDepth += 1;
     if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+
+    if (ch === '#') {
+      ERROR_LITERAL.lastIndex = i;
+      const err = ERROR_LITERAL.exec(formula);
+      if (err && err.index === i) {
+        out += err[0];
+        i += err[0].length;
+        continue;
+      }
+    }
 
     IDENTIFIER.lastIndex = i;
     const match = IDENTIFIER.exec(formula);

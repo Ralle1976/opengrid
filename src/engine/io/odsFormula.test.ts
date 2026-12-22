@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { normalizeImportedFormula } from './formats';
 import {
   a1ToOdfFormula,
   a1ToOdfRange,
@@ -101,5 +102,15 @@ describe('an expression the way the format writes it, read back', () => {
     expect(odfFormulaToA1("of:=SUM([$'Data 2'.Tax])")).toBeNull();
     expect(odfFormulaToA1("of:=$'Data 2'.Tax*2")).toBeNull();
     expect(odfReferenceToA1('$Sheet1.Tax')).toBeNull();
+  });
+
+  it('normalizes ODF formulas pointing at sheets with apostrophes (#23)', () => {
+    expect(normalizeImportedFormula("['Q1''25'.A1] + ['Q1''25'.A2]")).toBe("='Q1''25'!A1 + 'Q1''25'!A2");
+    expect(normalizeImportedFormula("of:=[$'Q1''25'.$A$1:.$A$2]")).toBe("='Q1''25'!$A$1:$A$2");
+    expect(normalizeImportedFormula("of:=SUM([$'Q1''25'.$A$1:$'Q1''25'.$A$2])")).toBe("=SUM('Q1''25'!$A$1:$A$2)");
+    expect(normalizeImportedFormula('of:=IF([\'Q1\'\'25\'.A1]>0;"a;b";[\'Q1\'\'25\'.A2])')).toBe(
+      '=IF(\'Q1\'\'25\'!A1>0,"a;b",\'Q1\'\'25\'!A2)'
+    );
+    expect(normalizeImportedFormula('="[\'Q1\'\'25\'.A1]"')).toBe('="[\'Q1\'\'25\'.A1]"');
   });
 });

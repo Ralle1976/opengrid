@@ -21,16 +21,31 @@ export function importError(bytes: Uint8Array, filename: string): ImportError {
   throw new Error(`expected the import of ${filename} to fail`);
 }
 
-function bookOf(sheets: WorkbookSheet[]): XLSX.WorkBook {
+function bookOf(sheets: WorkbookSheet[], formulas = false): XLSX.WorkBook {
   const wb = XLSX.utils.book_new();
   for (const [name, rows] of sheets) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    if (formulas) {
+      rows.forEach((row, r) => {
+        row.forEach((val, c) => {
+          if (typeof val === 'string' && val.startsWith('=')) {
+            const addr = XLSX.utils.encode_cell({ r, c });
+            ws[addr] = { t: 'n', v: 0, f: val.slice(1) };
+          }
+        });
+      });
+    }
+    XLSX.utils.book_append_sheet(wb, ws, name);
   }
   return wb;
 }
 
-export function workbookBytes(bookType: 'xlsx' | 'ods' | 'xls', sheets: WorkbookSheet[]): Uint8Array {
-  return new Uint8Array(XLSX.write(bookOf(sheets), { type: 'array', bookType }) as ArrayBuffer);
+export function workbookBytes(
+  bookType: 'xlsx' | 'ods' | 'xls',
+  sheets: WorkbookSheet[],
+  options?: { formulas?: boolean }
+): Uint8Array {
+  return new Uint8Array(XLSX.write(bookOf(sheets, options?.formulas), { type: 'array', bookType }) as ArrayBuffer);
 }
 
 /** A name the way the workbook part of an Excel file keeps it. */
@@ -56,7 +71,7 @@ export function xlsxWithNames(sheets: WorkbookSheet[], names: FileDefinedName[])
       return `<definedName name="${escapeXmlText(entry.name)}"${scope}${comment}>${escapeXmlText(entry.ref)}</definedName>`;
     })
     .join('');
-  return patchZipEntry(workbookBytes('xlsx', sheets), 'xl/workbook.xml', (xml) =>
+  return patchZipEntry(workbookBytes('xlsx', sheets, { formulas: true }), 'xl/workbook.xml', (xml) =>
     xml.replace('</sheets>', `</sheets><definedNames>${block}</definedNames>`)
   );
 }

@@ -64,6 +64,8 @@ describe('CSV date and time import formatting (#33)', () => {
     enEngine.loadSheets(parsed);
     expect(enEngine.getEvaluatedValue(0, 1, 0)).toBe(45352);
     expect(enEngine.getEvaluatedValue(0, 2, 0)).toBe(45275);
+    expect(enEngine.getEvaluatedValue(0, 1, 1)).toBe(1234.5);
+    expect(enEngine.getEvaluatedValue(0, 2, 1)).toBe(12);
     expect(enEngine.getSheets()[0].styles['1:0']?.numFmt).toBe('date');
     expect(enEngine.cellDisplay(0, 1, 0)).toBe('3/1/2024');
     expect(enEngine.cellDisplay(0, 2, 0)).toBe('12/15/2023');
@@ -71,9 +73,61 @@ describe('CSV date and time import formatting (#33)', () => {
 
     const deEngine = new WorkbookEngine('de');
     deEngine.loadSheets(parsed);
+    expect(deEngine.getEvaluatedValue(0, 1, 1)).toBe(1234.5);
+    expect(deEngine.getEvaluatedValue(0, 2, 1)).toBe(12);
     expect(deEngine.cellDisplay(0, 1, 0)).toBe('01.03.2024');
     expect(deEngine.cellDisplay(0, 2, 0)).toBe('15.12.2023');
     deEngine.destroy();
+  });
+
+  it('imports German decimal amounts and percentages accurately in both EN and DE locales (#19)', () => {
+    const csv =
+      'Artikel;Preis;Menge\n' +
+      'Käse;2,50;3\n' +
+      'Brot;1,20;2\n' +
+      'Joghurt "Nature";0,95;10\n' +
+      'Groß;1.234,50;12,00\n' +
+      'Million;1.234.567,89;-1.234,50\n' +
+      'Quote;15,7%;1,5e2\n' +
+      'Gramm;1,234;1\n';
+    const parsed = parseWorkbookBuffer(toBuffer(textBytes(csv)), 'semi_de.csv');
+
+    for (const locale of ['en', 'de'] as const) {
+      const engine = new WorkbookEngine(locale);
+      engine.loadSheets(parsed);
+      expect(engine.getEvaluatedValue(0, 1, 1)).toBe(2.5);
+      expect(engine.getEvaluatedValue(0, 2, 1)).toBe(1.2);
+      expect(engine.getEvaluatedValue(0, 3, 1)).toBe(0.95);
+      expect(engine.getEvaluatedValue(0, 4, 1)).toBe(1234.5);
+      expect(engine.getEvaluatedValue(0, 4, 2)).toBe(12);
+      expect(engine.getEvaluatedValue(0, 5, 1)).toBe(1234567.89);
+      expect(engine.getEvaluatedValue(0, 5, 2)).toBe(-1234.5);
+      expect(engine.getEvaluatedValue(0, 6, 1)).toBeCloseTo(0.157, 6);
+      expect(engine.getSheets()[0].styles['6:1']?.numFmt).toBe('percent');
+      expect(engine.getEvaluatedValue(0, 6, 2)).toBe(150);
+      expect(engine.getEvaluatedValue(0, 7, 1)).toBe(1.234);
+
+      engine.setCellInput(0, 8, 1, '=SUM(B2:B4)');
+      expect(engine.getEvaluatedValue(0, 8, 1)).toBeCloseTo(4.65, 6);
+      engine.destroy();
+    }
+  });
+
+  it('keeps English thousands commas and dot decimals intact in both EN and DE locales (#19)', () => {
+    const csv = 'Item,Price,Count,Rate\nCheese,"1,234.50","1,234",15.7%\nBread,2.50,"1,234,567",0.95\n';
+    const parsed = parseWorkbookBuffer(toBuffer(textBytes(csv)), 'english_en.csv');
+
+    for (const locale of ['en', 'de'] as const) {
+      const engine = new WorkbookEngine(locale);
+      engine.loadSheets(parsed);
+      expect(engine.getEvaluatedValue(0, 1, 1)).toBe(1234.5);
+      expect(engine.getEvaluatedValue(0, 1, 2)).toBe(1234);
+      expect(engine.getEvaluatedValue(0, 1, 3)).toBeCloseTo(0.157, 6);
+      expect(engine.getEvaluatedValue(0, 2, 1)).toBe(2.5);
+      expect(engine.getEvaluatedValue(0, 2, 2)).toBe(1234567);
+      expect(engine.getEvaluatedValue(0, 2, 3)).toBe(0.95);
+      engine.destroy();
+    }
   });
 
   it('formats ISO dates, datetimes, and times while leaving plain numbers untouched', () => {

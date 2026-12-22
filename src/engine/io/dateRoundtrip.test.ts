@@ -85,7 +85,8 @@ describe('the date format in a file', () => {
     ws.A1.z = 'm/d/yyyy';
     ws.B1.z = 'm/d/yyyy h:mm AM/PM';
     ws.C1.z = 'h:mm AM/PM';
-    ws.F1.z = '0';
+    ws.E1 = { t: 'n', v: 0, f: 'A1+1' };
+    ws.F1 = { t: 'n', v: 0, f: 'YEAR(A1)', z: '0' };
     XLSX.utils.book_append_sheet(wb, ws, 'Dates1904');
     const baseBytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellStyles: true }) as ArrayBuffer);
     const bytes1904 = patchZipEntry(baseBytes, 'xl/workbook.xml', (xml) =>

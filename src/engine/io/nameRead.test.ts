@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from '../workbookEngine';
+import { buildXlsxBytes } from './export';
 import { normalizeImportedFormula } from './formats';
 import { odfFormulaToA1 } from './odsFormula';
 import { parseWorkbookFile } from './workbookImport';
@@ -132,7 +133,7 @@ describe('the names an OpenDocument file defines', () => {
     shared: string = SHARED_NAMES,
     local: string = LOCAL_NAME
   ): Uint8Array {
-    return patchZipEntry(workbookBytes('ods', sheets), 'content.xml', (content) => {
+    return patchZipEntry(workbookBytes('ods', sheets, { formulas: true }), 'content.xml', (content) => {
       const lastTable = content.lastIndexOf('</table:table>');
       // A function replaces: in a text, `$'` — the sheet in quotes of an address — means the rest of the file.
       return (
@@ -303,5 +304,105 @@ describe('defined names when import renames sheets (#29)', () => {
     expect(sheets[0].name).toBe('Sales_Q1_24');
     expect(engine.getEvaluatedValue(1, 0, 0)).toBe(42);
     engine.destroy();
+  });
+});
+
+describe('defined names and formulas pointing at sheets with apostrophes (#22, #23)', () => {
+  it('loads .xlsx defined names pointing at unquoted or quoted apostrophe sheets (#22)', () => {
+    const raw = xlsxWithNames(
+      [
+        ["Bob's Sheet", [['Header'], [10], [20], [30], [40]]],
+        ['Summary', [['=SUM(Items)', '=SUM(ItemsQuoted)']]],
+      ],
+      [
+        { name: 'Items', ref: "Bob's Sheet!$A$2:$A$5" },
+        { name: 'ItemsQuoted', ref: "'Bob''s Sheet'!$A$2:$A$5" },
+      ]
+    );
+    const parsed = namesIn(raw, 'features.xlsx');
+    expect(parsed.foreignNames).toBeUndefined();
+
+    for (const locale of ['en', 'de'] as const) {
+      const engine = new WorkbookEngine(locale);
+      const { refusedNames } = engine.loadWorkbook(parsed.sheets, parsed.definedNames);
+      expect(refusedNames).toEqual([]);
+      expect(engine.getEvaluatedValue(1, 0, 0)).toBe(100);
+      expect(engine.getEvaluatedValue(1, 0, 1)).toBe(100);
+
+      const exported = buildXlsxBytes(engine, ["Bob's Sheet", 'Summary']);
+      const reParsed = namesIn(exported, 'roundtrip.xlsx');
+      const reopened = new WorkbookEngine(locale);
+      expect(reopened.loadWorkbook(reParsed.sheets, reParsed.definedNames).refusedNames).toEqual([]);
+      expect(reopened.getEvaluatedValue(1, 0, 0)).toBe(100);
+      reopened.destroy();
+      engine.destroy();
+    }
+  });
+
+  it('loads .ods defined names pointing at apostrophe sheets in ODF or LibreOffice A1 spelling (#22)', () => {
+    const ods = patchZipEntry(
+      workbookBytes(
+        'ods',
+        [
+          ["Bob's Sheet", [['Header'], [5], [15], [25], [35]]],
+          ['Summary', [['=SUM(Items)', '=SUM(ItemsLo)', '=SUM(ItemsQuoted)']]],
+        ],
+        { formulas: true }
+      ),
+      'content.xml',
+      (content) =>
+        content.replace(
+          '</office:spreadsheet>',
+          () =>
+            '<table:named-expressions>' +
+            `<table:named-range table:name="Items" table:base-cell-address="$'Bob''s Sheet'.$A$1" table:cell-range-address="$'Bob''s Sheet'.$A$2:.$A$5"/>` +
+            `<table:named-range table:name="ItemsLo" table:base-cell-address="$Summary.$A$1" table:cell-range-address="bob's sheet!$a$2:$a$5"/>` +
+            `<table:named-range table:name="ItemsQuoted" table:base-cell-address="$'Bob''s Sheet'.$A$1" table:cell-range-address="$'Bob''s Sheet'.$A$2:$'Bob''s Sheet'.$A$5"/>` +
+            '</table:named-expressions></office:spreadsheet>'
+        )
+    );
+    const parsed = namesIn(ods, 'real_lo.ods');
+    expect(parsed.foreignNames).toBeUndefined();
+
+    for (const locale of ['en', 'de'] as const) {
+      const engine = new WorkbookEngine(locale);
+      const { refusedNames } = engine.loadWorkbook(parsed.sheets, parsed.definedNames);
+      expect(refusedNames).toEqual([]);
+      expect(engine.getEvaluatedValue(1, 0, 0)).toBe(80);
+      expect(engine.getEvaluatedValue(1, 0, 1)).toBe(80);
+      expect(engine.getEvaluatedValue(1, 0, 2)).toBe(80);
+      engine.destroy();
+    }
+  });
+
+  it('imports .ods formulas pointing at a sheet with an apostrophe (#23)', () => {
+    const ods = patchZipEntry(
+      workbookBytes('ods', [
+        ["Q1'25", [[10, 10], [20, 20]]],
+        ['Overview', [['sum1', 'sum2']]],
+      ]),
+      'content.xml',
+      (content) =>
+        content
+          .replace(
+            '<table:table-cell office:value-type="string"><text:p>sum1</text:p></table:table-cell>',
+            () => `<table:table-cell table:formula="of:=['Q1''25'.A1]+['Q1''25'.A2]" office:value-type="float" office:value="30"><text:p>30</text:p></table:table-cell>`
+          )
+          .replace(
+            '<table:table-cell office:value-type="string"><text:p>sum2</text:p></table:table-cell>',
+            () => `<table:table-cell table:formula="of:=SUM([$'Q1''25'.B1:.B2])" office:value-type="float" office:value="30"><text:p>30</text:p></table:table-cell>`
+          )
+    );
+    const parsed = namesIn(ods, 'apostrophe_sheet.ods');
+    expect(parsed.sheets[1].data[0]).toEqual(["='Q1''25'!A1+'Q1''25'!A2", "=SUM('Q1''25'!B1:B2)"]);
+
+    for (const locale of ['en', 'de'] as const) {
+      const engine = new WorkbookEngine(locale);
+      engine.loadWorkbook(parsed.sheets, parsed.definedNames);
+      expect(engine.getEvaluatedValue(1, 0, 0)).toBe(30);
+      expect(engine.getEvaluatedValue(1, 0, 1)).toBe(30);
+      expect(engine.getRawInput(1, 0, 0)).toBe("='Q1''25'!A1+'Q1''25'!A2");
+      engine.destroy();
+    }
   });
 });

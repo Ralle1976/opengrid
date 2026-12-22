@@ -69,10 +69,10 @@ const KEPT = {
 };
 const KEPT_CELLS = [{ sheet: 'Data', cells: KEPT.unsafeCells }];
 
-/** A workbook that holds the two cells as text, the way the import of the fixture leaves it. */
+/** A workbook that holds the two cells as text and row 4 as a formula, the way the import of the fixture leaves it. */
 function keptEngine(): WorkbookEngine {
   const engine = new WorkbookEngine();
-  engine.loadWorkbook(parsedOf(workbookBytes('xlsx', ledgerOf()), 'kept.xlsx').sheets);
+  engine.loadWorkbook(parsedOf(xlsxWithFormulas(ROWS, [[3, 'A1+1']]), 'kept.xlsx').sheets);
   return engine;
 }
 
@@ -103,7 +103,7 @@ describe('a cell whose formula would make another program act (G2-12)', () => {
   });
 
   it('leaves an ordinary formula a formula, and tells of no cell', () => {
-    const parsed = parsedOf(workbookBytes('xlsx', [['Data', [[1], ['=A1+1']]]]), 'plain.xlsx');
+    const parsed = parsedOf(workbookBytes('xlsx', [['Data', [[1], ['=A1+1']]]], { formulas: true }), 'plain.xlsx');
     const engine = new WorkbookEngine();
     engine.loadWorkbook(parsed.sheets);
 

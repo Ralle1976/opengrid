@@ -104,7 +104,7 @@ export function odfSheetOf(address: string): string | undefined {
  * `contextSheet`; a reference into another file answers `null`.
  */
 export function odfReferenceToA1(text: string, contextSheet = ''): string | null {
-  const { sheet, rest, foreign } = splitSheet(text);
+  const { sheet, rest, foreign } = splitSheet(text.trim());
   if (foreign) return null;
   const [near, rawFar, more] = rest.split(':');
   if (more !== undefined) return null;
