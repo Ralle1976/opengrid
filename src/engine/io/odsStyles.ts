@@ -42,6 +42,8 @@ export interface OdsSheetExtras {
   hyperlinks?: Record<string, any>;
   /** Set when the table is locked; read from the content by hand. */
   protection?: SheetProtection;
+  /** Sheet visibility read from table style (`table:display="false"`). */
+  hidden?: 'hidden' | 'veryHidden';
 }
 
 export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExtras> {
@@ -98,6 +100,7 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
     const colWidthByStyle = new Map<string, number>();
     const rowHeightByStyle = new Map<string, number>();
     const cellStyleByName = new Map<string, CellStyle>();
+    const hiddenTableStyles = new Set<string>();
     const styleBlockRe = /<style:style\b([^>]*?)(?:\/>|>([\s\S]*?)<\/style:style>)/g;
     let stMatch: RegExpExecArray | null;
     while ((stMatch = styleBlockRe.exec(xml)) !== null) {
@@ -166,6 +169,11 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
         if (Object.keys(style).length > 0) {
           cellStyleByName.set(name, style);
         }
+      } else if (family === 'table') {
+        const tableProps = body.match(/<style:table-properties\b([^>]*?)\/?>/);
+        if (tableProps && getXmlAttr(tableProps[1], 'table:display') === 'false') {
+          hiddenTableStyles.add(name);
+        }
       }
     }
 
@@ -174,6 +182,8 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
     while ((tMatch = tableRe.exec(xml)) !== null) {
       const sheetName = getXmlAttr(tMatch[1], 'table:name');
       if (!sheetName) continue;
+      const tableStyleName = getXmlAttr(tMatch[1], 'table:style-name');
+      const hidden = tableStyleName && hiddenTableStyles.has(tableStyleName) ? 'hidden' : undefined;
       const tableBody = tMatch[2];
       const colWidths: Record<number, number> = {};
       const rowHeights: Record<number, number> = {};
@@ -283,7 +293,7 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
         rowCursor += rRepeat;
       }
 
-      result.set(sheetName, { styles, colWidths, rowHeights, merges });
+      result.set(sheetName, { styles, colWidths, rowHeights, merges, ...(hidden ? { hidden } : {}) });
     }
   } catch {
     // Non-fatal: fall back to SheetJS-parsed data if content.xml inspection fails

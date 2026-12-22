@@ -85,6 +85,11 @@ export function parseWorkbookFile(buffer: ArrayBuffer, filename: string): Parsed
   const odsFeatures = sniffed.format === 'ods' ? parseOdsFeatures(buffer) : undefined;
   // A text file holds one table; as in a spreadsheet app, its sheet is named after the file.
   const textSheetName = sniffed.format === 'text' ? sanitizeSheetName(filename.replace(/\.[^.]*$/, '')) : '';
+  const date1904 =
+    sniffed.format !== 'ods' &&
+    sniffed.format !== 'text' &&
+    Boolean(workbook.Workbook?.WBProps?.date1904);
+  const wbSheets = workbook.Workbook?.Sheets;
   const sheets = workbook.SheetNames.map((rawName, index) => {
     // The library leaves the entities of an ODS table name as written, so the names come from our read.
     const [name, extra]: [string, OdsSheetExtras | undefined] =
@@ -104,6 +109,8 @@ export function parseWorkbookFile(buffer: ArrayBuffer, filename: string): Parsed
       if (validations) extra.validations = validations;
       if (odsFeatures?.protected.has(name)) extra.protection = { enabled: true };
     }
+    const wbSheet = wbSheets?.[index]?.name === rawName ? wbSheets[index] : wbSheets?.find((s) => s?.name === rawName);
+    const xlsxHidden = wbSheet?.Hidden === 2 ? 'veryHidden' : wbSheet?.Hidden === 1 ? 'hidden' : undefined;
     const sheet = readSheet(
       workbook,
       rawName,
@@ -115,13 +122,15 @@ export function parseWorkbookFile(buffer: ArrayBuffer, filename: string): Parsed
         filter: xlsxFeatures?.filter.get(name),
         rules: xlsxFeatures?.rules.get(name),
         charts: xlsxFeatures?.charts.get(name),
+        freeze: xlsxFeatures?.freeze.get(name),
         hiddenRows: xlsxFeatures?.hiddenRows.get(name),
         hiddenCols: xlsxFeatures?.hiddenCols.get(name),
         pageSetup: xlsxFeatures?.pageSetup.get(name),
         validations: xlsxFeatures?.validations.get(name),
         protected: xlsxFeatures?.protected.has(name),
+        hidden: xlsxHidden,
       },
-      sniffed.format === 'ods'
+      { inOds: sniffed.format === 'ods', inText: sniffed.format === 'text', date1904 }
     );
     // The definition of a pivot stands on the sheet it writes into; its values are ordinary cells.
     const pivot = xlsxFeatures?.pivots.get(name) ?? odsFeatures?.pivots.get(name);
@@ -189,7 +198,7 @@ function readTextTable(bytes: Uint8Array, filename: string): XLSX.WorkBook {
   }
   const label = `File "${filename}"`;
   const kind = textKind(text);
-  let options: XLSX.ParsingOptions = { type: 'string' };
+  let options: XLSX.ParsingOptions = { type: 'string', cellNF: true };
   let source = text;
 
   if (kind === 'markup') {
@@ -208,7 +217,7 @@ function readTextTable(bytes: Uint8Array, filename: string): XLSX.WorkBook {
     const { separator, rows, cols } = delimitedShape(text);
     const sizeProblem = sheetSizeProblem(label, rows, cols);
     if (sizeProblem) fail('limit', sizeProblem);
-    options = { type: 'string', FS: separator };
+    options = { type: 'string', FS: separator, cellNF: true };
     source = withSeparatorDirective(text, separator);
   }
   try {

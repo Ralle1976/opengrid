@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import * as XLSX from 'xlsx';
+import { date1904To1900, serialToIsoDate } from '../dateFormat';
 import { WorkbookEngine } from '../workbookEngine';
 import { buildOdsBytes, buildXlsxBytes } from './export';
+import { patchZipEntry, toBuffer } from './testFixtures';
 import { parseWorkbookBuffer } from './workbookImport';
 
 const cell = (row: number, col: number) => ({ start: { row, col }, end: { row, col } });
@@ -68,5 +71,45 @@ describe('the date format in a file', () => {
     expect(sheets[0].styles['1:0']?.numFmt).toBe('datetime');
     engine.destroy();
     fromFile.destroy();
+  });
+
+  it('converts 1904-epoch dates on .xlsx import and preserves plain numbers and pure times (#31)', () => {
+    expect(serialToIsoDate(date1904To1900(0))).toBe('1904-01-01');
+    expect(serialToIsoDate(date1904To1900(-1460))).toBe('1900-01-01');
+    expect(serialToIsoDate(date1904To1900(43904))).toBe('2024-03-15');
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([
+      [43904, 43904.5625, 0.5625, 43904, '=A1+1', '=YEAR(A1)'],
+    ]);
+    ws.A1.z = 'm/d/yyyy';
+    ws.B1.z = 'm/d/yyyy h:mm AM/PM';
+    ws.C1.z = 'h:mm AM/PM';
+    ws.F1.z = '0';
+    XLSX.utils.book_append_sheet(wb, ws, 'Dates1904');
+    const baseBytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellStyles: true }) as ArrayBuffer);
+    const bytes1904 = patchZipEntry(baseBytes, 'xl/workbook.xml', (xml) =>
+      xml.replace('<workbookPr', '<workbookPr date1904="1"')
+    );
+
+    const parsed = parseWorkbookBuffer(toBuffer(bytes1904), 'dates_1904.xlsx');
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets(parsed);
+
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe(45366);
+    expect(engine.cellDisplay(0, 0, 0)).toBe('3/15/2024');
+    expect(engine.getEvaluatedValue(0, 0, 1)).toBe(45366.5625);
+    expect(engine.cellDisplay(0, 0, 1)).toBe('3/15/2024 1:30 PM');
+    // Pure time and plain unformatted numbers keep their exact serials.
+    expect(engine.getEvaluatedValue(0, 0, 2)).toBeCloseTo(0.5625, 10);
+    expect(engine.cellDisplay(0, 0, 2)).toBe('1:30 PM');
+    expect(engine.getEvaluatedValue(0, 0, 3)).toBe(43904);
+    expect(engine.getEvaluatedValue(0, 0, 4)).toBe(45367);
+    expect(engine.getEvaluatedValue(0, 0, 5)).toBe(2024);
+
+    // Round-trip export uses standard 1900 serials and keeps the 2024 date.
+    const reexported = parseWorkbookBuffer(toBuffer(buildXlsxBytes(engine, ['Dates1904'])), 'reexported.xlsx');
+    expect(reexported[0].data[0][0]).toBe(45366);
+    engine.destroy();
   });
 });

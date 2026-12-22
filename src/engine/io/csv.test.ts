@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from '../workbookEngine';
-import { buildCsvString } from './index';
+import { buildCsvString, parseWorkbookBuffer } from './index';
+import { textBytes, toBuffer } from './testFixtures';
 
 function csvOf(inputs: string[]): string {
   const engine = new WorkbookEngine();
@@ -51,5 +52,50 @@ describe('CSV export formula injection guard (K6)', () => {
     const csv = buildCsvString(engine, 0);
     engine.destroy();
     expect(csv).toBe('3/15/2023,3:00 PM,15.7%,"$1,234.50","-$1,234.50"\n');
+  });
+});
+
+describe('CSV date and time import formatting (#33)', () => {
+  it('formats German DMY dates as dates instead of bare serials or raw strings', () => {
+    const csv = 'Datum;Betrag\n01.03.2024;1.234,50\n15.12.2023;12,00\n';
+    const parsed = parseWorkbookBuffer(toBuffer(textBytes(csv)), 'german_dates.csv');
+
+    const enEngine = new WorkbookEngine('en');
+    enEngine.loadSheets(parsed);
+    expect(enEngine.getEvaluatedValue(0, 1, 0)).toBe(45352);
+    expect(enEngine.getEvaluatedValue(0, 2, 0)).toBe(45275);
+    expect(enEngine.getSheets()[0].styles['1:0']?.numFmt).toBe('date');
+    expect(enEngine.cellDisplay(0, 1, 0)).toBe('3/1/2024');
+    expect(enEngine.cellDisplay(0, 2, 0)).toBe('12/15/2023');
+    enEngine.destroy();
+
+    const deEngine = new WorkbookEngine('de');
+    deEngine.loadSheets(parsed);
+    expect(deEngine.cellDisplay(0, 1, 0)).toBe('01.03.2024');
+    expect(deEngine.cellDisplay(0, 2, 0)).toBe('15.12.2023');
+    deEngine.destroy();
+  });
+
+  it('formats ISO dates, datetimes, and times while leaving plain numbers untouched', () => {
+    const csv = 'id,date,time,serial\n1,2024-03-15,14:30,45352\n2,2024-03-15T10:30:00,08:15:00,100\n';
+    const parsed = parseWorkbookBuffer(toBuffer(textBytes(csv)), 'dates_iso.csv');
+
+    const enEngine = new WorkbookEngine('en');
+    enEngine.loadSheets(parsed);
+    expect(enEngine.getEvaluatedValue(0, 1, 1)).toBe(45366);
+    expect(enEngine.getEvaluatedValue(0, 2, 1)).toBe(45366.4375);
+    expect(enEngine.cellDisplay(0, 1, 1)).toBe('3/15/2024');
+    expect(enEngine.cellDisplay(0, 2, 1)).toBe('3/15/2024 10:30 AM');
+    expect(enEngine.cellDisplay(0, 1, 2)).toBe('2:30 PM');
+    expect(enEngine.cellDisplay(0, 1, 3)).toBe('45352');
+    expect(enEngine.getSheets()[0].styles['1:3']?.numFmt).toBeUndefined();
+    enEngine.destroy();
+
+    const deEngine = new WorkbookEngine('de');
+    deEngine.loadSheets(parsed);
+    expect(deEngine.cellDisplay(0, 1, 1)).toBe('15.03.2024');
+    expect(deEngine.cellDisplay(0, 2, 1)).toBe('15.03.2024 10:30');
+    expect(deEngine.cellDisplay(0, 1, 2)).toBe('14:30');
+    deEngine.destroy();
   });
 });

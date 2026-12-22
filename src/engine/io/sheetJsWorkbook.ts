@@ -141,6 +141,15 @@ export function buildSheetJsWorkbook(
     if (unsafeCells.length > 0) unsafe.push({ sheet: finalNames[idx], cells: unsafeCells });
   });
 
+  if (format === 'xlsx' && sheetsMeta.some((sheet) => sheet?.hidden)) {
+    wb.Workbook = {
+      Sheets: finalNames.map((name, idx) => ({
+        name,
+        Hidden: sheetsMeta[idx]?.hidden === 'veryHidden' ? 2 : sheetsMeta[idx]?.hidden === 'hidden' ? 1 : 0,
+      })),
+    };
+  }
+
   return { wb, unsafe };
 }
 

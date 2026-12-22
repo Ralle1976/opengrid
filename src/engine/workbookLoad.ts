@@ -36,8 +36,9 @@ export function buildWorkbook(source: ParsedSheetData[], definedNames: ParsedDef
   registerFormulaParity();
   const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' });
   try {
+    const { renames } = planSheetNames(source);
     const sheets = fillWorkbook(hf, source);
-    const refusedNames = loadNames(hf, sheets, definedNames);
+    const refusedNames = loadNames(hf, sheets, definedNames, renames);
     // Loading is the first entry of the new history; undoing it would empty every sheet.
     hf.clearUndoStack();
     return { hf, sheets, refusedNames };
@@ -63,14 +64,7 @@ function loadCellContent(
   return cell;
 }
 
-/** Fills a fresh formula engine from the given sheets; throws before returning anything unusable. */
-export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): SheetMeta[] {
-  if (source.length > MAX_SHEETS) {
-    throw new Error(
-      `The workbook has ${source.length} sheets, which is more than the ${MAX_SHEETS} sheets supported.`
-    );
-  }
-  // Names are fixed first: a formula may point at a sheet whose name changes on the way.
+function planSheetNames(source: ParsedSheetData[]): { names: string[]; renames: Map<string, string> } {
   const names = uniqueSheetNames(
     source.map((sheet, index) =>
       typeof sheet?.name === 'string' && sheet.name.trim() ? sheet.name : `Sheet${index + 1}`
@@ -82,6 +76,18 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
       renames.set(sheet.name, names[index]);
     }
   });
+  return { names, renames };
+}
+
+/** Fills a fresh formula engine from the given sheets; throws before returning anything unusable. */
+export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): SheetMeta[] {
+  if (source.length > MAX_SHEETS) {
+    throw new Error(
+      `The workbook has ${source.length} sheets, which is more than the ${MAX_SHEETS} sheets supported.`
+    );
+  }
+  // Names are fixed first: a formula may point at a sheet whose name changes on the way.
+  const { names, renames } = planSheetNames(source);
   const stamp = Date.now();
 
   return source.map((sheetData, index) => {
@@ -156,6 +162,7 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
       pageSetup: sanitizePageSetup(sheetData.pageSetup, sheet),
       // A source sheet that got another name on the way in is found under that name again.
       pivot: sanitizePivot(sheetData.pivot, renames),
+      ...(sheetData.hidden ? { hidden: sheetData.hidden } : {}),
     };
   });
 }

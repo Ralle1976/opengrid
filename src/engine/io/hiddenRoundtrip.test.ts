@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { startOfWorkbook } from '../../hooks/sessionRestore';
 import { WorkbookEngine } from '../workbookEngine';
 import { buildOdsBytes, buildXlsxBytes, parseWorkbookBuffer } from './index';
-import { readZipEntry, toBuffer } from './testFixtures';
+import { patchZipEntry, readZipEntry, toBuffer, workbookBytes } from './testFixtures';
 
 /**
  * The rows and columns hidden by hand have to survive a round trip through both
@@ -120,6 +121,44 @@ describe('manual hiding in a file', () => {
     const ods = parseWorkbookBuffer(toBuffer(buildOdsBytes(engine, ['Data'])), 'workbook.ods');
     expect(ods[0].hiddenRows).toBeUndefined();
     expect(ods[0].hiddenCols).toBeUndefined();
+    engine.destroy();
+  });
+
+  it('preserves hidden and veryHidden sheets across .xlsx and .ods round trips (#32)', () => {
+    const raw = workbookBytes('xlsx', [
+      ['Secret Calc', [[21]]],
+      ['Public', [["='Secret Calc'!A1 + 'Very Hidden'!A1"]]],
+      ['Very Hidden', [[21]]],
+    ]);
+    const hiddenXlsx = patchZipEntry(raw, 'xl/workbook.xml', (xml) =>
+      xml
+        .replace('<sheet name="Secret Calc"', '<sheet name="Secret Calc" state="hidden"')
+        .replace('<sheet name="Very Hidden"', '<sheet name="Very Hidden" state="veryHidden"')
+    );
+
+    const parsed = parseWorkbookBuffer(toBuffer(hiddenXlsx), 'hidden_sheets.xlsx');
+    expect(parsed.map((s) => s.hidden)).toEqual(['hidden', undefined, 'veryHidden']);
+
+    const engine = new WorkbookEngine();
+    const loaded = engine.loadSheets(parsed);
+    // Initial view selects the first visible sheet rather than a hidden one.
+    expect(startOfWorkbook(loaded).activeSheetIndex).toBe(1);
+    expect(engine.getEvaluatedValue(1, 0, 0)).toBe(42);
+
+    const outXlsx = buildXlsxBytes(engine, loaded.map((s) => s.name));
+    const outWorkbookXml = readZipEntry(outXlsx, 'xl/workbook.xml');
+    expect(outWorkbookXml).toContain('name="Secret Calc"');
+    expect(outWorkbookXml).toContain('state="hidden"');
+    expect(outWorkbookXml).toContain('state="veryHidden"');
+    const reXlsx = parseWorkbookBuffer(toBuffer(outXlsx), 'roundtrip.xlsx');
+    expect(reXlsx.map((s) => s.hidden)).toEqual(['hidden', undefined, 'veryHidden']);
+
+    const outOds = buildOdsBytes(engine, loaded.map((s) => s.name));
+    const outOdsContent = readZipEntry(outOds, 'content.xml');
+    expect(outOdsContent).toContain('table:display="false"');
+    const reOds = parseWorkbookBuffer(toBuffer(outOds), 'roundtrip.ods');
+    expect(reOds.map((s) => s.hidden)).toEqual(['hidden', undefined, 'hidden']);
+
     engine.destroy();
   });
 });
