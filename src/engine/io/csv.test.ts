@@ -34,4 +34,22 @@ describe('CSV export formula injection guard (K6)', () => {
       "\"'=cmd,bad\",\"a,b\",\"line1\nline2\",\"say \"\"hi\"\"\"\n"
     );
   });
+
+  it('writes formatted display text for dates, times, percents, and currencies (#34)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.initEmpty('Sheet1');
+    engine.setCellInput(0, 0, 0, '45000');
+    engine.setCellInput(0, 0, 1, '0.625');
+    engine.setCellInput(0, 0, 2, '0.1567');
+    engine.setCellInput(0, 0, 3, '1234.5');
+    engine.setCellInput(0, 0, 4, '-1234.5');
+    engine.updateRangeStyle(0, { start: { row: 0, col: 0 }, end: { row: 0, col: 0 } }, { numFmt: 'date' });
+    engine.updateRangeStyle(0, { start: { row: 0, col: 1 }, end: { row: 0, col: 1 } }, { numFmt: 'time' });
+    engine.updateRangeStyle(0, { start: { row: 0, col: 2 }, end: { row: 0, col: 2 } }, { numFmt: 'percent' });
+    engine.updateRangeStyle(0, { start: { row: 0, col: 3 }, end: { row: 0, col: 4 } }, { numFmt: 'currency' });
+
+    const csv = buildCsvString(engine, 0);
+    engine.destroy();
+    expect(csv).toBe('3/15/2023,3:00 PM,15.7%,"$1,234.50","-$1,234.50"\n');
+  });
 });

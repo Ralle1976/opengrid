@@ -55,7 +55,8 @@ export class ValidationGate {
     const sheet = this.source.sheets()[sheetIndex];
     const rule = ruleOn(sheet?.validations, row, col);
     if (!sheet || !rule) return { ok: true };
-    const value = inputContent(raw, sheet.styles?.[styleKey(row, col)]?.numFmt, this.source.locale());
+    const cellStyle = sheet.styles?.[styleKey(row, col)];
+    const value = inputContent(raw, cellStyle?.numFmt, this.source.locale(), cellStyle?.formatCode);
     return checkCell(sheet.validations, row, col, value, raw, this.readerOn(sheetIndex));
   }
 

@@ -113,10 +113,15 @@ export class SheetBook {
   public updateStyles(index: number, range: CellRange, patch: Partial<CellStyle>): void {
     const sheet = this.sheets[index];
     if (!sheet) return;
+    const clearsCustomFormat =
+      !('formatCode' in patch) &&
+      ('numFmt' in patch || 'decimals' in patch || 'currencyCode' in patch);
     const { minRow, maxRow, minCol, maxCol } = normalizeRange(range);
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        sheet.styles[`${r}:${c}`] = { ...sheet.styles[`${r}:${c}`], ...patch };
+        const next: CellStyle = { ...sheet.styles[`${r}:${c}`], ...patch };
+        if (clearsCustomFormat) delete next.formatCode;
+        sheet.styles[`${r}:${c}`] = next;
       }
     }
   }

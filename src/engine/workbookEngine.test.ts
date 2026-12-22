@@ -105,7 +105,7 @@ describe('Workbook I/O (XLSX & CSV)', () => {
 
     const csv = buildCsvString(engine, 0);
     expect(csv).toContain('Infrastructure & Hosting');
-    expect(csv).toContain('17150');
+    expect(csv).toContain('$17,150.00');
 
     const xlsxBytes = buildXlsxBytes(
       engine,

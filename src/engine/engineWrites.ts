@@ -1,6 +1,21 @@
-import type { HyperFormula } from 'hyperformula';
-import type { CellBounds, CellRange, SheetMeta } from '../types/grid';
+import { CellValueDetailedType, type HyperFormula } from 'hyperformula';
+import type { CellBounds, CellRange, NumberFormat, SheetMeta } from '../types/grid';
 import { normalizeRange, parseUserInput } from './address';
+
+function inferredNumFmt(detailed: CellValueDetailedType): NumberFormat | undefined {
+  switch (detailed) {
+    case CellValueDetailedType.NUMBER_DATE:
+      return 'date';
+    case CellValueDetailedType.NUMBER_DATETIME:
+      return 'datetime';
+    case CellValueDetailedType.NUMBER_TIME:
+      return 'time';
+    case CellValueDetailedType.NUMBER_PERCENT:
+      return 'percent';
+    default:
+      return undefined;
+  }
+}
 import { inputContent } from './cellInput';
 import { clearKeyed } from './cellMeta';
 import { clearSheetRange } from './clearRange';
@@ -57,9 +72,18 @@ export class EngineWrites {
     return this.host.recordCells(sheetIndex, { start: { row, col }, end: { row, col } }, () => {
       const sheetId = this.host.sheetId(sheetIndex);
       this.host.fitSheet(sheetIndex, sheetId, row + 1, col + 1);
-      const numFmt = sheet?.styles[`${row}:${col}`]?.numFmt;
-      const content = inputContent(raw, numFmt, this.host.locale());
-      this.host.hf().setCellContents({ sheet: sheetId, row, col }, [[content]]);
+      const key = `${row}:${col}`;
+      const existingStyle = sheet?.styles[key];
+      const numFmt = existingStyle?.numFmt;
+      const content = inputContent(raw, numFmt, this.host.locale(), existingStyle?.formatCode);
+      const addr = { sheet: sheetId, row, col };
+      this.host.hf().setCellContents(addr, [[content]]);
+      if (sheet && (!numFmt || numFmt === 'general') && existingStyle?.formatCode !== '@') {
+        const inferred = inferredNumFmt(this.host.hf().getCellValueDetailedType(addr));
+        if (inferred) {
+          sheet.styles[key] = { ...existingStyle, numFmt: inferred };
+        }
+      }
     });
   }
 

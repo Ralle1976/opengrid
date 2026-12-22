@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as XLSX from 'xlsx';
 import { WorkbookEngine } from '../workbookEngine';
 import { buildOdsBytes, buildXlsxBytes } from './export';
 import { currencyCodeFromExcelFormat } from './formats';
@@ -185,5 +186,74 @@ describe('the currency code of a foreign file', () => {
     expect(sheets[0].styles['1:0']?.currencyCode).toBe('GBP');
     engine.destroy();
     fromFile.destroy();
+  });
+});
+
+describe('custom Excel number format preservation (#37)', () => {
+  it('preserves display and exact format codes across XLSX import and export', () => {
+    const entries: Array<[string, number | string, string]> = [
+      ['dddd, mmm d, yyyy', 45122, 'Saturday, Jul 15, 2023'],
+      ['dd/mm/yyyy', 45366, '15/03/2024'],
+      ['mm/dd/yy', 45366, '03/15/24'],
+      ['dd.mm.yyyy', 45366, '15.03.2024'],
+      ['[$-409]d mmm yyyy', 45366, '15 Mar 2024'],
+      ['mmmm d yyyy', 45366, 'March 15 2024'],
+      ['hh:mm', 0.60416666667, '14:30'],
+      ['hh:mm AM/PM', 0.5625, '01:30 PM'],
+      ['yyyy-mm-dd hh:mm', 45366.5625, '2024-03-15 13:30'],
+      ['[h]:mm', 1.0625, '25:30'],
+      ['0%', 0.5, '50%'],
+      ['0.000', 1.23, '1.230'],
+      ['"$"#,##0.00', 2500, '$2,500.00'],
+      ['#,##0.00 \\ "€"', 1234.5, '1,234.50  €'],
+      ['[$CHF-french] #,##0.00', 1234.5, 'CHF 1,234.50'],
+      ['_($* #,##0.00_);_($* (#,##0.00);_($* "-"??_);_(@_)', 1234.5, ' $1,234.50 '],
+      ['_-* #,##0.00_-;-* #,##0.00_-;_-* "-"??_-;_-@_-', -2500, '-2,500.00 '],
+      ['#,##0.0 "kg"', 3.25, '3.3 kg'],
+      ['0.00 "kg"', 3.25, '3.25 kg'],
+      ['#,##0.00;[Red]-#,##0.00', -1234.5, '-1,234.50'],
+      ['[>=100]"big";"small";"zero"', 150, 'big'],
+      ['@', '00123', '00123'],
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(entries.map(([, val]) => [val]));
+    entries.forEach(([fmt], r) => {
+      const addr = XLSX.utils.encode_cell({ r, c: 0 });
+      ws[addr].z = fmt;
+    });
+    XLSX.utils.book_append_sheet(wb, ws, 'Formats');
+    const sourceBytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellStyles: true }) as ArrayBuffer);
+
+    const parsed = parseWorkbookBuffer(toBuffer(sourceBytes), 'catalog.xlsx');
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets(parsed);
+
+    entries.forEach(([fmt, val, expectedDisplay], r) => {
+      expect(engine.cellDisplay(0, r, 0), fmt).toBe(expectedDisplay);
+      expect(engine.getSheets()[0].styles[`${r}:0`]?.formatCode, fmt).toBe(fmt);
+      if (typeof val === 'string') {
+        expect(engine.getEvaluatedValue(0, r, 0), fmt).toBe(val);
+      }
+    });
+
+    const exportedBytes = buildXlsxBytes(engine, ['Formats']);
+    const reRead = XLSX.read(toBuffer(exportedBytes), { cellNF: true, cellStyles: true });
+    const reSheet = reRead.Sheets.Formats;
+    entries.forEach(([fmt, val], r) => {
+      const addr = XLSX.utils.encode_cell({ r, c: 0 });
+      expect(reSheet[addr]?.z, fmt).toBe(fmt);
+      if (typeof val === 'string') {
+        expect(reSheet[addr]?.t, fmt).toBe('s');
+        expect(reSheet[addr]?.v, fmt).toBe(val);
+      }
+    });
+
+    // Updating numFmt via UI clears imported formatCode so the chosen format takes over.
+    engine.updateRangeStyle(0, cell(11, 0), { numFmt: 'percent' });
+    expect(engine.getSheets()[0].styles['11:0']?.formatCode).toBeUndefined();
+    expect(engine.cellDisplay(0, 11, 0)).toBe('123.0%');
+
+    engine.destroy();
   });
 });

@@ -99,7 +99,8 @@ function scanCell(
     style?.numFmt,
     locale,
     style?.currencyCode,
-    style?.decimals
+    style?.decimals,
+    style?.formatCode
   );
   const crossSheet = sheetIndex !== activeSheetIndex;
   const isFormula = raw.startsWith('=');

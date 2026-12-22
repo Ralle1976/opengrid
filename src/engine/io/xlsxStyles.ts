@@ -75,10 +75,13 @@ class StyleRegistry {
       ? this.addTo(this.fills, this.fillIds, fillXml(fillColor)) + this.fillBase
       : 0;
     const borderId = drawn ? this.addTo(this.borders, this.borderIds, borderXml(drawn)) + this.borderBase : 0;
-    const numFmtId =
-      style.numFmt && style.numFmt !== 'general'
-        ? this.addNumFmt(excelNumFmt(style.numFmt, this.locale, style.currencyCode, style.decimals))
-        : 0;
+    const numFmtCode =
+      style.formatCode && style.formatCode !== 'General'
+        ? style.formatCode
+        : style.numFmt && style.numFmt !== 'general'
+          ? excelNumFmt(style.numFmt, this.locale, style.currencyCode, style.decimals)
+          : undefined;
+    const numFmtId = numFmtCode ? this.addNumFmt(numFmtCode) : 0;
     const alignment = alignmentXml(style);
     const protection = protectionXml(style);
 

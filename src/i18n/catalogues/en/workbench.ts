@@ -38,6 +38,7 @@ export const workbenchEn = {
   'sheetName.control': 'A sheet name cannot contain control characters.',
   'sheetName.apostrophe': 'A sheet name cannot start or end with an apostrophe.',
   'sheetName.tooLong': 'A sheet name cannot be longer than {max} characters.',
+  'sheetName.reserved': 'The sheet name "History" is reserved by Excel and cannot be used.',
   'sheetName.taken': 'This sheet name is already in use.',
   'grid.editCell': 'Edit cell {cell}',
   'grid.selectAll': 'Select all cells',

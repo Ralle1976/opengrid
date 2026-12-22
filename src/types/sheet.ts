@@ -160,6 +160,8 @@ export interface ParsedSheetData {
   charts?: SheetChart[];
   /** The cells whose formula the reader kept as text; absent when there are none. */
   unsafeCells?: UnsafeCell[];
+  /** Cell keys ("row:col") that held explicit text in the source file and must not be coerced to numbers/dates. */
+  textCells?: string[];
   /** The page setup read from a file or a saved session; the loader checks its values. */
   pageSetup?: PageSetup;
   /** The pivot definition read from a file or a saved session; the loader checks its values. */

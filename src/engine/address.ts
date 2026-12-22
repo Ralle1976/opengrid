@@ -1,7 +1,9 @@
 import type { CellAddress, CellRange, NumberFormat } from '../types/grid';
 import { CURRENCY_BY_LOCALE } from './currency';
 import { formatDateTimeValue, formatDateValue, formatTimeValue } from './dateFormat';
+import { formatExcelCode } from './excelFormat';
 import type { FormulaLocale } from './formulaLocale';
+import { excelNumFmt } from './io/formats';
 
 export function colIndexToLabel(col: number): string {
   let label = '';
@@ -164,12 +166,26 @@ export function isFormulaErrorValue(val: unknown): boolean {
   );
 }
 
+function isCanonicalFormatCode(
+  formatCode: string,
+  numFmt: NumberFormat | undefined,
+  currencyCode?: string,
+  decimals?: 0 | 2
+): boolean {
+  if (!numFmt || numFmt === 'general') return false;
+  return (
+    formatCode === excelNumFmt(numFmt, 'en', currencyCode, decimals) ||
+    formatCode === excelNumFmt(numFmt, 'de', currencyCode, decimals)
+  );
+}
+
 export function formatEvaluatedValue(
   val: unknown,
   numFmt: NumberFormat = 'general',
   locale: FormulaLocale = 'en',
   currencyCode?: string,
-  decimals?: 0 | 2
+  decimals?: 0 | 2,
+  formatCode?: string
 ): { display: string; isError: boolean; isNumeric: boolean } {
   if (val === null || val === undefined || val === '') {
     return { display: '', isError: false, isNumeric: false };
@@ -188,6 +204,12 @@ export function formatEvaluatedValue(
   }
 
   if (typeof val === 'number' && Number.isFinite(val)) {
+    if (formatCode && formatCode !== 'General' && !isCanonicalFormatCode(formatCode, numFmt, currencyCode, decimals)) {
+      const formatted = formatExcelCode(formatCode, val);
+      if (formatted !== null) {
+        return { display: formatted, isError: false, isNumeric: true };
+      }
+    }
     let display: string;
     switch (numFmt) {
       case 'currency': {
@@ -255,6 +277,13 @@ export function formatEvaluatedValue(
 
   if (typeof val === 'boolean') {
     return { display: val ? 'TRUE' : 'FALSE', isError: false, isNumeric: false };
+  }
+
+  if (typeof val === 'string' && formatCode && formatCode !== 'General') {
+    const formatted = formatExcelCode(formatCode, val);
+    if (formatted !== null) {
+      return { display: formatted, isError: false, isNumeric: false };
+    }
   }
 
   return { display: String(val), isError: false, isNumeric: false };

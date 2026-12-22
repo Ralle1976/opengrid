@@ -29,6 +29,7 @@ export function showsSomething(style: CellStyle): boolean {
   if (style.bold || style.italic || style.underline || style.strike) return true;
   if (style.fontColor || style.fillColor || style.wrap || style.valign) return true;
   if (style.numFmt && style.numFmt !== 'general') return true;
+  if (style.formatCode && style.formatCode !== 'General') return true;
   if (style.locked === false) return true;
   return Boolean(style.borders && Object.values(style.borders).some(Boolean));
 }
@@ -49,6 +50,7 @@ export function signatureOf(style: CellStyle): string {
     align,
     style.wrap ? 'w' : '',
     style.numFmt ?? '',
+    style.formatCode ?? '',
     style.decimals ?? '',
     style.currencyCode ?? '',
     borders.top ?? '',
