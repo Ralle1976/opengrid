@@ -111,7 +111,57 @@ describe('SuiteModal', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Test modal' })).toBeNull();
   });
+
+  it('closes only the topmost modal on Escape when modals are nested (#8)', () => {
+    render(<NestedModalHarness />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Outer' }));
+    expect(screen.getByRole('dialog', { name: 'Outer modal' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Inner' }));
+    expect(screen.getByRole('dialog', { name: 'Outer modal' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Inner modal' })).toBeTruthy();
+
+    // First Escape closes only the inner modal; outer stays open.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Inner modal' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Outer modal' })).toBeTruthy();
+
+    // Second Escape closes the outer modal.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Outer modal' })).toBeNull();
+  });
 });
+
+function NestedModalHarness() {
+  const [outerOpen, setOuterOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" onClick={() => setOuterOpen(true)}>
+        Open Outer
+      </button>
+      {outerOpen && (
+        <SuiteModal ariaLabel="Outer modal" onClose={() => setOuterOpen(false)}>
+          <button type="button" onClick={() => setInnerOpen(true)}>
+            Open Inner
+          </button>
+          {innerOpen && (
+            <SuiteModal
+              ariaLabel="Inner modal"
+              onClose={() => setInnerOpen(false)}
+              returnFocusRef={{ current: null }}
+            >
+              <button type="button" onClick={() => setInnerOpen(false)}>
+                Close Inner
+              </button>
+            </SuiteModal>
+          )}
+        </SuiteModal>
+      )}
+    </div>
+  );
+}
 
 /** A modal with an editor inside that takes the Escape while it is open. */
 function EditorHarness() {

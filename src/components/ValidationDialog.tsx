@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { SuiteModal } from './SuiteModal';
 import type { ValidationRule, ValidationType } from '../types/validation';
-import { ValidationRuleEditor } from './ValidationRuleEditor';
+import { defaultRuleForType, ValidationRuleEditor } from './ValidationRuleEditor';
 
 interface ValidationDialogProps {
   /** The cell or range the dialog was opened for. */
@@ -26,14 +26,6 @@ interface ValidationDialogProps {
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
-const DEFAULT_RULES: Omit<ValidationRule, 'minRow' | 'maxRow' | 'minCol' | 'maxCol'>[] = [
-  { type: 'list', formula1: '', operator: 'between', allowBlank: true, hideDropdown: false, errorStyle: 'stop' },
-  { type: 'whole', operator: 'between', formula1: '1', formula2: '100', errorStyle: 'stop' },
-  { type: 'decimal', operator: 'between', formula1: '0', formula2: '100', errorStyle: 'stop' },
-  { type: 'date', operator: 'between', formula1: '2024-01-01', formula2: '2024-12-31', errorStyle: 'stop' },
-  { type: 'textLength', operator: 'between', formula1: '1', formula2: '255', errorStyle: 'stop' },
-];
-
 export const ValidationDialog: React.FC<ValidationDialogProps> = ({
   range,
   rangeLabel,
@@ -55,10 +47,8 @@ export const ValidationDialog: React.FC<ValidationDialogProps> = ({
   }, []);
 
   const handleAdd = () => {
-    const base = DEFAULT_RULES.find((r) => r.type === newRuleType)!;
     const rule: ValidationRule = {
-      ...base,
-      formula1: newRuleType === 'list' ? 'Yes,No' : base.formula1,
+      ...defaultRuleForType(newRuleType),
       minRow: range.minRow,
       maxRow: range.maxRow,
       minCol: range.minCol,

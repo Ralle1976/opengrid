@@ -13,6 +13,7 @@ import { applyStructureRemoval } from './structure';
 import type { CellAddress, CellRange, SheetMeta } from '../types/grid';
 import type { FormulaLocale } from './formulaLocale';
 import type { SheetBook } from './sheetBook';
+import type { ValidationGate } from './validationRead';
 
 /** What the data tools need from the engine that hosts them. */
 export interface ToolHost {
@@ -24,6 +25,8 @@ export interface ToolHost {
   locale: () => FormulaLocale;
   /** What a cell shows, spelled out the way the grid shows it. */
   display: (sheetIndex: number, row: number, col: number) => string;
+  /** The validation gate for cell writes. */
+  gate: ValidationGate;
   /** Records a write of one sheet as one step of the undo history. */
   recordCells: (sheetIndex: number, range: CellRange, mutate: () => void) => SheetMeta[];
   /** Records a change of one whole sheet as one step of the undo history. */
@@ -121,6 +124,12 @@ export class EngineTools {
         'Text to Columns would write into a merged cell. Unmerge it first.'
       );
     }
+    rows.forEach((fields, offset) => {
+      const row = box.minRow + offset;
+      fields.forEach((field, index) => {
+        this.host.gate.assertAllowedInput(sheetIndex, row, box.minCol + index, field);
+      });
+    });
     this.host.fitSheet(sheetIndex, this.host.sheetId(sheetIndex), landing.maxRow + 1, landing.maxCol + 1);
     this.host.recordCells(
       sheetIndex,
@@ -185,6 +194,7 @@ export class EngineTools {
     }
     const found = outcome.ok ? outcome.value : null;
     if (found === null) return outcome;
+    this.host.gate.assertAllowedValue(sheetIndex, changingCell.row, changingCell.col, found, String(found));
     this.host.recordCells(
       sheetIndex,
       { start: { row: changingCell.row, col: changingCell.col }, end: { row: changingCell.row, col: changingCell.col } },

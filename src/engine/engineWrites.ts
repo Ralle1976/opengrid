@@ -23,6 +23,7 @@ import {
   capturePayload,
   copyRangeAsTsvText,
   pasteBlockInto,
+  splitPasteLines,
   type ClipboardPayload,
 } from './clipboard';
 import { pasteInto, pastedBounds, type PasteRequest } from './paste';
@@ -32,6 +33,7 @@ import { fillSheetRange } from './fillSheet';
 import { coveredCells, rangeTouchesMerge } from './merges';
 import { toCanonicalFormula, type FormulaLocale } from './formulaLocale';
 import type { SheetBook } from './sheetBook';
+import type { ValidationGate } from './validationRead';
 
 /**
  * The writes of the cells: what a user types, clears, copies, pastes, moves and
@@ -51,6 +53,8 @@ export interface WriteHost {
   locale: () => FormulaLocale;
   /** The raw input a cell holds, so a fill can reuse what the user typed. */
   rawInput: (sheetIndex: number, row: number, col: number) => string;
+  /** The validation gate for cell writes. */
+  gate: ValidationGate;
   /** Records a write of one sheet as one step of the undo history. */
   recordCells: (sheetIndex: number, range: CellRange, mutate: () => void) => SheetMeta[];
   /** Records a write that reaches beyond one sheet as one step of the history. */
@@ -138,6 +142,13 @@ export class EngineWrites {
       end: { row: startRow + Math.max(1, height) - 1, col: startCol + width - 1 },
     };
     assertOpen(this.host.book.at(sheetIndex), normalizeRange(written));
+    const pasteLines = splitPasteLines(tsvText);
+    for (let r = 0; r < pasteLines.length; r += 1) {
+      const cells = pasteLines[r].split('\t');
+      for (let c = 0; c < cells.length; c += 1) {
+        this.host.gate.assertAllowedInput(sheetIndex, startRow + r, startCol + c, cells[c]);
+      }
+    }
     return this.host.recordCells(
       sheetIndex,
       written,
@@ -201,6 +212,7 @@ export class EngineWrites {
     const written = pastedBounds(payload, target, request.transpose);
     // A paste of the look alone writes no cell, so a locked sheet lets it pass.
     if (request.mode !== 'formats') assertOpen(this.host.book.at(sheetIndex), written);
+    this.host.gate.assertAllowedPayload(sheetIndex, target, payload, request);
     return this.host.recordCells(
       sheetIndex,
       {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { DEFAULT_COL_WIDTH, ROW_HEIGHT } from '../engine/gridDefaults';
 import { rowHeight } from '../engine/freezePanes';
-import type { SheetMeta } from '../types/grid';
+import type { MergeRect, SheetMeta } from '../types/grid';
 import type { RowWindow } from './spreadsheetGridProps';
 import { useVirtualGrid } from './useVirtualGrid';
 
@@ -12,10 +12,43 @@ import { useVirtualGrid } from './useVirtualGrid';
  */
 const VIRTUALIZE_THRESHOLD = 80;
 const FALLBACK_VIEWPORT_HEIGHT = 720;
+const EMPTY_SET: ReadonlySet<number> = new Set();
+
+/**
+ * Extends a row window to cover the full row span of every merged block it
+ * intersects, so a merge is never split across a spacer boundary.
+ */
+export function coverMergedRows(
+  window: RowWindow,
+  merges: readonly MergeRect[] | undefined,
+  frozenRows: number
+): RowWindow {
+  if (!merges || merges.length === 0) return window;
+  let first = Math.max(window.first, frozenRows);
+  let last = window.last;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const rect of merges) {
+      if (rect.minRow < frozenRows) continue;
+      if (rect.maxRow < first || rect.minRow > last) continue;
+      if (rect.minRow < first) {
+        first = rect.minRow;
+        changed = true;
+      }
+      if (rect.maxRow > last) {
+        last = rect.maxRow;
+        changed = true;
+      }
+    }
+  }
+  return { first, last };
+}
 
 export function useGridVirtualWindow(
   viewportRef: RefObject<HTMLDivElement | null>,
-  sheet: SheetMeta
+  sheet: SheetMeta,
+  hiddenRows: ReadonlySet<number> = EMPTY_SET
 ): { rowWindow: RowWindow | undefined; onScroll: (vp: HTMLDivElement) => void } {
   const [scrollTop, setScrollTop] = useState(0);
   const [clientHeight, setClientHeight] = useState(FALLBACK_VIEWPORT_HEIGHT);
@@ -39,8 +72,11 @@ export function useGridVirtualWindow(
   }, [viewportRef, active, sheet.id]);
 
   const rowHeights = useMemo(
-    () => (active ? Array.from({ length: sheet.rows }, (_, r) => rowHeight(sheet, r)) : [ROW_HEIGHT]),
-    [active, sheet]
+    () =>
+      active
+        ? Array.from({ length: sheet.rows }, (_, r) => (hiddenRows.has(r) ? 0 : rowHeight(sheet, r)))
+        : [ROW_HEIGHT],
+    [active, sheet, hiddenRows]
   );
 
   const colWidths = useMemo(
@@ -67,7 +103,11 @@ export function useGridVirtualWindow(
 
   return {
     rowWindow: active
-      ? { first: virtual.visibleRowRange.start, last: virtual.visibleRowRange.end }
+      ? coverMergedRows(
+          { first: virtual.visibleRowRange.start, last: virtual.visibleRowRange.end },
+          sheet.merges,
+          sheet.frozenRows ?? 0
+        )
       : undefined,
     onScroll: (vp) => {
       if (active) setScrollTop(vp.scrollTop);

@@ -14,6 +14,7 @@ import { cutSidesOf, mergeRectAt, touchesRange, visibleBlockAt } from './mergeLa
 import type { FrozenPlacement } from './useFrozenBand';
 import type { GridCellExtras } from './gridExtras';
 import type { RowWindow } from './spreadsheetGridProps';
+import { coverMergedRows } from './useGridVirtualWindow';
 
 interface GridBodyProps {
   engine: WorkbookEngine;
@@ -240,14 +241,19 @@ export const GridBody: React.FC<GridBodyProps> = (props) => {
     );
   };
 
-  const windowFirst = Math.max(first, frozenRows);
+  const initialFirst = Math.max(first, frozenRows);
+  const covered = props.rowWindow
+    ? coverMergedRows({ first: initialFirst, last }, sheet.merges, frozenRows)
+    : { first: initialFirst, last };
+  const windowFirst = Math.max(covered.first, frozenRows);
+  const windowLast = Math.min(covered.last, sheet.rows - 1);
   return (
     <tbody>
       {Array.from({ length: Math.min(frozenRows, sheet.rows) }, (_, r) => renderRow(r))}
       {windowFirst > frozenRows && spacer(heightFrom(frozenRows, windowFirst), 'spacer-top')}
-      {windowFirst <= last &&
-        Array.from({ length: last - windowFirst + 1 }, (_, i) => renderRow(windowFirst + i))}
-      {last < sheet.rows - 1 && spacer(heightFrom(last + 1, sheet.rows), 'spacer-bottom')}
+      {windowFirst <= windowLast &&
+        Array.from({ length: windowLast - windowFirst + 1 }, (_, i) => renderRow(windowFirst + i))}
+      {windowLast < sheet.rows - 1 && spacer(heightFrom(windowLast + 1, sheet.rows), 'spacer-bottom')}
     </tbody>
   );
 };

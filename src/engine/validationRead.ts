@@ -3,16 +3,19 @@
 // that is a formula, needs the workbook to look into. This is the place that looks.
 
 import type { CellValue } from 'hyperformula';
-import type { SheetMeta } from '../types/grid';
+import type { CellBounds, RawCellValue, SheetMeta } from '../types/grid';
 import type { ValidationRule } from '../types/validation';
 import { normalizeRange, styleKey } from './address';
 import { inputContent } from './cellInput';
+import type { ClipboardPayload } from './clipboard';
 import type { FormulaLocale } from './formulaLocale';
+import { planPlacements, type PasteRequest } from './paste';
 import {
   checkCell,
   listValues,
   literalReader,
   ruleOn,
+  ValidationRejectedError,
   type ListSource,
   type RuleReader,
   type ValidationVerdict,
@@ -58,6 +61,73 @@ export class ValidationGate {
     const cellStyle = sheet.styles?.[styleKey(row, col)];
     const value = inputContent(raw, cellStyle?.numFmt, this.source.locale(), cellStyle?.formatCode);
     return checkCell(sheet.validations, row, col, value, raw, this.readerOn(sheetIndex));
+  }
+
+  /** Judges a value already resolved by a paste or data tool against the cell's rule. */
+  public checkValue(
+    sheetIndex: number,
+    row: number,
+    col: number,
+    value: RawCellValue,
+    text: string
+  ): ValidationVerdict {
+    const sheet = this.source.sheets()[sheetIndex];
+    const rule = ruleOn(sheet?.validations, row, col);
+    if (!sheet || !rule) return { ok: true };
+    return checkCell(sheet.validations, row, col, value, text, this.readerOn(sheetIndex));
+  }
+
+  /** Refuses raw typed or pasted text if the target cell carries a "stop" rule that rejects it. */
+  public assertAllowedInput(sheetIndex: number, row: number, col: number, raw: string): void {
+    const verdict = this.checkInput(sheetIndex, row, col, raw);
+    if (!verdict.ok && (verdict.rule.errorStyle ?? 'stop') === 'stop') {
+      throw new ValidationRejectedError(verdict.rule);
+    }
+  }
+
+  /** Refuses a resolved value if the target cell carries a "stop" rule that rejects it. */
+  public assertAllowedValue(
+    sheetIndex: number,
+    row: number,
+    col: number,
+    value: RawCellValue,
+    text: string
+  ): void {
+    const verdict = this.checkValue(sheetIndex, row, col, value, text);
+    if (!verdict.ok && (verdict.rule.errorStyle ?? 'stop') === 'stop') {
+      throw new ValidationRejectedError(verdict.rule);
+    }
+  }
+
+  /** Refuses a clipboard payload paste or move before writing if any target cell rejects its value. */
+  public assertAllowedPayload(
+    sheetIndex: number,
+    target: CellBounds,
+    payload: ClipboardPayload,
+    request: PasteRequest = { mode: 'all', transpose: false }
+  ): void {
+    if (request.mode === 'formats') return;
+    const sheet = this.source.sheets()[sheetIndex];
+    if (!sheet?.validations || sheet.validations.length === 0) return;
+    for (const placement of planPlacements(payload, target, request.transpose)) {
+      const source = payload.cells[placement.sourceRow]?.[placement.sourceCol];
+      if (!source) continue;
+      const isFormula = typeof source.raw === 'string' && source.raw.startsWith('=');
+      if (isFormula && request.mode !== 'values') continue;
+      const rawOrValue = isFormula ? (source.value ?? null) : source.raw;
+      if (rawOrValue === null || rawOrValue === undefined || rawOrValue === '') continue;
+      const cleanValue =
+        typeof rawOrValue === 'string' && rawOrValue.startsWith("'")
+          ? rawOrValue.slice(1)
+          : rawOrValue;
+      this.assertAllowedValue(
+        sheetIndex,
+        placement.targetRow,
+        placement.targetCol,
+        cleanValue as RawCellValue,
+        String(cleanValue)
+      );
+    }
   }
 
   /**

@@ -248,4 +248,169 @@ describe('Wave G4 Excel Pro live integration', () => {
     fireEvent.scroll(grid, { target: { scrollTop: 2500 } });
     expect(screen.queryByRole('listbox')).toBeNull();
   });
+
+  it('closes only the range picker on Escape inside the validation dialog (#8)', () => {
+    render(<App />);
+    fireEvent.mouseDown(cellAt(0, 0));
+    switchRibbonTab('data');
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+
+    const validationDialog = screen.getByRole('dialog', { name: /Data Validation/i });
+    fireEvent.click(within(validationDialog).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(validationDialog).getByRole('button', { name: 'Pick Range' }));
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(2);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog', { name: /Data Validation/i })).toBeTruthy();
+  });
+
+  it('resets operator and bounds when switching validation rule type so the rule survives reload (#7)', () => {
+    render(<App />);
+    fireEvent.mouseDown(cellAt(0, 0));
+    switchRibbonTab('data');
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.change(within(dialog).getByPlaceholderText(/A,B,C/), { target: { value: 'Alpha,Beta,Gamma' } });
+
+    const typeSelect = within(dialog).getByLabelText('Allow') as HTMLSelectElement;
+    fireEvent.change(typeSelect, { target: { value: 'whole' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(dialog.textContent).toContain('Between: 1 - 100');
+    expect(dialog.textContent).not.toContain('Alpha,Beta,Gamma');
+    fireEvent.click(within(dialog).getByText('Close'));
+
+    // Whole-number rule rejects text and accepts a number in range.
+    setCellValue(0, 0, 'Hello');
+    expect(document.querySelector('.og-cell-editor')).not.toBeNull();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.keyDown(document.querySelector('.og-cell-editor') as HTMLElement, { key: 'Escape' });
+
+    setCellValue(0, 0, '50');
+    expect(cellAt(0, 0).textContent).toBe('50');
+
+    // Switching back from whole -> list clears operator/formula2 cleanly.
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+    const dialog2 = screen.getByRole('dialog');
+    fireEvent.click(within(dialog2).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(dialog2).getByLabelText('Allow') as HTMLSelectElement, { target: { value: 'list' } });
+    fireEvent.click(within(dialog2).getByRole('button', { name: 'Save' }));
+    expect(dialog2.textContent).toContain('Source: Yes,No');
+    expect(dialog2.textContent).not.toContain('Between');
+  });
+
+  it('shows the protection refusal banner instead of throwing when pressing Delete on a protected sheet (#6)', () => {
+    render(<App />);
+    setCellValue(0, 0, 'Ada');
+
+    switchRibbonTab('data');
+    fireEvent.click(screen.getByRole('button', { name: 'Protect' }));
+    const protDialog = screen.getByRole('dialog');
+    fireEvent.click(within(protDialog).getByRole('button', { name: 'Protect Sheet' }));
+
+    fireEvent.mouseDown(cellAt(0, 0));
+    const grid = document.querySelector('.og-grid-viewport') as HTMLElement;
+    expect(() => fireEvent.keyDown(grid, { key: 'Delete' })).not.toThrow();
+    expect(screen.getByRole('alert').textContent).toContain('protected');
+    expect(cellAt(0, 0).textContent).toBe('Ada');
+  });
+
+  it('enforces stop validation rules on paste (#5)', () => {
+    render(<App />);
+    fireEvent.mouseDown(cellAt(0, 0));
+    switchRibbonTab('data');
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.change(within(dialog).getByPlaceholderText(/A,B,C/), { target: { value: 'Alpha,Beta,Gamma' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    fireEvent.click(within(dialog).getByText('Close'));
+
+    const grid = document.querySelector('.og-grid-viewport') as HTMLElement;
+    fireEvent.paste(grid, {
+      clipboardData: { getData: () => 'NotInList' },
+    });
+    expect(cellAt(0, 0).textContent).toBe('');
+    expect(screen.getByRole('alert')).toBeTruthy();
+
+    fireEvent.paste(grid, {
+      clipboardData: { getData: () => 'Beta' },
+    });
+    expect(cellAt(0, 0).textContent).toBe('Beta');
+  });
+
+  it('keeps the cursor visible and scrolls back when stepping outside the virtual window (#2)', () => {
+    render(<App />);
+    const lines = Array.from({ length: 120 }, (_, i) => `Row${i + 1}`).join('\n');
+    const grid = document.querySelector('.og-grid-viewport') as HTMLElement;
+    fireEvent.paste(grid, {
+      clipboardData: { getData: () => lines },
+    });
+
+    fireEvent.mouseDown(cellAt(0, 0));
+    grid.scrollTop = 1200;
+    fireEvent.scroll(grid, { target: { scrollTop: 1200 } });
+    expect(document.querySelector('td[data-row="0"][data-col="0"]')).toBeNull();
+
+    fireEvent.keyDown(grid, { key: 'ArrowDown' });
+    expect(grid.scrollTop).toBeLessThanOrEqual(26);
+    const active = document.querySelector('td[data-row="1"][data-col="0"]');
+    expect(active).not.toBeNull();
+    expect(active?.className).toContain('is-active');
+  });
+
+  it('keeps visible rows rendered in a virtualized sheet when the leading window rows are hidden (#3)', () => {
+    render(<App />);
+    const lines = Array.from({ length: 120 }, (_, i) => `Row${i + 1}`).join('\n');
+    const grid = document.querySelector('.og-grid-viewport') as HTMLElement;
+    fireEvent.paste(grid, {
+      clipboardData: { getData: () => lines },
+    });
+
+    // Hide rows 0..39 via row header selection + context menu Hide Rows
+    const row1Head = document.querySelector('tr[data-row="0"] th') as HTMLElement;
+    fireEvent.mouseDown(row1Head);
+    // Select rows 0..39 via Name Box then hide via row header context menu
+    const nameBox = screen.getByLabelText('Name box: defined name, cell address or range') as HTMLInputElement;
+    fireEvent.change(nameBox, { target: { value: 'A1:A40' } });
+    fireEvent.keyDown(nameBox, { key: 'Enter' });
+    fireEvent.contextMenu(row1Head);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hide Rows' }));
+
+    const renderedRows = Array.from(document.querySelectorAll('tbody tr[data-row]'));
+    expect(renderedRows.length).toBeGreaterThan(0);
+    expect(renderedRows[0].getAttribute('data-row')).toBe('40');
+    expect(renderedRows[0].textContent).toContain('Row41');
+  });
+
+  it('renders the merge anchor row when scrolling a virtualized sheet to the middle of a merged block (#4)', () => {
+    render(<App />);
+    const lines = Array.from({ length: 120 }, (_, i) => `Row${i + 1}`).join('\n');
+    const grid = document.querySelector('.og-grid-viewport') as HTMLElement;
+    fireEvent.paste(grid, {
+      clipboardData: { getData: () => lines },
+    });
+
+    // Merge A10:B12 (rows 9..11, cols 0..1)
+    const nameBox = screen.getByLabelText('Name box: defined name, cell address or range') as HTMLInputElement;
+    fireEvent.change(nameBox, { target: { value: 'A10:B12' } });
+    fireEvent.keyDown(nameBox, { key: 'Enter' });
+    switchRibbonTab('home');
+    fireEvent.click(screen.getByRole('button', { name: 'Merge cells' }));
+
+    // Scroll so window starts right at row 10 (10 * 26 + 1)
+    grid.scrollTop = 261;
+    fireEvent.scroll(grid, { target: { scrollTop: 261 } });
+
+    const anchor = document.querySelector('td[data-row="9"][data-col="0"]') as HTMLTableCellElement | null;
+    expect(anchor).not.toBeNull();
+    expect(anchor?.rowSpan).toBe(3);
+    expect(anchor?.colSpan).toBe(2);
+  });
 });

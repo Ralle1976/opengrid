@@ -75,6 +75,7 @@ export class WorkbookEngine extends Workbook {
       display: (sheetIndex: number, row: number, col: number) => this.cellDisplay(sheetIndex, row, col),
       rawInput: (sheetIndex: number, row: number, col: number) =>
         this.getRawInput(sheetIndex, row, col),
+      gate: this.gate,
       extractMatrix: (sheetIndex: number, includeFormulas?: boolean) =>
         this.extractSheetMatrix(sheetIndex, includeFormulas),
       recordCells: (sheetIndex: number, range: CellRange, mutate: () => void) =>

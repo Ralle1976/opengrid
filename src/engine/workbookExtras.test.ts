@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { snapshotOfWorkbook, restoreSnapshot, ORIGIN } from '../hooks/sessionRestore';
 import { WorkbookEngine } from './workbookEngine';
 import { ProtectedSheetError } from './protection';
+import { ValidationRejectedError } from './validation';
 import type { CellRange, RawCellValue, ValidationRule } from '../types/grid';
 
 const cursor = { activeSheetIndex: 0, activeCell: ORIGIN, selection: { start: ORIGIN, end: ORIGIN } as CellRange };
@@ -235,6 +236,49 @@ describe('the gate that holds what a user types', () => {
     expect(engine.gate.checkInput(0, 0, 0, '2.5').ok).toBe(false);
     expect(engine.gate.checkInput(0, 0, 0, '')).toEqual({ ok: true });
     expect(engine.gate.checkInput(0, 0, 0, '=A2')).toEqual({ ok: true });
+    engine.destroy();
+  });
+
+  it('refuses invalid pastes, cut-moves, and data tools when a stop rule holds the target (#5)', () => {
+    const engine = opened([
+      ['NotInList'],
+      ['Beta'],
+      [null, null, 10],
+      ['=C3*2'],
+      ['Alpha,BadToken'],
+    ]);
+    engine.setValidations(0, [
+      { ...listRule('Alpha,Beta,Gamma', 1, 1), minCol: 1, maxCol: 1, errorStyle: 'stop' },
+      { ...listRule('1', 2, 2), minCol: 2, maxCol: 2, type: 'whole', operator: 'between', formula2: '15', errorStyle: 'stop' },
+    ]);
+
+    // Raw TSV paste into B2 rejects NotInList and leaves B2 empty.
+    expect(() => engine.pasteBlock(0, 1, 1, 'NotInList')).toThrow(ValidationRejectedError);
+    expect(engine.getEvaluatedValue(0, 1, 1)).toBeNull();
+
+    // Clipboard payload paste into B2 rejects NotInList, allows Beta, and allows format-only pastes.
+    const badPayload = engine.copyPayload(0, at(0, 0));
+    expect(() => engine.pastePayload(0, place(1, 1), badPayload)).toThrow(ValidationRejectedError);
+    expect(() => engine.pastePayload(0, place(1, 1), badPayload, { mode: 'formats', transpose: false })).not.toThrow();
+
+    // Cut-move into B2 rejects NotInList and leaves A1 intact.
+    expect(() => engine.movePayload(0, place(1, 1), badPayload, 0, at(0, 0))).toThrow(ValidationRejectedError);
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe('NotInList');
+
+    // Valid paste into B2 succeeds.
+    expect(() => engine.pasteBlock(0, 1, 1, 'Beta')).not.toThrow();
+    expect(engine.getEvaluatedValue(0, 1, 1)).toBe('Beta');
+
+    // Text to Columns into B5:C5 rejects writing BadToken into C5 (which is outside C3) — test directly on row 2 (B3:C3):
+    engine.setCellInput(0, 2, 1, 'Alpha,99');
+    expect(() => engine.tools.textToColumns(0, rect(2, 1, 2, 1), 'comma')).toThrow(ValidationRejectedError);
+
+    // Goal Seek targeting C3=20 (outside 1..15) is refused before committing.
+    expect(() =>
+      engine.tools.goalSeek(0, { row: 3, col: 0 }, 40, { row: 2, col: 2 })
+    ).toThrow(ValidationRejectedError);
+    expect(engine.getEvaluatedValue(0, 2, 2)).toBe(10);
+
     engine.destroy();
   });
 });

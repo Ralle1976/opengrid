@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
+const modalStack: symbol[] = [];
+
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
@@ -84,7 +86,12 @@ export const SuiteModal: React.FC<SuiteModalProps> = ({
 
   // Escape-to-close & Tab/Shift+Tab focus trap
   useEffect(() => {
+    const modalId = Symbol('SuiteModal');
+    modalStack.push(modalId);
+
     const handleWindowKeyDown = (e: KeyboardEvent) => {
+      if (modalStack[modalStack.length - 1] !== modalId) return;
+
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -122,7 +129,11 @@ export const SuiteModal: React.FC<SuiteModalProps> = ({
     };
 
     window.addEventListener('keydown', handleWindowKeyDown, true);
-    return () => window.removeEventListener('keydown', handleWindowKeyDown, true);
+    return () => {
+      const idx = modalStack.lastIndexOf(modalId);
+      if (idx >= 0) modalStack.splice(idx, 1);
+      window.removeEventListener('keydown', handleWindowKeyDown, true);
+    };
   }, []);
 
   const backdropClasses = backdropClassName
