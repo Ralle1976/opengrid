@@ -216,9 +216,8 @@ function endOfQuotedSpan(formula: string, start: number, quote: string): number 
 
 /** One word of a formula: a function call, a boolean literal, or just a name. */
 function rewriteWord(word: string, formula: string, afterWord: number, options: RewriteOptions): string {
-  // A dotted name before a `!` is a sheet name the engine cannot read bare: it
-  // goes in quotes, the way the store keeps every name it cannot carry bare.
-  if (formula[afterWord] === '!' && !isBareSheetName(word)) return `'${word}'`;
+  // A sheet reference before `!` keeps its spelling (quoted only if not bare); never turn `TRUE!A1` into `TRUE()!A1`.
+  if (formula[afterWord] === '!') return isBareSheetName(word) ? word : `'${word}'`;
   const callsFunction = skipSpaces(formula, afterWord) === '(';
   const upper = word.toUpperCase();
 
@@ -226,13 +225,13 @@ function rewriteWord(word: string, formula: string, afterWord: number, options: 
     return options.localize ? (TO_LOCALIZED[upper] ?? word) : (TO_CANONICAL[upper] ?? word);
   }
   // A boolean on its own: the engine knows the booleans as calls, so the call
-  // form is what a formula has to carry.
+  // form is what a formula has to carry in both English and German.
   if (options.localize) {
-    if (upper === 'TRUE') return BOOLEAN_GERMAN_CALL.WAHR;
-    if (upper === 'FALSE') return BOOLEAN_GERMAN_CALL.FALSCH;
+    if (upper === 'TRUE' || upper === 'WAHR') return BOOLEAN_GERMAN_CALL.WAHR;
+    if (upper === 'FALSE' || upper === 'FALSCH') return BOOLEAN_GERMAN_CALL.FALSCH;
   } else {
-    if (upper === 'WAHR') return BOOLEAN_CALL.TRUE;
-    if (upper === 'FALSCH') return BOOLEAN_CALL.FALSE;
+    if (upper === 'TRUE' || upper === 'WAHR') return BOOLEAN_CALL.TRUE;
+    if (upper === 'FALSE' || upper === 'FALSCH') return BOOLEAN_CALL.FALSE;
   }
   if (upper in TO_LOCALIZED || upper in TO_CANONICAL) {
     // A bare name that only happens to look like a translated function — a

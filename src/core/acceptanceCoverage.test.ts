@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import acceptanceDoc from '../../docs/ACCEPTANCE_TESTS.md?raw';
 // A glob leaves out dot directories, so the workflow is imported on its own.
 import ciWorkflow from '../../.github/workflows/ci.yml?raw';
+import selfSource from './acceptanceCoverage.test.ts?raw';
 
 import { AT_TRACEABILITY } from './acceptanceEvidence';
 
@@ -41,14 +42,24 @@ describe('Acceptance Tests Traceability (docs/ACCEPTANCE_TESTS.md)', () => {
     ...scriptModules,
     ...pkgModules,
     [CI_WORKFLOW]: ciWorkflow,
+    '/src/core/acceptanceCoverage.test.ts': selfSource,
   };
 
   it('covers 100% of AT-* criteria defined in docs/ACCEPTANCE_TESTS.md', () => {
     expect(docIds.length).toBeGreaterThanOrEqual(14);
     for (const id of docIds) {
-      expect(AT_TRACEABILITY[id], `Missing traceability entry for ${id}`).toBeDefined();
-      for (const filePath of AT_TRACEABILITY[id].evidence) {
-        expect(allEvidence[filePath], `Evidence file missing for ${id}: ${filePath}`).toBeTruthy();
+      const entry = AT_TRACEABILITY[id];
+      expect(entry, `Missing traceability entry for ${id}`).toBeDefined();
+      for (const filePath of entry.evidence) {
+        const content = allEvidence[filePath];
+        expect(content, `Evidence file missing for ${id}: ${filePath}`).toBeTruthy();
+        for (const marker of entry.markers?.[filePath] ?? []) {
+          const matched = typeof marker === 'string' ? content.includes(marker) : marker.test(content);
+          expect(matched, `Evidence marker "${marker}" missing in ${filePath} for ${id}`).toBe(true);
+        }
+      }
+      for (const markedPath of Object.keys(entry.markers ?? {})) {
+        expect(entry.evidence, `Marker path ${markedPath} not in evidence for ${id}`).toContain(markedPath);
       }
     }
 

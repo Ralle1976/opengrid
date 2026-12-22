@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import { WorkbookEngine } from '../workbookEngine';
+import { buildXlsxBytes } from './export';
 import { listFromFile } from './validationFormat';
-import { parseXlsxValidations } from './xlsxValidation';
+import { dataValidationXml, parseXlsxValidations } from './xlsxValidation';
 import { parseWorkbookBuffer } from './workbookImport';
-import { patchZipEntry, toBuffer } from './testFixtures';
+import { patchZipEntry, readZipEntry, toBuffer } from './testFixtures';
+
+function assertWellFormedXml(xml: string): void {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  const err = doc.querySelector('parsererror');
+  expect(err?.textContent ?? null).toBeNull();
+}
 
 describe('XLSX data validation import (#26, #27)', () => {
   it('maps 0-based columns accurately instead of shifting one column to the right (#26)', () => {
@@ -66,5 +73,85 @@ describe('XLSX data validation import (#26, #27)', () => {
     expect(engine.gate.checkInput(0, 0, 8, 'zzz')).toEqual({ ok: true });
 
     engine.destroy();
+  });
+
+  it('writes well-formed <dataValidation> XML with space, single equals, and <formula1>/<formula2> (#16)', () => {
+    const xml = dataValidationXml(
+      {
+        minRow: 0,
+        maxRow: 4,
+        minCol: 7,
+        maxCol: 7,
+        type: 'list',
+        formula1: 'alpha,beta,gamma',
+        allowBlank: true,
+        promptTitle: 'Pick',
+        prompt: 'Choose one',
+        errorStyle: 'warning',
+        errorTitle: 'Invalid',
+        error: 'pick from the list',
+      },
+      'en',
+      new Map()
+    );
+    assertWellFormedXml(xml);
+    expect(xml).toContain('<dataValidation ');
+    expect(xml).not.toContain('==');
+    expect(xml).toContain('<formula1>&quot;alpha&quot;,&quot;beta&quot;,&quot;gamma&quot;</formula1>');
+    expect(xml).not.toContain('<formula>');
+
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets([{ name: 'Sheet1', data: [['alpha']] }]);
+    engine.setValidations(0, [
+      {
+        minRow: 0,
+        maxRow: 2,
+        minCol: 0,
+        maxCol: 0,
+        type: 'whole',
+        operator: 'between',
+        formula1: '1',
+        formula2: '10',
+        errorStyle: 'info',
+        errorTitle: 'Bounds',
+        error: '1 to 10',
+      },
+      {
+        minRow: 0,
+        maxRow: 4,
+        minCol: 1,
+        maxCol: 1,
+        type: 'list',
+        formula1: 'alpha,beta',
+        errorStyle: 'warning',
+        errorTitle: 'Invalid',
+        error: 'pick one',
+      },
+    ]);
+    const bytes = buildXlsxBytes(engine, ['Sheet1']);
+    engine.destroy();
+
+    const sheetXml = readZipEntry(bytes, 'xl/worksheets/sheet1.xml');
+    assertWellFormedXml(sheetXml);
+    expect(sheetXml).toContain('<formula1>1</formula1><formula2>10</formula2>');
+
+    const [reloaded] = parseWorkbookBuffer(toBuffer(bytes), 'validated.xlsx');
+    expect(reloaded.validations).toHaveLength(2);
+    expect(reloaded.validations?.[0]).toMatchObject({
+      type: 'whole',
+      operator: 'between',
+      formula1: '1',
+      formula2: '10',
+      errorStyle: 'info',
+      errorTitle: 'Bounds',
+      error: '1 to 10',
+    });
+    expect(reloaded.validations?.[1]).toMatchObject({
+      type: 'list',
+      formula1: 'alpha,beta',
+      errorStyle: 'warning',
+      errorTitle: 'Invalid',
+      error: 'pick one',
+    });
   });
 });

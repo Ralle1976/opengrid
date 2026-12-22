@@ -1,5 +1,5 @@
 import type { WorkbookEngine } from '../workbookEngine';
-import { rewriteOdsContent } from './odsContent';
+import { editOdsTables, rewriteOdsContent, withXmlAttr } from './odsContent';
 import { getXmlAttr } from './xml';
 
 /**
@@ -17,10 +17,8 @@ export function injectOdsProtection(
 
   return rewriteOdsContent(bytes, (xml) =>
     editOdsTables(xml, (index, attrs, body) => {
-      if (!sheets[index].protection?.enabled) return null;
-      // Add table:protected="true" to the table element
-      const protectedAttrs = attrs + ' table:protected="true"';
-      return `<table:table${protectedAttrs}>${body}</table:table>`;
+      if (!sheets[index]?.protection?.enabled) return null;
+      return `<table:table${withXmlAttr(attrs, 'table:protected', 'true')}>${body}</table:table>`;
     })
   );
 }
@@ -31,16 +29,4 @@ export function injectOdsProtection(
  */
 export function parseOdsProtection(attrs: string): boolean {
   return getXmlAttr(attrs, 'table:protected') === 'true';
-}
-
-// Helper function from odsContent
-function editOdsTables(
-  xml: string,
-  edit: (index: number, attrs: string, body: string) => string | null
-): string {
-  const tableRegex = /<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g;
-  return xml.replace(tableRegex, (match, attrs, body) => {
-    const edited = edit(0, attrs, body);
-    return edited ?? match;
-  });
 }

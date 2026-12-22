@@ -16,6 +16,14 @@ describe('formula locale boundary', () => {
     expect(toCanonicalFormula('=FALSCH')).toBe('=FALSE()');
     expect(toCanonicalFormula('=WAHR()')).toBe('=TRUE()');
     expect(toCanonicalFormula('=SUMME(A1;A2)+FALSCH')).toBe('=SUM(A1,A2)+FALSE()');
+    // English bare booleans (#18) also canonicalize to call form, while sheet refs and strings stay intact.
+    expect(toCanonicalFormula('=VLOOKUP(20,A1:B4,2,FALSE)')).toBe('=VLOOKUP(20,A1:B4,2,FALSE())');
+    expect(toCanonicalFormula('=IF(true,1,2)')).toBe('=IF(TRUE(),1,2)');
+    expect(toCanonicalFormula('=FALSE')).toBe('=FALSE()');
+    expect(toCanonicalFormula('=TRUE')).toBe('=TRUE()');
+    expect(toCanonicalFormula('=VLOOKUP(20,A1:B4,2,FALSE())')).toBe('=VLOOKUP(20,A1:B4,2,FALSE())');
+    expect(toCanonicalFormula('=WENN(TRUE;1;2)', 'de')).toBe('=IF(TRUE(),1,2)');
+    expect(toCanonicalFormula('=IF(A1="FALSE",TRUE!A1,\'FALSE\'!B2)')).toBe('=IF(A1="FALSE",TRUE!A1,\'FALSE\'!B2)');
   });
 
   it('leaves canonical English input unchanged', () => {

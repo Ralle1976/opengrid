@@ -1,7 +1,9 @@
+import type { AcceptanceEntry } from './acceptanceEvidence';
+
 /**
  * Where the Wave G4 — Excel Pro Parity and Wave G5 — Help Center criteria of docs/ACCEPTANCE_TESTS.md are proven.
  */
-export const G4_EVIDENCE: Record<string, { evidence: string[]; description: string }> = {
+export const G4_EVIDENCE: Record<string, AcceptanceEntry> = {
   'AT-74': {
     evidence: [
       '/src/engine/validation.ts',
@@ -23,7 +25,15 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/components/CellExtrasDialogs.tsx',
       '/src/hooks/useWorkbookController.ts',
       '/src/engine/io/featuresRoundtrip.test.ts',
+      '/src/engine/workbookExtras.test.ts',
+      '/src/App.proWave.test.tsx',
     ],
+    markers: {
+      '/src/engine/validation.test.ts': ['listEntries', 'ruleHolds', 'checkCell'],
+      '/src/engine/io/featuresRoundtrip.test.ts': ['setValidations', 'buildXlsxBytes', 'buildOdsBytes', 'parseWorkbookBuffer'],
+      '/src/engine/workbookExtras.test.ts': ['setValidations', 'checkInput', 'restoreSnapshot'],
+      '/src/App.proWave.test.tsx': ['Alt+Down', 'Validation'],
+    },
     description:
       'Data Validation & In-Cell Dropdowns: list (comma-separated or sheet range), whole number, decimal, date, text length; operators between/notBetween/equal/notEqual/greater/less/greaterOrEqual/lessOrEqual; input prompt and error alert (stop/warning/info); interactive dropdown arrow + Alt+Down; validation on commit with stop blocking; Undo/Redo + session persistence + .xlsx <dataValidations> / .ods table:content-validation round-trip.',
   },
@@ -42,7 +52,15 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/components/CellExtrasDialogs.tsx',
       '/src/hooks/useWorkbookController.ts',
       '/src/engine/io/featuresRoundtrip.test.ts',
+      '/src/engine/workbookExtras.test.ts',
+      '/src/App.proWave.test.tsx',
     ],
+    markers: {
+      '/src/engine/comments.test.ts': ['setComment', 'commentAt', 'listComments'],
+      '/src/engine/io/featuresRoundtrip.test.ts': ['setCellComment', 'buildXlsxBytes', 'buildOdsBytes', 'parseWorkbookBuffer'],
+      '/src/engine/workbookExtras.test.ts': ['setCellComment', 'undo', 'redo'],
+      '/src/App.proWave.test.tsx': ['Shift+F2', 'All comments'],
+    },
     description:
       'Cell Comments / Notes: red corner triangle indicator, popover preview, add/edit/delete via context menu / Insert ribbon / Shift+F2, CommentsDrawer overview, Undo/Redo, .xlsx xl/comments*.xml & .ods office:annotation round-trip.',
   },
@@ -60,7 +78,15 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/hooks/useWorkbookController.ts',
       '/src/components/gridKeyboard.ts',
       '/src/engine/io/featuresRoundtrip.test.ts',
+      '/src/engine/workbookExtras.test.ts',
+      '/src/App.proWave.test.tsx',
     ],
+    markers: {
+      '/src/engine/hyperlinks.test.ts': ['parseHyperlink', 'javascript:alert(1)', 'setHyperlink'],
+      '/src/engine/io/featuresRoundtrip.test.ts': ['setCellHyperlink', 'buildXlsxBytes', 'buildOdsBytes', 'parseWorkbookBuffer'],
+      '/src/engine/workbookExtras.test.ts': ['setCellHyperlink', 'renameSheet'],
+      '/src/App.proWave.test.tsx': ['Ctrl+Shift+K', 'Open link'],
+    },
     description:
       'Cell Hyperlinks: insert/edit/remove via Ctrl+Shift+K / Insert ribbon / context menu; strict https://, http://, mailto: URLs (rejecting javascript:/data:/vbscript:) and internal sheet/cell jumps (#Summary!A1); clickable link interaction; .xlsx relationships+hyperlinks & .ods xlink:href round-trip.',
   },
@@ -81,7 +107,13 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/components/GridContextMenu.tsx',
       '/src/components/ProToolsDialogs.tsx',
       '/src/hooks/useWorkbookController.ts',
+      '/src/App.proWave.test.tsx',
     ],
+    markers: {
+      '/src/engine/dataTools.test.ts': ['duplicateRowIndexes', 'splitText'],
+      '/src/engine/goalSeek.test.ts': ['goalSeek', 'noSolution', 'flat'],
+      '/src/App.proWave.test.tsx': ['Goal Seek', 'Text to Cols', 'Duplicates', 'scientific'],
+    },
     description:
       'Data Tools Pro, Goal Seek & Formatting Depth: Remove Duplicates (column checkboxes, header toggle, summary notice, 1-step Undo); Text to Columns (comma/semicolon/tab/space/custom delimiter with live preview, splits into adjacent columns, 1-step Undo); Goal Seek (Set cell, To value, By changing cell — iterative bisection/secant solver over HyperFormula with convergence tolerance + max iterations + clear failure message + 1-step Undo); Formatting Depth (Underline, Strikethrough, Vertical alignment top/middle/bottom, Scientific 0.00E+00 & Accounting number format presets, persisted in .xlsx/.ods + Undo).',
   },
@@ -101,7 +133,16 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/components/SpreadsheetGrid.tsx',
       '/src/components/GridBody.tsx',
       '/src/components/gridScroll.ts',
+      '/src/engine/io/featuresRoundtrip.test.ts',
+      '/src/engine/workbookExtras.test.ts',
+      '/src/App.proWave.test.tsx',
     ],
+    markers: {
+      '/src/engine/protection.test.ts': ['assertOpen', 'ProtectedSheetError', 'cellIsLocked'],
+      '/src/engine/io/featuresRoundtrip.test.ts': ['setSheetProtection', 'buildXlsxBytes', 'buildOdsBytes', 'parseWorkbookBuffer'],
+      '/src/engine/workbookExtras.test.ts': ['setSheetProtection', 'ProtectedSheetError'],
+      '/src/App.proWave.test.tsx': ['Protect Sheet', 'og-row-spacer'],
+    },
     description:
       'Sheet Protection & Grid Virtualization: toggle protection (per-cell locked flag default true, unlocked cells editable, protected edit shows clear localized notice, tab/status badge, .xlsx <sheetProtection> & .ods table:protected round-trip); row viewport virtualization with overscan and spacer rows preserving keyboard jumps, freeze panes, and merged cells.',
   },
@@ -119,6 +160,9 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/i18n/catalogues/de/protection.ts',
       '/src/i18n/parity.test.ts',
     ],
+    markers: {
+      '/src/i18n/parity.test.ts': ['carry the same key set', 'validationEn', 'protectionEn'],
+    },
     description:
       'Localization: All new UI labels/notices for Wave G4 features fully translated in both EN and DE catalogues; parity test validates key coverage.',
   },
@@ -126,9 +170,13 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
     evidence: [
       '/src/core/acceptanceEvidence.ts',
       '/src/core/acceptanceEvidence.g4.ts',
+      '/src/core/acceptanceCoverage.test.ts',
       '/src/i18n/parity.test.ts',
       '/src/help/helpContent.test.ts',
     ],
+    markers: {
+      '/src/core/acceptanceCoverage.test.ts': ['markers', 'AT_TRACEABILITY'],
+    },
     description:
       'Traceability: All AT-* criteria and acceptanceEvidence modules remain 100% synchronized with docs/ACCEPTANCE_TESTS.md.',
   },
@@ -144,6 +192,11 @@ export const G4_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/help/helpSearch.test.ts',
       '/src/App.helpDeepLink.test.tsx',
     ],
+    markers: {
+      '/src/help/helpContent.test.ts': ['HELP_VIDEOS'],
+      '/src/help/helpSearch.test.ts': ['search'],
+      '/src/App.helpDeepLink.test.tsx': ['help=1'],
+    },
     description:
       'Help Center, Walkthroughs & Offline Manual (Wave G5): four-tab help modal (Shortcuts, Formulas, Videos, Glossary) with unified search, ?help=1#tab deep links, six silent WebM/MP4 walkthroughs with DE/EN WebVTT captions, and script-free static HTML manuals verified by docs:check-drift.',
   },
