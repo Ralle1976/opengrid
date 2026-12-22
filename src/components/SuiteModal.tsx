@@ -49,6 +49,7 @@ export const SuiteModal: React.FC<SuiteModalProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const startedInsideRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const takeEscapeRef = useRef(onEscape);
@@ -128,9 +129,23 @@ export const SuiteModal: React.FC<SuiteModalProps> = ({
     ? `og-popover-backdrop ${backdropClassName}`
     : 'og-popover-backdrop';
   const dialogClasses = className ? `og-popover ${className}` : 'og-popover';
+  const markPressOrigin = (e: React.SyntheticEvent<HTMLDivElement>) => {
+    startedInsideRef.current = e.target !== e.currentTarget;
+  };
 
   return (
-    <div className={backdropClasses} onClick={onClose}>
+    <div
+      className={backdropClasses}
+      onPointerDown={markPressOrigin}
+      onMouseDown={markPressOrigin}
+      onClick={(e) => {
+        const fromInside = startedInsideRef.current;
+        startedInsideRef.current = false;
+        if (!fromInside && e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
       <div
         ref={dialogRef}
         className={dialogClasses}

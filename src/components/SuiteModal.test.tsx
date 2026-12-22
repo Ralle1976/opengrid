@@ -78,6 +78,23 @@ describe('SuiteModal', () => {
     expect(screen.queryByRole('dialog', { name: 'Test modal' })).toBeNull();
   });
 
+  it('does not close when a press starts inside the dialog and releases on the backdrop', () => {
+    render(<ModalHarness />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Modal' }));
+    const dialog = screen.getByRole('dialog', { name: 'Test modal' });
+    const backdrop = dialog.parentElement!;
+    const first = screen.getByRole('button', { name: 'First' });
+
+    fireEvent.mouseDown(first);
+    fireEvent.click(backdrop);
+    expect(screen.getByRole('dialog', { name: 'Test modal' })).toBeTruthy();
+
+    fireEvent.mouseDown(backdrop);
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole('dialog', { name: 'Test modal' })).toBeNull();
+  });
+
   it('lets the content take an Escape first, and closes on the next one', () => {
     render(<EditorHarness />);
 

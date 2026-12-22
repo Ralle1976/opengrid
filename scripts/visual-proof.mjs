@@ -58,7 +58,7 @@ import {
   openShortcuts,
   paletteNamesWhole,
 } from './lib/shootHelpers.mjs';
-import { mobileProof, smallPhoneProof, tourProof } from './lib/phoneProof.mjs';
+import { mobileProof, smallPhoneProof, tourProof, landscapeCatalogProof } from './lib/phoneProof.mjs';
 import { helpCenterProof } from './lib/helpCenterProof.mjs';
 
 const ROOT = process.cwd();
@@ -164,6 +164,12 @@ async function main() {
     await shoot(page, 'shortcuts', DIALOG);
     await closePanel(page);
 
+    await page.locator('.og-fx-button').click();
+    await page.locator('.og-fx-catalog').waitFor({ state: 'visible' });
+    await shoot(page, 'desktop-function-guide', '.og-fx-catalog');
+    await page.keyboard.press('Escape');
+    await page.locator('.og-fx-catalog').waitFor({ state: 'detached' });
+
     // The menu of a right click over a cell.
     await cell(page, 2, 1).click({ button: 'right' });
     await page.waitForSelector('.og-context-menu');
@@ -249,6 +255,9 @@ async function main() {
 
     // ---------- Small phone: 320px wide ----------
     const { docOverflow } = await smallPhoneProof(browser, server, shoot, shootList, errors);
+
+    // ---------- Landscape phone: 844x390 function guide ----------
+    await landscapeCatalogProof(browser, server, shoot, errors);
 
     // ---------- German UI: locale switch, =summe autocomplete, back to English ----------
     await localeProof(browser, server.baseUrl, shoot, shootList, errors);

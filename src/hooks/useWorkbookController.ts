@@ -257,6 +257,9 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
       names.nameDialog !== null ||
       printSetup.printDialogOpen ||
       state.showExamples ||
+      state.showHelp ||
+      state.showFunctionCatalog ||
+      state.showRenameDialog ||
       extras.dialogOpen ||
       extras.proToolsOpen ||
       (state.pivotDialog?.open ?? false),
@@ -264,6 +267,7 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     setHelp: state.setShowHelp,
     setExamples: state.setShowExamples,
     setPalette: state.setShowCommandPalette,
+    setRename: state.setShowRenameDialog,
     setCharts: state.setShowChartPanel,
     file: {
       handleExportXlsx: document.handleExportXlsx,

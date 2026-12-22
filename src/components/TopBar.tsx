@@ -25,6 +25,7 @@ interface TopBarProps {
   title: string;
   fileInputRef?: React.RefObject<HTMLInputElement | null>;
   onTitleChange: (title: string) => void;
+  onRenameWorkbook?: () => void;
   onImportFile: (file: File) => void;
   onExportXlsx: () => void;
   onExportOds: () => void;
@@ -68,6 +69,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   title,
   fileInputRef: externalFileInputRef,
   onTitleChange,
+  onRenameWorkbook,
   onImportFile,
   onExportXlsx,
   onExportOds,
@@ -247,6 +249,11 @@ export const TopBar: React.FC<TopBarProps> = ({
           <TopBarMenuItem data-examples keepsFocus onSelect={onOpenExamples} title={t('topbar.examplesTitle')}>
             {t('topbar.examples')}
           </TopBarMenuItem>
+          {onRenameWorkbook && (
+            <TopBarMenuItem data-rename-workbook keepsFocus onSelect={onRenameWorkbook}>
+              {t('topbar.renameWorkbook')}
+            </TopBarMenuItem>
+          )}
           {printCommand}
           <TopBarMenuItem
             data-pivot="insert"

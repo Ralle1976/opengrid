@@ -54,8 +54,10 @@ export function useWorkbookState(locale: Locale) {
     )
   );
   const [showHelp, setShowHelp] = useState(false);
+  const [showFunctionCatalog, setShowFunctionCatalog] = useState(false);
   const [showExamples, setShowExamples] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [showChartPanel, setShowChartPanel] = useState(false);
   // Pivot dialog state
   const [pivotDialog, setPivotDialog] = useState<{
@@ -175,10 +177,14 @@ export function useWorkbookState(locale: Locale) {
     setFormulaBarValue,
     showHelp,
     setShowHelp,
+    showFunctionCatalog,
+    setShowFunctionCatalog,
     showExamples,
     setShowExamples,
     showCommandPalette,
     setShowCommandPalette,
+    showRenameDialog,
+    setShowRenameDialog,
     showChartPanel,
     setShowChartPanel,
     // Pivot dialog

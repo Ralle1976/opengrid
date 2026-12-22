@@ -102,9 +102,9 @@
 }
 
 .og-audit-count-pill.is-clean {
-  color: var(--og-success);
+  color: var(--og-accent);
   background: var(--og-accent-soft);
-  border-color: var(--og-success);
+  border-color: var(--og-accent);
 }
 
 .og-audit-list {

@@ -30,6 +30,7 @@ export interface OpenGridCommandActions {
   loadSample: () => void;
   openExamples: () => void;
   newBlank: () => void;
+  renameWorkbook?: () => void;
   print: () => void;
   openFind: () => void;
   openReplace: () => void;

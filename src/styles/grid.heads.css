@@ -185,7 +185,7 @@
   font-family: var(--og-font-mono);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: var(--og-text-muted);
+  color: var(--og-text-secondary);
   text-align: right;
 }
 

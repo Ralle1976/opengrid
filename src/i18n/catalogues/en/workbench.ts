@@ -131,6 +131,7 @@ export const workbenchEn = {
   'cmd.file.sample': 'Reset to Sample Ledger',
   'cmd.file.examples': 'Open Examples & Demos Gallery',
   'cmd.file.newBlank': 'New Blank Workbook',
+  'cmd.file.rename': 'Rename Workbook…',
   'cmd.find.open': 'Find in Sheet',
   'cmd.replace.open': 'Find & Replace in Sheet',
   'cmd.edit.copy': 'Copy',

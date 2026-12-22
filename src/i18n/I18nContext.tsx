@@ -46,7 +46,13 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = DICTIONARIES[locale]['app.title'];
+    if (
+      !document.title ||
+      document.title === DICTIONARIES.en['app.title'] ||
+      document.title === DICTIONARIES.de['app.title']
+    ) {
+      document.title = DICTIONARIES[locale]['app.title'];
+    }
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {

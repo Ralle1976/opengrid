@@ -28,6 +28,12 @@ select {
   color: inherit;
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--og-text-muted);
+  opacity: 1;
+}
+
 .og-workbench {
   display: flex;
   flex-direction: column;

@@ -7,6 +7,7 @@
   --os-header-hover: #eae8e1;
   --os-border: #e2e0d8;
   --os-border-strong: #cfccc2;
+  --os-field-border: #8d8b83;
 
   --os-text: #18181b;
   --os-text-secondary: #474642;
@@ -27,6 +28,7 @@
 
   --os-radius-sm: 4px;
   --os-radius-md: 6px;
+  --os-shadow-sm: 0 1px 3px rgba(24, 24, 27, 0.08);
 
   /* OpenGrid aliases & grid-specific tokens */
   --og-canvas: var(--os-canvas);
@@ -37,6 +39,7 @@
   --og-gridline: #d4d8dd;
   --og-header-active: #e3efe8;
   --og-border-strong: var(--os-border-strong);
+  --og-field-border: var(--os-field-border);
 
   --og-text: var(--os-text);
   --og-text-secondary: var(--os-text-secondary);
@@ -57,6 +60,7 @@
 
   --og-radius-sm: var(--os-radius-sm);
   --og-radius-md: var(--os-radius-md);
+  --og-shadow-sm: var(--os-shadow-sm);
 }
 *,
 *::before,

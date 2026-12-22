@@ -83,6 +83,7 @@ describe('SuiteCommand registry & dispatcher', () => {
     expect(ids).toContain('file.export.ods');
     expect(ids).toContain('file.export.csv');
     expect(ids).toContain('file.sample');
+    expect(ids).toContain('file.rename');
     expect(ids).toContain('find.open');
     expect(ids).toContain('replace.open');
     expect(ids).toContain('edit.copy');

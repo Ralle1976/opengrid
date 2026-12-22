@@ -174,4 +174,17 @@ describe('WCAG 2.1 Contrast Gate (Warm-Stone & --os-* Suite Tokens)', () => {
       );
     }
   });
+
+  it('uses >= 4.5:1 tokens for row headers, clean audit pill, and input placeholders', () => {
+    const proc = (globalThis as { process?: { cwd: () => string; getBuiltinModule?: (n: string) => { readFileSync: (p: string, e: string) => string } } }).process;
+    const fsMod = proc?.getBuiltinModule?.('node:fs');
+    if (!fsMod || !proc) throw new Error('node:fs unavailable');
+    const headsCss = fsMod.readFileSync(`${proc.cwd()}/src/styles/grid.heads.css`, 'utf-8');
+    const auditCss = fsMod.readFileSync(`${proc.cwd()}/src/styles/formulaAudit.css`, 'utf-8');
+    const baseCss = fsMod.readFileSync(`${proc.cwd()}/src/styles/base.css`, 'utf-8');
+
+    expect(headsCss).toMatch(/\.og-row-header\s*\{[^}]*color:\s*var\(--og-text-secondary\)/s);
+    expect(auditCss).toMatch(/\.og-audit-count-pill\.is-clean\s*\{[^}]*color:\s*var\(--og-accent\)/s);
+    expect(baseCss).toMatch(/::placeholder\s*\{[^}]*color:\s*var\(--og-text-muted\)/s);
+  });
 });

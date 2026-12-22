@@ -37,6 +37,7 @@ export const shellDe: Record<keyof typeof shellEn, string> = {
   'topbar.helpTitle': 'Hilfe, Formeln & Wiki',
   'topbar.helpAria': 'Hilfe, Tastenkombinationen und Formeln',
   'topbar.docTitleAria': 'Titel der Arbeitsmappe',
+  'topbar.renameWorkbook': 'Arbeitsmappe umbenennen…',
   'topbar.data': 'Daten',
   'topbar.dataTitle': 'Datenwerkzeuge der Arbeitsmappe',
   'topbar.pivotInsert': 'Pivottabelle einfügen …',
@@ -184,5 +185,9 @@ export const shellDe: Record<keyof typeof shellEn, string> = {
   'examples.newBlankBtn': 'Leeres Blatt starten',
   'examples.close': 'Schließen',
   'examples.loadedNotice': 'Beispiel-Arbeitsmappe geladen: {title}',
+  'rename.title': 'Arbeitsmappe umbenennen',
+  'rename.label': 'Titel der Arbeitsmappe',
+  'rename.save': 'Speichern',
+  'rename.cancel': 'Abbrechen',
   'common.close': 'Schließen',
 };
