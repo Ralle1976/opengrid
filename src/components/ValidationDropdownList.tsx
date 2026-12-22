@@ -24,7 +24,7 @@ export const ValidationDropdownList: React.FC<ValidationDropdownListProps> = ({
 
   useEffect(() => {
     setActiveIndex(0);
-    listRef.current?.focus();
+    listRef.current?.focus({ preventScroll: true });
   }, [cell.row, cell.col, items.length]);
 
   useEffect(() => {
@@ -32,7 +32,11 @@ export const ValidationDropdownList: React.FC<ValidationDropdownListProps> = ({
       if (!listRef.current?.contains(e.target as Node)) onClose();
     };
     window.addEventListener('mousedown', onOutside);
-    return () => window.removeEventListener('mousedown', onOutside);
+    window.addEventListener('resize', onClose);
+    return () => {
+      window.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('resize', onClose);
+    };
   }, [onClose]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {

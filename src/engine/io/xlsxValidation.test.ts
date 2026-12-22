@@ -154,4 +154,32 @@ describe('XLSX data validation import (#26, #27)', () => {
       error: 'pick one',
     });
   });
+
+  it('writes both <formula1> and <formula2> for two-sided operators even when formula2 is omitted (#10, fixed in b0d00b8)', () => {
+    const xml = dataValidationXml(
+      {
+        minRow: 0,
+        maxRow: 0,
+        minCol: 0,
+        maxCol: 0,
+        type: 'whole',
+        operator: 'between',
+        formula1: '5',
+      },
+      'en',
+      new Map()
+    );
+    assertWellFormedXml(xml);
+    expect(xml).toContain('<formula1>5</formula1><formula2>5</formula2>');
+    expect(xml).not.toContain('<formula>');
+
+    const parsed = parseXlsxValidations(`<worksheet><dataValidations count="1">${xml}</dataValidations></worksheet>`);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]).toMatchObject({
+      type: 'whole',
+      operator: 'between',
+      formula1: '5',
+      formula2: '5',
+    });
+  });
 });

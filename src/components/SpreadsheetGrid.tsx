@@ -179,6 +179,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
   const handleViewportScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const vp = e.currentTarget;
     filterMenu.handleScroll(vp.scrollLeft, vp.scrollTop);
+    if (cells?.openListAt) cells.closeList?.();
     onVirtualScroll(vp);
   };
 
@@ -318,10 +319,21 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
           `td[data-row="${cells.openListAt.row}"][data-col="${cells.openListAt.col}"]`
         );
         const rect = listCell?.getBoundingClientRect();
+        if (!rect) return null;
+        const vpRect = viewportRef.current?.getBoundingClientRect();
+        const headerHeight = tableRef.current?.tHead?.offsetHeight ?? 0;
+        if (
+          vpRect &&
+          vpRect.height > 0 &&
+          (rect.bottom <= vpRect.top + headerHeight ||
+            rect.top >= vpRect.bottom ||
+            rect.right <= vpRect.left ||
+            rect.left >= vpRect.right)
+        ) {
+          return null;
+        }
         const items = cells.listValuesAt?.(cells.openListAt.row, cells.openListAt.col) ?? [];
-        const anchor = rect
-          ? { left: rect.left, top: rect.bottom + 2, minWidth: rect.width }
-          : { left: 120, top: 180, minWidth: 140 };
+        const anchor = { left: rect.left, top: rect.bottom + 2, minWidth: rect.width };
         return (
           <ValidationDropdownList
             cell={cells.openListAt}

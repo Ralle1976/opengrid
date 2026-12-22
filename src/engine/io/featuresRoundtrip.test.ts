@@ -241,4 +241,41 @@ describe('Wave G4 features round trip through .xlsx and .ods (#14, #15, #16)', (
     expect(reopened.getEvaluatedValue(1, 0, 0)).toBe('Open');
     reopened.destroy();
   });
+
+  it('keeps ODS sheet protection on only the protected sheet across 3 sheets without leaking (#11, fixed in b0d00b8)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets([
+      { name: 'First', data: [['a']] },
+      { name: 'Second', data: [['b']] },
+      { name: 'Third', data: [['c']] },
+    ]);
+    engine.setSheetProtection(0, { enabled: true });
+    const firstOnlyBytes = buildOdsBytes(engine, ['First', 'Second', 'Third']);
+    engine.destroy();
+
+    const firstContent = readZipEntry(firstOnlyBytes, 'content.xml');
+    expect(firstContent.match(/table:protected="true"/g)?.length ?? 0).toBe(1);
+    const parsedFirstOnly = parseWorkbookBuffer(toBuffer(firstOnlyBytes), 'first-protected.ods');
+    expect(parsedFirstOnly[0].protection).toEqual({ enabled: true });
+    expect(parsedFirstOnly[1].protection).toBeUndefined();
+    expect(parsedFirstOnly[2].protection).toBeUndefined();
+
+    // Also verify when only the second sheet is protected (sheet 0 remains open).
+    const secondEngine = new WorkbookEngine('en');
+    secondEngine.loadSheets([
+      { name: 'First', data: [['a']] },
+      { name: 'Second', data: [['b']] },
+      { name: 'Third', data: [['c']] },
+    ]);
+    secondEngine.setSheetProtection(1, { enabled: true });
+    const secondOnlyBytes = buildOdsBytes(secondEngine, ['First', 'Second', 'Third']);
+    secondEngine.destroy();
+
+    const secondContent = readZipEntry(secondOnlyBytes, 'content.xml');
+    expect(secondContent.match(/table:protected="true"/g)?.length ?? 0).toBe(1);
+    const parsedSecondOnly = parseWorkbookBuffer(toBuffer(secondOnlyBytes), 'second-protected.ods');
+    expect(parsedSecondOnly[0].protection).toBeUndefined();
+    expect(parsedSecondOnly[1].protection).toEqual({ enabled: true });
+    expect(parsedSecondOnly[2].protection).toBeUndefined();
+  });
 });

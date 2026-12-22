@@ -30,6 +30,16 @@ export interface ToolHost {
   recordSheet: (sheetIndex: number, mutate: () => void) => SheetMeta[];
 }
 
+export type DataToolErrorCode = 'textToColumns.merged' | 'goalSeek.formulaChangingCell';
+
+/** Thrown by EngineTools when a data tool refuses input; the controller translates via `code`. */
+export class DataToolError extends Error {
+  constructor(readonly code: DataToolErrorCode, message: string) {
+    super(message);
+    this.name = 'DataToolError';
+  }
+}
+
 export class EngineTools {
   constructor(private host: ToolHost) {}
 
@@ -106,7 +116,10 @@ export class EngineTools {
     const landing = { minRow: box.minRow, maxRow: box.maxRow, minCol: box.minCol, maxCol: box.minCol + width - 1 };
     assertOpen(sheet, landing);
     if (rangeTouchesMerge(sheet.merges, landing)) {
-      throw new Error('Text to Columns would write into a merged cell. Unmerge it first.');
+      throw new DataToolError(
+        'textToColumns.merged',
+        'Text to Columns would write into a merged cell. Unmerge it first.'
+      );
     }
     this.host.fitSheet(sheetIndex, this.host.sheetId(sheetIndex), landing.maxRow + 1, landing.maxCol + 1);
     this.host.recordCells(
@@ -153,7 +166,10 @@ export class EngineTools {
     const watch = { sheet: sheetId, row: setCell.row, col: setCell.col };
     const before = hf.getCellSerialized(change);
     if (typeof before === 'string' && before.startsWith('=')) {
-      throw new Error('The changing cell must hold a value, not a formula.');
+      throw new DataToolError(
+        'goalSeek.formulaChangingCell',
+        'The changing cell must hold a value, not a formula.'
+      );
     }
     const held = hf.getCellValue(change);
     const start = typeof held === 'number' && Number.isFinite(held) ? held : 0;

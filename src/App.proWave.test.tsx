@@ -182,4 +182,70 @@ describe('Wave G4 Excel Pro live integration', () => {
     expect(renderedRows).toBeLessThan(100);
     expect(document.querySelector('tbody tr.og-row-spacer')).not.toBeNull();
   });
+
+  it('shows only validation rules overlapping the selected range and preserves rules on other ranges (#9)', () => {
+    render(<App />);
+
+    // Add a list rule on B5
+    fireEvent.mouseDown(cellAt(4, 1));
+    switchRibbonTab('data');
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+    let dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.change(within(dialog).getByPlaceholderText(/A,B,C/), { target: { value: 'Alpha,Beta' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    fireEvent.click(within(dialog).getByText('Close'));
+
+    // Open Validation for A1: must not list B5's rule and must show the empty hint
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+    dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { level: 2 }).textContent).toContain('(A1)');
+    expect(within(dialog).getByText('No validation rules defined for this range.')).toBeTruthy();
+    expect(within(dialog).queryByText(/Alpha,Beta/)).toBeNull();
+
+    // Add a whole-number rule on A1, then re-check B5 and remove B5's rule without touching A1
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    fireEvent.click(within(dialog).getByText('Close'));
+
+    fireEvent.mouseDown(cellAt(4, 1));
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+    dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/Alpha,Beta/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    expect(within(dialog).getByText('No validation rules defined for this range.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByText('Close'));
+
+    // A1's rule is still intact
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+    dialog = screen.getByRole('dialog');
+    expect(within(dialog).queryByText('No validation rules defined for this range.')).toBeNull();
+    expect(within(dialog).getByText(/Yes,No/)).toBeTruthy();
+  });
+
+  it('closes the in-cell validation dropdown when the grid viewport scrolls (#13)', () => {
+    render(<App />);
+    const lines = Array.from({ length: 120 }, (_, i) => `Row${i + 1}`).join('\n');
+    const grid = document.querySelector('.og-grid-viewport') as HTMLElement;
+    fireEvent.paste(grid, {
+      clipboardData: { getData: () => lines },
+    });
+
+    fireEvent.mouseDown(cellAt(0, 0));
+    switchRibbonTab('data');
+    fireEvent.click(screen.getByRole('button', { name: 'Validation' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.change(within(dialog).getByPlaceholderText(/A,B,C/), { target: { value: 'Alpha,Beta,Gamma' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    fireEvent.click(within(dialog).getByText('Close'));
+
+    fireEvent.keyDown(grid, { key: 'ArrowDown', altKey: true });
+    expect(screen.getByRole('listbox')).toBeTruthy();
+
+    fireEvent.scroll(grid, { target: { scrollTop: 2500 } });
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatCellRef, formatRangeRef } from '../engine/address';
 import { commentAt, listComments } from '../engine/comments';
 import { hyperlinkAt, parseHyperlink } from '../engine/hyperlinks';
@@ -54,6 +54,10 @@ export function useCellExtras(context: ExtrasContext): CellExtrasApi {
   } = context;
 
   const [openListAt, setOpenListAt] = useState<CellAddress | null>(null);
+
+  useEffect(() => {
+    setOpenListAt(null);
+  }, [activeSheetIndex]);
 
   const [validationState, validationActions] = useValidationDialog(
     () => activeSheet?.validations ?? [],
@@ -126,11 +130,7 @@ export function useCellExtras(context: ExtrasContext): CellExtrasApi {
   const openValidation = () => {
     commitOpenEdit();
     setOpenListAt(null);
-    validationActions.openValidationDialog(
-      selection,
-      formatRangeRef(selection),
-      activeSheet?.validations ?? []
-    );
+    validationActions.openValidationDialog(selection, formatRangeRef(selection));
   };
 
   const openCommentEditor = (addr: CellAddress = activeCell) => {
