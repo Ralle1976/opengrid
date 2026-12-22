@@ -69,4 +69,31 @@ describe('formula locale boundary', () => {
     expect(canonicalFunctionName('SUM')).toBe('SUM');
     expect(canonicalFunctionName('UNKNOWN')).toBe('UNKNOWN');
   });
+
+  it('keeps German decimal commas in numbers when canonicalizing German formulas (#24)', () => {
+    expect(toCanonicalFormula('=RUNDEN(1,005;2)', 'de')).toBe('=ROUND(1.005,2)');
+    expect(toCanonicalFormula('=TEXT(0,5;"0%")', 'de')).toBe('=TEXT(0.5,"0%")');
+    expect(toCanonicalFormula('=INT(-2,5)', 'de')).toBe('=INT(-2.5)');
+    expect(toCanonicalFormula('=A1*1,19', 'de')).toBe('=A1*1.19');
+    expect(toCanonicalFormula('=SUMME(A1:A3)+0,5', 'de')).toBe('=SUM(A1:A3)+0.5');
+    expect(toCanonicalFormula('=RUNDEN(,5;0)', 'de')).toBe('=ROUND(.5,0)');
+    expect(toCanonicalFormula('=RUNDEN(2.5;0)', 'de')).toBe('=ROUND(2.5,0)');
+    expect(toCanonicalFormula('=1,5E-2+A1', 'de')).toBe('=1.5e-2+A1');
+    // Mixed cell reference + comma separator and matrix literals keep their commas.
+    expect(toCanonicalFormula('=SUMME(A1,5)', 'de')).toBe('=SUM(A1,5)');
+    expect(toCanonicalFormula('=MITTELWERT({1,2;3,4})', 'de')).toBe('=AVERAGE({1,2;3,4})');
+    // English mode never turns argument commas into decimal points.
+    expect(toCanonicalFormula('=ROUND(1,2)', 'en')).toBe('=ROUND(1,2)');
+  });
+
+  it('renders decimal commas in German localized formulas without touching quotes or matrices (#24)', () => {
+    expect(toLocalizedFormula('=ROUND(1.005,2)', 'de')).toBe('=RUNDEN(1,005;2)');
+    expect(toLocalizedFormula('=TEXT(0.5,"0%")', 'de')).toBe('=TEXT(0,5;"0%")');
+    expect(toLocalizedFormula('=INT(-2.5)', 'de')).toBe('=GANZZAHL(-2,5)');
+    expect(toLocalizedFormula('=A1*1.19', 'de')).toBe('=A1*1,19');
+    expect(toLocalizedFormula('=SUM(A1:A3)+0.5', 'de')).toBe('=SUMME(A1:A3)+0,5');
+    expect(toLocalizedFormula('=SUM(A1,.5)', 'de')).toBe('=SUMME(A1;,5)');
+    expect(toLocalizedFormula("='Q1.2025'!A1+SUM(A1,1.5)", 'de')).toBe("='Q1.2025'!A1+SUMME(A1;1,5)");
+    expect(toLocalizedFormula('=ROUND(1.005,2)', 'en')).toBe('=ROUND(1.005,2)');
+  });
 });

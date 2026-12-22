@@ -64,11 +64,13 @@ export function formatDateValue(serial: number, locale: FormulaLocale): string {
 
 /** The date and the time the way the locale writes it. */
 export function formatDateTimeValue(serial: number, locale: FormulaLocale): string {
-  const date = serialToDate(serial);
-  const time = date.getTime() - Math.floor(date.getTime() / MS_PER_DAY) * MS_PER_DAY;
-  const hours = Math.floor(time / 3_600_000);
-  const minutes = Math.floor((time - hours * 3_600_000) / 60_000);
-  const day = formatDateValue(serial, locale);
+  const wholeDay = Math.floor(serial);
+  const roundedSeconds = Math.round((serial - wholeDay) * 86_400);
+  const carryDay = roundedSeconds >= 86_400 ? 1 : 0;
+  const totalSeconds = roundedSeconds - carryDay * 86_400;
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const day = formatDateValue(wholeDay + carryDay, locale);
   if (locale === 'de') return `${day} ${pad(hours)}:${pad(minutes)}`;
   const hours12 = hours % 12 === 0 ? 12 : hours % 12;
   const suffix = hours < 12 ? 'AM' : 'PM';

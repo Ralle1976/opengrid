@@ -25,5 +25,5 @@ export function inputContent(
   if (asDate !== null) return asDate;
   const asTime = numFmt === 'time' ? parseTimeInput(raw) : null;
   if (asTime !== null) return asTime;
-  return parseUserInput(toCanonicalFormula(raw));
+  return parseUserInput(toCanonicalFormula(raw, locale), locale);
 }

@@ -34,7 +34,7 @@ export class WorkbookCore {
 
   constructor(locale: FormulaLocale = 'en') {
     this.locale = locale;
-    this.hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3', language: LANGUAGE_PACK[locale] });
+    this.hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3', language: LANGUAGE_PACK[locale], precisionRounding: 14 });
     this.features = new SheetFeatures(this.book, (sheetIndex, mutate, coalesce) =>
       this.inMeta(sheetIndex, mutate, coalesce)
     );

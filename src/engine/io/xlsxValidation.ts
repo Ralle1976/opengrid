@@ -1,5 +1,5 @@
 import type { ValidationOperator, ValidationRule, ValidationType } from '../../types/validation';
-import { formatCellRef } from '../address';
+import { colLabelToIndex, formatCellRef } from '../address';
 import type { WorkbookEngine } from '../workbookEngine';
 import type { FormulaLocale } from '../formulaLocale';
 import { fileSheets } from './fileNames';
@@ -132,16 +132,14 @@ export function injectXlsxValidations(
   });
 }
 
-const REF = /^\$?([A-Z]+)\$?(\d+)$/;
-
-function columnOf(letters: string): number {
-  const last = letters.charCodeAt(letters.length - 1) - 64;
-  return letters.length > 1 ? 26 * columnOf(letters.slice(0, -1)) + last : last;
-}
+const REF = /^\$?([A-Za-z]+)\$?(\d+)$/;
 
 function cellOf(ref: string): { row: number; col: number } | null {
   const match = REF.exec(ref.trim());
-  return match ? { row: Number(match[2]) - 1, col: columnOf(match[1]) } : null;
+  if (!match) return null;
+  const row = Number(match[2]) - 1;
+  const col = colLabelToIndex(match[1]);
+  return row >= 0 && col >= 0 ? { row, col } : null;
 }
 
 /** The rectangle of one range of a `sqref`; a lone address is a range of one cell. */

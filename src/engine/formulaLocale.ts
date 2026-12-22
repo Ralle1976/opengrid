@@ -43,20 +43,25 @@ const IDENTIFIER = /[A-Za-z_][A-Za-z0-9_.äöüßÄÖÜ]*/gy;
 // or numeric name would read as a decimal number before the `!`, so it goes in
 // quotes. `2025!A1` is the way it is written, never the way it is read.
 const DIGIT_NAME = /[0-9][A-Za-z0-9_.]*(?=!)/y;
-// HyperFormula's lexer only accepts lowercase 'e' in numeric scientific literals (1e2, not 1E2).
-const SCI_NUMBER = /(?:\d+(?:\.\d*)?|\.\d+)[Ee][+-]?\d+/y;
+const DE_NUMBER = /\d+(?:,\d+|\.\d*)?(?:[Ee][+-]?\d+)?/y;
+const EN_NUMBER = /\d+(?:\.\d*)?(?:[Ee][+-]?\d+)?/y;
+const DE_LEADING_DECIMAL = /[.,]\d+(?:[Ee][+-]?\d+)?/y;
+const EN_LEADING_DECIMAL = /\.\d+(?:[Ee][+-]?\d+)?/y;
+const EXPR_VALUE_END = /[A-Za-z0-9_.)"\]%]$/;
 
 /**
  * Rewrite `=SUMME(A1;B1)` as `=SUM(A1,B1)`. Text in double quotes, sheet
  * names and unknown names survive untouched; an input that is not a formula
- * comes back as it was.
+ * comes back as it was. When `locale` is `'de'`, decimal commas in numbers
+ * are converted to canonical dots instead of becoming argument separators.
  */
-export function toCanonicalFormula(raw: string): string {
+export function toCanonicalFormula(raw: string, locale: FormulaLocale = 'en'): string {
   if (!raw.startsWith('=')) return raw;
   return rewrite(raw, {
     localize: false,
     // A formula the user typed: the semicolon a German locale writes becomes a comma.
     separators: true,
+    decimalComma: locale === 'de',
   });
 }
 
@@ -67,10 +72,10 @@ export function toCanonicalFormula(raw: string): string {
  */
 export function toLocalizedFormula(raw: string, locale: FormulaLocale): string {
   if (!raw.startsWith('=')) return raw;
-  if (locale === 'de') return rewrite(raw, { localize: true, separators: true });
+  if (locale === 'de') return rewrite(raw, { localize: true, separators: true, decimalComma: false });
   // English is the canonical spelling: an engine that still speaks German is
   // asked for the English names and the English separator.
-  return rewrite(raw, { localize: false, separators: true });
+  return rewrite(raw, { localize: false, separators: true, decimalComma: false });
 }
 
 /** The localized name of one function, e.g. SUM → SUMME. */
@@ -86,6 +91,18 @@ export function canonicalFunctionName(name: string): string {
 interface RewriteOptions {
   localize: boolean;
   separators: boolean;
+  decimalComma: boolean;
+}
+
+function rewriteNumber(literal: string, options: RewriteOptions, braceDepth: number): string {
+  let out = literal;
+  if (options.decimalComma && braceDepth === 0) {
+    out = out.replace(',', '.');
+  } else if (options.localize && braceDepth === 0) {
+    out = out.replace('.', ',');
+  }
+  // HyperFormula's lexer only accepts lowercase 'e' in numeric scientific literals (1e2, not 1E2).
+  return options.localize ? out : out.replace('E', 'e');
 }
 
 function rewrite(formula: string, options: RewriteOptions): string {
@@ -132,12 +149,24 @@ function rewrite(formula: string, options: RewriteOptions): string {
       continue;
     }
 
-    SCI_NUMBER.lastIndex = i;
-    const sci = SCI_NUMBER.exec(formula);
-    if (sci && sci.index === i) {
-      out += sci[0].replace('E', 'e');
-      i += sci[0].length;
+    const numRe = options.decimalComma && braceDepth === 0 ? DE_NUMBER : EN_NUMBER;
+    numRe.lastIndex = i;
+    const num = numRe.exec(formula);
+    if (num && num.index === i) {
+      out += rewriteNumber(num[0], options, braceDepth);
+      i += num[0].length;
       continue;
+    }
+
+    if (braceDepth === 0 && (ch === '.' || (options.decimalComma && ch === ',')) && !EXPR_VALUE_END.test(out.trimEnd())) {
+      const leadRe = options.decimalComma ? DE_LEADING_DECIMAL : EN_LEADING_DECIMAL;
+      leadRe.lastIndex = i;
+      const lead = leadRe.exec(formula);
+      if (lead && lead.index === i) {
+        out += rewriteNumber(lead[0], options, braceDepth);
+        i += lead[0].length;
+        continue;
+      }
     }
 
     if (options.separators && ch === ';' && braceDepth === 0) {

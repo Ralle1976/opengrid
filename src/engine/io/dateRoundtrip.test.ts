@@ -112,4 +112,23 @@ describe('the date format in a file', () => {
     expect(reexported[0].data[0][0]).toBe(45366);
     engine.destroy();
   });
+
+  it('keeps 15-digit datetime precision so 06:30:00 does not display as 6:29 AM (#28)', () => {
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([[45122.27083333334], [45122.27083333334]]);
+    ws.A1.z = 'm/d/yyyy h:mm AM/PM';
+    ws.A2.z = 'yyyy-mm-dd hh:mm:ss';
+    XLSX.utils.book_append_sheet(wb, ws, 'Dates');
+    const bytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellStyles: true }) as ArrayBuffer);
+
+    const parsed = parseWorkbookBuffer(toBuffer(bytes), 'datetime_precision.xlsx');
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets(parsed);
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe(45122.2708333333);
+    expect(engine.cellDisplay(0, 0, 0)).toBe('7/15/2023 6:30 AM');
+    expect(engine.cellDisplay(0, 1, 0)).toBe('7/15/2023 6:30 AM');
+    engine.setLocale('de');
+    expect(engine.cellDisplay(0, 1, 0)).toBe('15.07.2023 06:30');
+    engine.destroy();
+  });
 });

@@ -55,7 +55,7 @@ describe('OpenGrid Workbench dialogs', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Formulas & functions' }));
     fireEvent.click(within(dialog).getAllByRole('button', { name: 'Insert' })[0]);
     expect(screen.queryByRole('dialog', { name: 'OpenGrid Help Center' })).toBeNull();
-    expect(screen.getByText('377.424673')).toBeTruthy();
+    expect(screen.getByText('377.42467288022')).toBeTruthy();
   });
 
   it('opens and closes the help center on Escape and toggles Chart via Ctrl+Shift+C', () => {

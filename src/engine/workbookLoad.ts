@@ -34,7 +34,7 @@ export interface LoadedEngine {
  */
 export function buildWorkbook(source: ParsedSheetData[], definedNames: ParsedDefinedName[]): LoadedEngine {
   registerFormulaParity();
-  const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' });
+  const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3', precisionRounding: 14 });
   try {
     const { renames } = planSheetNames(source);
     const sheets = fillWorkbook(hf, source);

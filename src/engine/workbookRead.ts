@@ -52,6 +52,10 @@ export function displayInputOf(
   const address = { sheet: sheetIdOf(hf, sheets, sheetIndex), row, col };
   const formula = hf.getCellFormula(address);
   if (formula !== undefined) return toLocalizedFormula(formula, locale);
+  const val = hf.getCellValue(address);
+  if (typeof val === 'number' && locale === 'de') {
+    return String(val).replace('.', ',');
+  }
   return valueTextOf(hf, address);
 }
 

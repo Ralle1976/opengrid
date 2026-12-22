@@ -303,4 +303,50 @@ describe('Workbook I/O (XLSX & CSV)', () => {
 
     engine.destroy();
   });
+
+  it('preserves 15 significant digits in cell values, displays, and exports (#28)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.initEmpty('Precision');
+    try {
+      const inputs = [
+        '123456789012',
+        '99999999999.9',
+        '1.2345678901234',
+        '4.999999999999',
+        '123456789012345',
+      ];
+      inputs.forEach((raw, row) => engine.setCellInput(0, row, 0, raw));
+      engine.setCellInput(0, 5, 0, '=0.1+0.2');
+
+      expect(engine.getEvaluatedValue(0, 0, 0)).toBe(123456789012);
+      expect(engine.getEvaluatedValue(0, 1, 0)).toBe(99999999999.9);
+      expect(engine.getEvaluatedValue(0, 2, 0)).toBe(1.2345678901234);
+      expect(engine.getEvaluatedValue(0, 3, 0)).toBe(4.999999999999);
+      expect(engine.getEvaluatedValue(0, 4, 0)).toBe(123456789012345);
+      expect(engine.getEvaluatedValue(0, 5, 0)).toBe(0.3);
+
+      expect(engine.cellDisplay(0, 0, 0)).toBe('123456789012');
+      expect(engine.cellDisplay(0, 1, 0)).toBe('99999999999.9');
+      expect(engine.cellDisplay(0, 2, 0)).toBe('1.2345678901234');
+      expect(engine.cellDisplay(0, 3, 0)).toBe('4.999999999999');
+      expect(engine.cellDisplay(0, 4, 0)).toBe('123456789012345');
+
+      const csv = buildCsvString(engine, 0);
+      expect(csv).toContain('123456789012\n');
+      expect(csv).toContain('1.2345678901234\n');
+
+      const parsedXlsx = parseWorkbookBuffer(
+        new Uint8Array(buildXlsxBytes(engine, ['Precision'])).buffer,
+        'precision.xlsx'
+      );
+      const reloaded = new WorkbookEngine('en');
+      reloaded.loadSheets(parsedXlsx);
+      expect(reloaded.getEvaluatedValue(0, 0, 0)).toBe(123456789012);
+      expect(reloaded.getEvaluatedValue(0, 2, 0)).toBe(1.2345678901234);
+      expect(reloaded.getEvaluatedValue(0, 4, 0)).toBe(123456789012345);
+      reloaded.destroy();
+    } finally {
+      engine.destroy();
+    }
+  });
 });

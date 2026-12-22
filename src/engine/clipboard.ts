@@ -1,6 +1,6 @@
 import type { HyperFormula } from 'hyperformula';
 import { normalizeRange, parseUserInput, styleKey } from './address';
-import { toCanonicalFormula } from './formulaLocale';
+import { toCanonicalFormula, type FormulaLocale } from './formulaLocale';
 import { mergesWithin } from './mergeCarry';
 import { rangeTouchesMerge } from './merges';
 import type { CellComment, CellHyperlink, CellRange, CellStyle, MergeRect, SheetMeta } from '../types/grid';
@@ -82,14 +82,15 @@ export function pasteBlockInto(
   startRow: number,
   startCol: number,
   tsvText: string,
-  grow: (rows: number, cols: number) => void
+  grow: (rows: number, cols: number) => void,
+  locale: FormulaLocale = 'en'
 ): void {
   const lines = splitPasteLines(tsvText);
   if (lines.length === 0) return;
   // Formulas a pasted table carries are canonicalized like typed input, so
   // a German paste behaves like a German typing session.
   const block = lines.map((line) =>
-    line.split('\t').map((cell) => parseUserInput(toCanonicalFormula(cell)))
+    line.split('\t').map((cell) => parseUserInput(toCanonicalFormula(cell, locale), locale))
   );
   const width = block.reduce((widest, row) => Math.max(widest, row.length), 0);
   if (sheet) {

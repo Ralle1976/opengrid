@@ -20,7 +20,8 @@ export function listFromFile(text: string): string {
   const trimmed = text.trim();
   if (!QUOTED_LIST.test(trimmed)) return trimmed;
   const entries = trimmed.slice(1, -1).split(/"\s*,\s*"/).map((entry) => entry.replace(/""/g, '"'));
-  return entries.some((entry) => entry.includes(',')) ? trimmed : entries.join(',');
+  // A single quoted string (`"alpha,beta,gamma"`) is Excel's outer-quoted literal list, not a multi-entry quoted list with embedded commas.
+  return entries.length > 1 && entries.some((entry) => entry.includes(',')) ? trimmed : entries.join(',');
 }
 
 /**
