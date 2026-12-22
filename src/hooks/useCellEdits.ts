@@ -132,30 +132,42 @@ export function useCellEdits(options: CellEditsOptions) {
   };
 
   const handleClearRange = (range: CellRange) => {
-    // Clearing the source of a standing cut breaks the cut.
-    options.breakCut(range);
-    engine.clearRange(activeSheetIndex, range);
-    options.syncFormulaBar();
-    options.changed();
+    try {
+      engine.clearRange(activeSheetIndex, range);
+      // Clearing the source of a standing cut breaks the cut.
+      options.breakCut(range);
+      options.syncFormulaBar();
+      options.changed();
+    } catch (error) {
+      options.report(error);
+    }
   };
 
   const handleUndo = () => {
     if (!engine.canUndo()) return;
-    engine.undo();
-    // A step taken back may change the cells a cut points at, so the cut goes with it.
-    options.clearCut();
-    // The step that is taken back reaches the look of the sheet as well, so the
-    // sheets are taken over, not only the cells.
-    options.commit(engine.getSheets());
-    options.syncFormulaBar();
+    try {
+      engine.undo();
+      // A step taken back may change the cells a cut points at, so the cut goes with it.
+      options.clearCut();
+      // The step that is taken back reaches the look of the sheet as well, so the
+      // sheets are taken over, not only the cells.
+      options.commit(engine.getSheets());
+      options.syncFormulaBar();
+    } catch (error) {
+      options.report(error);
+    }
   };
 
   const handleRedo = () => {
     if (!engine.canRedo()) return;
-    engine.redo();
-    options.clearCut();
-    options.commit(engine.getSheets());
-    options.syncFormulaBar();
+    try {
+      engine.redo();
+      options.clearCut();
+      options.commit(engine.getSheets());
+      options.syncFormulaBar();
+    } catch (error) {
+      options.report(error);
+    }
   };
 
   /**

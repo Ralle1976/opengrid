@@ -1,6 +1,8 @@
 import { coveringRect } from '../engine/merges';
 import { DataToolError, type DataToolErrorCode } from '../engine/engineTools';
 import { ProtectedSheetError } from '../engine/protection';
+import { ValidationRejectedError } from '../engine/validation';
+import type { ValidationRule } from '../types/validation';
 import type { Locale, Messages } from '../i18n/messages';
 import { useCellClipboard } from './useCellClipboard';
 import { useCellEdits } from './useCellEdits';
@@ -66,9 +68,14 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     'textToColumns.merged': 'dataTools.textToColumns.error.merged',
     'goalSeek.formulaChangingCell': 'dataTools.goalSeek.error.formulaChangingCell',
   };
+  const validationNoticeText = (rule: ValidationRule) => {
+    const msg = rule.error || t('validation.error.rejected');
+    return rule.errorTitle ? `${rule.errorTitle}: ${msg}` : msg;
+  };
   const report = (error: unknown) => {
     if (error instanceof ProtectedSheetError) return show(t('protection.blocked'));
     if (error instanceof DataToolError) return show(t(DATA_TOOL_ERROR_KEYS[error.code]));
+    if (error instanceof ValidationRejectedError) return show(validationNoticeText(error.rule));
     return reportAny(error);
   };
 
@@ -90,10 +97,7 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     syncFormulaBar: () => syncFormulaBar(activeSheetIndex, activeCell),
     report,
     validateInput: (row, col, raw) => engine.gate.checkInput(activeSheetIndex, row, col, raw),
-    onValidationNotice: (verdict) => {
-      const msg = verdict.rule.error || t('validation.error.rejected');
-      show(verdict.rule.errorTitle ? `${verdict.rule.errorTitle}: ${msg}` : msg);
-    },
+    onValidationNotice: (verdict) => show(validationNoticeText(verdict.rule)),
     commit,
     changed,
     select: selectCell,

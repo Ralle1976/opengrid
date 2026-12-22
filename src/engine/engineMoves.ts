@@ -14,6 +14,7 @@ import { assertOpen } from './protection';
 import { assertNoBandCrossing, coveredCells } from './merges';
 import { sameRect } from './mergeCarry';
 import type { SheetBook } from './sheetBook';
+import type { ValidationGate } from './validationRead';
 import type { CellBounds, CellRange, SheetMeta } from '../types/grid';
 
 /**
@@ -33,6 +34,8 @@ export interface MoveHost {
   sheetId: (sheetIndex: number) => number;
   /** Lets the sheet grow past the edge a write reaches to, or refuses the write. */
   fitSheet: (sheetIndex: number, sheetId: number, rows: number, cols: number) => void;
+  /** The validation gate for cell writes. */
+  gate: ValidationGate;
   /** Records a write of one sheet as one step of the undo history. */
   recordCells: (sheetIndex: number, range: CellRange, mutate: () => void) => SheetMeta[];
   /** Records a write that reaches beyond one sheet as one step of the history. */
@@ -103,6 +106,9 @@ export class EngineMoves {
     // empties it. A move of the look alone writes no cell into the landing.
     if (once && request.mode !== 'formats') assertOpen(this.host.book.at(sheetIndex), once);
     assertOpen(this.host.book.at(cutSheetIndex), normalizeRange(cutRange));
+    if (once && request.mode !== 'formats') {
+      this.host.gate.assertAllowedPayload(sheetIndex, once, payload, request);
+    }
     // A block that would land across the frozen band's edge is refused where it
     // stands, the way a fresh merge over that edge is refused.
     const targetSheet = this.host.book.at(sheetIndex);

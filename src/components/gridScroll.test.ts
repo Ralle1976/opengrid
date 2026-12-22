@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { revealDelta } from './gridScroll';
+import { coverMergedRows } from './useGridVirtualWindow';
 
 // A 300x200 viewport whose sticky gutter and header row cover the top-left 40x26.
 const view = { left: 1000, top: 500, right: 1300, bottom: 700 };
@@ -27,5 +28,24 @@ describe('revealDelta', () => {
   it('aligns a cell that is wider than the viewport on its left edge', () => {
     expect(revealDelta({ left: 1020, top: 526, right: 1400, bottom: 552 }, view, sticky).dx).toBe(-20);
     expect(revealDelta({ left: 1040, top: 526, right: 1400, bottom: 552 }, view, sticky).dx).toBe(100);
+  });
+});
+
+describe('coverMergedRows (#4)', () => {
+  it('extends the virtual window to include merged blocks crossing the top or bottom edge', () => {
+    const merges = [
+      { minRow: 9, maxRow: 11, minCol: 0, maxCol: 1 },
+      { minRow: 44, maxRow: 47, minCol: 2, maxCol: 2 },
+    ];
+    expect(coverMergedRows({ first: 10, last: 45 }, merges, 0)).toEqual({ first: 9, last: 47 });
+  });
+
+  it('follows chained merges and ignores frozen-band merges', () => {
+    const merges = [
+      { minRow: 0, maxRow: 1, minCol: 0, maxCol: 0 },
+      { minRow: 7, maxRow: 9, minCol: 0, maxCol: 0 },
+      { minRow: 9, maxRow: 12, minCol: 1, maxCol: 1 },
+    ];
+    expect(coverMergedRows({ first: 10, last: 30 }, merges, 2)).toEqual({ first: 7, last: 30 });
   });
 });

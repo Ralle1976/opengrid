@@ -13,6 +13,23 @@ interface ValidationRuleEditorProps {
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
+export type ValidationRuleDefaults = Omit<
+  ValidationRule,
+  'minRow' | 'maxRow' | 'minCol' | 'maxCol'
+>;
+
+const DEFAULT_RULES: Record<ValidationType, ValidationRuleDefaults> = {
+  list: { type: 'list', formula1: 'Yes,No', allowBlank: true, hideDropdown: false, errorStyle: 'stop' },
+  whole: { type: 'whole', operator: 'between', formula1: '1', formula2: '100', errorStyle: 'stop' },
+  decimal: { type: 'decimal', operator: 'between', formula1: '0', formula2: '100', errorStyle: 'stop' },
+  date: { type: 'date', operator: 'between', formula1: '2024-01-01', formula2: '2024-12-31', errorStyle: 'stop' },
+  textLength: { type: 'textLength', operator: 'between', formula1: '1', formula2: '255', errorStyle: 'stop' },
+};
+
+export function defaultRuleForType(type: ValidationType): ValidationRuleDefaults {
+  return { ...DEFAULT_RULES[type] };
+}
+
 const OPERATORS: { type: ValidationType; operators: ValidationOperator[] }[] = [
   { type: 'list', operators: [] },
   { type: 'whole', operators: ['between', 'notBetween', 'equal', 'notEqual', 'greaterThan', 'lessThan', 'greaterOrEqual', 'lessOrEqual'] },
@@ -52,6 +69,39 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
 
   const handleChange = <K extends keyof ValidationRule>(key: K, value: ValidationRule[K]) => {
     setEditRule((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleTypeChange = (nextType: ValidationType) => {
+    setEditRule((prev) => {
+      if (prev.type === nextType) return prev;
+      const defaults = defaultRuleForType(nextType);
+      return {
+        minRow: prev.minRow,
+        maxRow: prev.maxRow,
+        minCol: prev.minCol,
+        maxCol: prev.maxCol,
+        ...defaults,
+        allowBlank: prev.allowBlank ?? defaults.allowBlank,
+        promptTitle: prev.promptTitle,
+        prompt: prev.prompt,
+        errorStyle: prev.errorStyle ?? defaults.errorStyle,
+        errorTitle: prev.errorTitle,
+        error: prev.error,
+      };
+    });
+  };
+
+  const handleOperatorChange = (nextOperator: ValidationOperator) => {
+    const nextTwoSided = nextOperator === 'between' || nextOperator === 'notBetween';
+    setEditRule((prev) => ({
+      ...prev,
+      operator: nextOperator,
+      formula2: nextTwoSided
+        ? prev.formula2 && prev.formula2.trim() !== ''
+          ? prev.formula2
+          : defaultRuleForType(prev.type).formula2
+        : undefined,
+    }));
   };
 
   const handleSaveClick = () => {
@@ -105,7 +155,7 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
           {t('validation.type')}
           <select
             value={editRule.type}
-            onChange={(e) => handleChange('type', e.target.value as ValidationType)}
+            onChange={(e) => handleTypeChange(e.target.value as ValidationType)}
             className="og-validation-edit-select"
           >
             {(['list', 'whole', 'decimal', 'date', 'textLength'] as ValidationType[]).map((type) => (
@@ -147,7 +197,7 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
               {t('validation.operator')}
               <select
                 value={editRule.operator ?? 'between'}
-                onChange={(e) => handleChange('operator', e.target.value as ValidationOperator)}
+                onChange={(e) => handleOperatorChange(e.target.value as ValidationOperator)}
                 className="og-validation-edit-select"
                 disabled={operators.length === 0}
               >

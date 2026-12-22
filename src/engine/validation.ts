@@ -182,6 +182,17 @@ export function ruleHolds(
 /** The verdict over a cell: it passes, or the rule that refused it is named. */
 export type ValidationVerdict = { ok: true } | { ok: false; rule: ValidationRule };
 
+/** Thrown when a write tries to put a value into a cell that breaks a "stop" rule. */
+export class ValidationRejectedError extends Error {
+  constructor(public readonly rule: ValidationRule) {
+    super(
+      rule.error ||
+        'This value does not match the data validation restrictions defined for this cell.'
+    );
+    this.name = 'ValidationRejectedError';
+  }
+}
+
 /** Whether the cell may take the value, judged by the rule of the sheet that holds it. */
 export function checkCell(
   rules: readonly ValidationRule[] | undefined,

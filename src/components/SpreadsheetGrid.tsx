@@ -99,8 +99,18 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
 
   const { frozenBand, freezeOf } = useFrozenBand(sheet, hiddenRows, hiddenCols);
 
-  useRevealActiveCell(viewportRef, tableRef, sheet.id, activeCell, frozenBand, sheet);
-  const { rowWindow, onScroll: onVirtualScroll } = useGridVirtualWindow(viewportRef, sheet);
+  const { rowWindow, onScroll: onVirtualScroll } = useGridVirtualWindow(viewportRef, sheet, hiddenRows);
+  useRevealActiveCell(
+    viewportRef,
+    tableRef,
+    sheet.id,
+    activeCell,
+    frozenBand,
+    sheet,
+    hiddenRows,
+    rowWindow,
+    onVirtualScroll
+  );
 
   useEffect(() => {
     if (editingCell && editorRef.current) {
