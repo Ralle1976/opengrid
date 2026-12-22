@@ -161,3 +161,28 @@
   padding: 4px 0;
   color: var(--og-text-secondary);
 }
+
+@media (max-width: 640px), (max-height: 480px), (pointer: coarse) {
+  .og-filter-menu {
+    max-height: min(620px, calc(100vh - 16px));
+    max-height: min(620px, calc(100dvh - 16px));
+  }
+
+  .og-filter-menu-list {
+    min-height: 156px;
+  }
+
+  .og-filter-search .og-input,
+  .og-filter-cond .og-select,
+  .og-filter-cond .og-input,
+  .og-filter-sort .og-btn,
+  .og-filter-criteria-actions .og-btn,
+  .og-filter-menu-head .og-btn-icon {
+    min-height: 44px;
+    height: auto;
+  }
+
+  .og-filter-menu-head .og-btn-icon {
+    min-width: 44px;
+  }
+}

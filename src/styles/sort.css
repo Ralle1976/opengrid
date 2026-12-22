@@ -84,6 +84,13 @@
   cursor: not-allowed;
 }
 
+@media (forced-colors: active) {
+  .og-sort-level .og-select:disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
 .og-sort-level-name {
   font-size: 12px;
   white-space: nowrap;

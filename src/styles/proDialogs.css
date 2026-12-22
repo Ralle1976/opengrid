@@ -51,12 +51,26 @@
   width: 100%;
   min-height: 32px;
   padding: 6px 9px;
-  border: 1px solid var(--og-border-strong);
+  border: 1px solid var(--og-field-border);
   border-radius: var(--os-radius-sm);
   background: var(--og-surface);
   color: var(--og-text);
   font: inherit;
   font-size: 12.5px;
+}
+
+.og-data-tools-input:focus,
+.og-data-tools-select:focus,
+.og-data-tools-custom-delimiter:focus,
+.og-hyperlink-input:focus,
+.og-source-picker-input:focus,
+.og-source-picker-select:focus,
+.og-validation-edit-input:focus,
+.og-validation-edit-select:focus,
+.og-comment-edit-textarea:focus,
+.og-comment-edit-author:focus {
+  outline: 2px solid var(--og-accent);
+  outline-offset: -1px;
 }
 
 .og-data-tools-checkbox,

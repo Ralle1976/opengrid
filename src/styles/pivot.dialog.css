@@ -29,7 +29,7 @@
   padding: 6px 8px;
   font-size: 13px;
   font-family: var(--og-font-mono);
-  border: 1px solid var(--og-border-strong);
+  border: 1px solid var(--og-field-border);
   border-radius: var(--og-radius-sm);
   background: var(--og-surface);
   color: var(--og-text);
@@ -158,7 +158,7 @@
 .pivot-dialog__format-select {
   padding: 5px 8px;
   font-size: 13px;
-  border: 1px solid var(--og-border-strong);
+  border: 1px solid var(--og-field-border);
   border-radius: var(--og-radius-sm);
   background: var(--og-surface);
   color: var(--og-text);
@@ -208,7 +208,7 @@
 .pivot-dialog__target-input {
   padding: 6px 8px;
   font-size: 13px;
-  border: 1px solid var(--og-border-strong);
+  border: 1px solid var(--og-field-border);
   border-radius: var(--og-radius-sm);
   background: var(--og-surface);
   color: var(--og-text);
@@ -266,8 +266,10 @@
 
 .pivot-dialog__btn--primary {
   background: var(--og-accent);
+  border-width: 2px;
   border-color: var(--og-accent);
   color: #fff;
+  font-weight: 600;
 }
 
 .pivot-dialog__btn--primary:hover {
@@ -278,4 +280,22 @@
 .pivot-dialog__btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .pivot-dialog__btn--primary {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border: 2px solid Highlight;
+    color: HighlightText;
+  }
+
+  .pivot-dialog__btn:disabled,
+  .pivot-dialog__btn--primary:disabled {
+    forced-color-adjust: none;
+    opacity: 1;
+    background-color: ButtonFace;
+    border-color: GrayText;
+    color: GrayText;
+  }
 }

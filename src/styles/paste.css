@@ -39,6 +39,13 @@
   color: var(--og-text-muted);
 }
 
+@media (forced-colors: active) {
+  .og-paste-choice input:disabled,
+  .og-paste-choice input:disabled + span {
+    color: GrayText;
+  }
+}
+
 .og-paste-note {
   margin: 0;
   color: var(--og-text-secondary);

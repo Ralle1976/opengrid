@@ -7,7 +7,14 @@
 
   .og-topbar-actions .og-btn {
     height: 30px;
-    min-width: 30px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 6px;
+  }
+
+  .og-topbar-actions .og-btn-icon {
+    width: auto;
+    min-width: 44px;
   }
 
   .og-ribbon-tabs {
@@ -21,6 +28,8 @@
   .og-ribbon-tab {
     height: 28px;
     min-height: 28px;
+    min-width: 44px;
+    justify-content: center;
     padding: 0 10px;
     font-size: 12px;
     flex-shrink: 0;
@@ -31,8 +40,8 @@
   }
 
   .og-ribbon-collapse-btn {
-    width: 30px;
-    min-width: 30px;
+    width: 44px;
+    min-width: 44px;
     height: 28px;
   }
 
@@ -57,11 +66,21 @@
   .og-toolbar .og-select {
     height: 30px;
     min-height: 30px;
+    min-width: 44px;
+  }
+
+  .og-toolbar .og-btn {
+    justify-content: center;
   }
 
   .og-toolbar .og-btn-icon {
-    width: 30px;
-    min-width: 30px;
+    width: 44px;
+    min-width: 44px;
+    height: 30px;
+  }
+
+  .og-color-btn > .og-btn-icon {
+    min-width: 48px;
     height: 30px;
   }
 
@@ -74,6 +93,12 @@
     height: 30px;
   }
 
+  .og-name-list .og-menu-btn,
+  .og-formula-action-btn,
+  .og-fx-button {
+    width: 44px;
+  }
+
   .og-statusbar {
     flex-direction: row;
     align-items: center;
@@ -84,16 +109,20 @@
   .og-sheet-tab {
     height: 24px;
     min-height: 24px;
+    min-width: 44px;
+    justify-content: center;
   }
 
   .og-sheet-add {
-    width: 24px;
+    width: 44px;
+    min-width: 44px;
     height: 24px;
   }
 
   .og-sheet-pivot-refresh {
     height: 24px;
     min-height: 24px;
+    min-width: 44px;
     padding: 0 7px;
   }
 
@@ -110,5 +139,15 @@
   .og-popover {
     max-height: calc(100vh - 16px);
     max-height: calc(100dvh - 16px);
+  }
+
+  .og-command-list {
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
+  }
+
+  .og-fx-catalog {
+    max-height: calc(100vh - 96px);
+    max-height: calc(100dvh - 96px);
   }
 }

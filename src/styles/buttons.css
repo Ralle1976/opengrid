@@ -27,8 +27,10 @@
 
 .og-btn-primary {
   background: var(--og-accent);
+  border-width: 2px;
   border-color: var(--og-accent);
   color: #ffffff;
+  font-weight: 600;
 }
 
 .og-btn-primary:hover:not(:disabled) {
@@ -52,10 +54,46 @@
 .og-btn-danger {
   border-color: var(--og-danger);
   color: var(--og-danger);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .og-btn-danger:hover:not(:disabled) {
   background: var(--og-danger-soft);
   border-color: var(--og-danger);
   color: var(--og-danger);
+}
+
+@media (forced-colors: active) {
+  .og-btn-primary {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border: 2px solid Highlight;
+    color: HighlightText;
+  }
+
+  .og-btn-active {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border: 2px solid Highlight;
+    color: HighlightText;
+  }
+
+  .og-btn-danger {
+    forced-color-adjust: none;
+    background-color: ButtonFace;
+    border: 2px dashed ButtonText;
+    color: ButtonText;
+  }
+
+  .og-btn:disabled,
+  .og-btn-primary:disabled,
+  .og-btn-danger:disabled,
+  .og-btn-active:disabled {
+    forced-color-adjust: none;
+    opacity: 1;
+    background-color: ButtonFace;
+    border-color: GrayText;
+    color: GrayText;
+  }
 }

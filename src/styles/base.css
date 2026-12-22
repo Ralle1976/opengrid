@@ -35,3 +35,33 @@ select {
   width: 100%;
   background: var(--og-canvas);
 }
+
+@media (forced-colors: active) {
+  input,
+  select,
+  textarea {
+    accent-color: auto;
+  }
+
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  input:disabled + span {
+    color: GrayText;
+    border-color: GrayText;
+    opacity: 1;
+  }
+
+  .og-command-item.is-active,
+  .og-menu-item:hover,
+  .og-menu-item:focus-visible,
+  .og-context-item:hover:not(:disabled) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .og-command-item.is-active .og-command-category {
+    color: HighlightText;
+  }
+}

@@ -93,3 +93,10 @@
   height: 13px;
   flex-shrink: 0;
 }
+
+@media (max-width: 640px), (max-height: 480px), (pointer: coarse) {
+  .og-menu-item {
+    min-height: 44px;
+    height: auto;
+  }
+}

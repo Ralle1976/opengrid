@@ -27,7 +27,7 @@
   width: 170px;
   min-width: 110px;
   padding: 0 8px;
-  border: 1px solid var(--og-border-strong);
+  border: 1px solid var(--og-field-border);
   border-radius: var(--og-radius-sm);
   background: var(--og-canvas);
   font-size: 12px;
