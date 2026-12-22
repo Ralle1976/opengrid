@@ -161,6 +161,12 @@
     right: 8px;
   }
 
+  .og-fx-catalog {
+    width: auto;
+    max-height: calc(100vh - 210px);
+    max-height: calc(100dvh - 210px);
+  }
+
   .og-tour {
     right: 12px;
     left: 12px;

@@ -62,5 +62,12 @@ export function fileCommands(actions: OpenGridCommandActions): SuiteCommand[] {
       keywords: ['print', 'pdf', 'paper', 'printer'],
       run: actions.print,
     },
+    {
+      id: 'file.rename',
+      label: 'Rename Workbook…',
+      category: 'File',
+      keywords: ['rename', 'title', 'name', 'workbook', 'document', 'filename'],
+      run: () => actions.renameWorkbook?.(),
+    },
   ];
 }

@@ -14,6 +14,7 @@ import { PasteSpecialDialog } from './PasteSpecialDialog';
 import { NameManagerDialog } from './NameManagerDialog';
 import { PrintSetupDialog } from './PrintSetupDialog';
 import { PivotDialog } from './PivotDialog';
+import { RenameWorkbookDialog } from './RenameWorkbookDialog';
 import { CellExtrasDialogs } from './CellExtrasDialogs';
 import { ProToolsDialogs } from './ProToolsDialogs';
 import type { useWorkbookController } from '../hooks/useWorkbookController';
@@ -123,6 +124,15 @@ export const WorkbenchDialogs: React.FC<WorkbenchDialogsProps> = ({
       <CommandPalette
         commands={ctrl.commands}
         onClose={() => ctrl.setShowCommandPalette(false)}
+        returnFocusRef={returnFocusRef}
+      />
+    )}
+
+    {ctrl.showRenameDialog && (
+      <RenameWorkbookDialog
+        title={ctrl.docTitle}
+        onSave={ctrl.setDocTitle}
+        onClose={() => ctrl.setShowRenameDialog(false)}
         returnFocusRef={returnFocusRef}
       />
     )}

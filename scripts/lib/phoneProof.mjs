@@ -69,6 +69,21 @@ export async function mobileProof(browser, server, shoot, shootList, errors) {
     await shoot(phone, 'mobile-shortcuts', DIALOG);
     await closePanel(phone);
 
+    await phone.locator('.og-fx-button').click();
+    await phone.locator('.og-fx-catalog').waitFor({ state: 'visible' });
+    const fxBox = await phone.locator('.og-fx-catalog').boundingBox();
+    check(fxBox !== null && fxBox.width >= 300, `Mobile function guide too narrow: ${fxBox?.width}px`);
+    await shoot(phone, 'mobile-function-guide', '.og-fx-catalog');
+    await phone.keyboard.press('Escape');
+    await phone.locator('.og-fx-catalog').waitFor({ state: 'detached' });
+
+    await phone.locator('[data-menu="more"]').click();
+    await phone.locator('[data-rename-workbook]').click();
+    await phone.locator('[role="dialog"][aria-label="Rename workbook"]').waitFor({ state: 'visible' });
+    await shoot(phone, 'mobile-rename-workbook', DIALOG);
+    await phone.keyboard.press('Escape');
+    await phone.locator('[role="dialog"][aria-label="Rename workbook"]').waitFor({ state: 'detached' });
+
     const phoneChartPicture = await chartProof(phone, shoot, 'mobile-');
     // The charts were added to the ledger; the features below start from the clean sample again.
     await loadLedger(phone);
@@ -154,4 +169,19 @@ export async function tourProof(browser, server, shoot, errors) {
     errors.push(...tourErrors);
     noBrowserErrors(errors, 'tour');
     await tourContext.close();
+}
+
+export async function landscapeCatalogProof(browser, server, shoot, errors) {
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, locale: 'en-US' });
+    const page = await context.newPage();
+    const pageErrors = collectPageErrors(page);
+    await openApp(page, server.baseUrl);
+    await page.locator('.og-fx-button').click();
+    await page.locator('.og-fx-catalog').waitFor({ state: 'visible' });
+    await shoot(page, 'landscape-function-guide', '.og-fx-catalog');
+    await page.keyboard.press('Escape');
+    await page.locator('.og-fx-catalog').waitFor({ state: 'detached' });
+    errors.push(...pageErrors);
+    noBrowserErrors(errors, 'landscape-function-guide');
+    await context.close();
 }

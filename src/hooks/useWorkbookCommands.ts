@@ -25,6 +25,7 @@ export interface WorkbookCommandSources {
   setHelp: Panel;
   setExamples: Panel;
   setPalette: Panel;
+  setRename: Panel;
   setCharts: Panel;
   file: Pick<
     ReturnType<typeof useWorkbookFileActions>,
@@ -74,7 +75,7 @@ export interface WorkbookCommandSources {
 
 /** The commands of the palette and of the keyboard, bound to the workbook they act on. */
 export function useWorkbookCommands(sources: WorkbookCommandSources) {
-  const { editing, suspended, setHelp, setExamples, setPalette, setCharts } = sources;
+  const { editing, suspended, setHelp, setExamples, setPalette, setRename, setCharts } = sources;
 
   // The editor owns the keyboard while a cell is being typed: a chord that hides the row
   // under the edit would take the cell out of view under the text.
@@ -99,6 +100,7 @@ export function useWorkbookCommands(sources: WorkbookCommandSources) {
         setExamples(true);
       },
       newBlank: sources.file.handleResetEmpty,
+      renameWorkbook: () => setRename(true),
       print: sources.file.handlePrint,
       openFind: sources.findReplace.openFind,
       openWorkbookFind: sources.findReplace.openWorkbookFind,

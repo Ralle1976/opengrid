@@ -115,4 +115,50 @@ describe('OpenGrid Workbench dialogs', () => {
     expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('.og-ribbon-strip')).toBeTruthy();
   });
+
+  it('suspends global workbook shortcuts while Help Center or Function Guide is open', () => {
+    render(<App />);
+
+    // Help Center (F1) suspends Ctrl+F, Ctrl+P, and Ctrl+Alt+H
+    fireEvent.keyDown(window, { key: 'F1' });
+    expect(screen.getByRole('dialog', { name: 'OpenGrid Help Center' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'p', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'h', code: 'KeyH', ctrlKey: true, altKey: true });
+    expect(screen.queryByRole('region', { name: 'Find and Replace' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Print and page setup' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'OpenGrid Help Center' })).toBeNull();
+
+    // Function Guide (fx) also suspends global shortcuts and closes on Escape from any child
+    fireEvent.click(screen.getByRole('button', { name: 'Function guide' }));
+    const catalog = screen.getByRole('dialog', { name: 'Function guide' });
+    expect(catalog).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'p', ctrlKey: true });
+    expect(screen.queryByRole('region', { name: 'Find and Replace' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Print and page setup' })).toBeNull();
+
+    const financeChip = within(catalog).getByRole('button', { name: 'Finance' });
+    financeChip.focus();
+    fireEvent.keyDown(financeChip, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Function guide' })).toBeNull();
+  });
+
+  it('renames the workbook via Command Palette and updates document.title', () => {
+    render(<App />);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const search = screen.getByLabelText('Search commands');
+    fireEvent.change(search, { target: { value: 'Rename Workbook' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+
+    const dialog = screen.getByRole('dialog', { name: 'Rename workbook' });
+    const input = within(dialog).getByLabelText('Workbook title') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Q4 Mobile Plan' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Rename workbook' })).toBeNull();
+    expect(screen.getByDisplayValue('Q4 Mobile Plan')).toBeTruthy();
+    expect(document.title).toBe('Q4 Mobile Plan — OpenGrid');
+  });
 });

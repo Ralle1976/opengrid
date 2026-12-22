@@ -21,6 +21,11 @@
   gap: 8px;
   padding: 10px 12px 8px;
   font-size: 13px;
+  flex-shrink: 0;
+}
+
+.og-fx-catalog-head .og-btn-icon {
+  flex-shrink: 0;
 }
 
 .og-fx-catalog-title-wrap {
@@ -45,6 +50,7 @@
   border-radius: var(--og-radius-sm);
   background: var(--og-canvas);
   font-size: 12px;
+  flex-shrink: 0;
 }
 
 .og-fx-catalog-search:focus {
@@ -58,6 +64,7 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 0 12px 8px;
+  flex-shrink: 0;
 }
 
 .og-fx-cat-chip {
@@ -89,6 +96,8 @@
   margin: 0;
   padding: 0 6px 8px;
   list-style: none;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   border-top: 1px solid var(--og-gridline);
 }
@@ -122,6 +131,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -141,11 +151,17 @@
   font-family: var(--og-font-mono);
   font-size: 11px;
   color: var(--og-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .og-fx-catalog-desc {
   font-size: 11.5px;
   color: var(--og-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.og-fx-catalog .og-btn-xs {
+  flex-shrink: 0;
 }
 
 .og-fx-catalog-empty {

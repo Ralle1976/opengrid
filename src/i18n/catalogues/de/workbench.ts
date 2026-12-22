@@ -133,6 +133,7 @@ export const workbenchDe: Record<keyof typeof workbenchEn, string> = {
   'cmd.file.sample': 'Auf Beispiel-Hauptbuch zurücksetzen',
   'cmd.file.examples': 'Beispiele & Demos öffnen',
   'cmd.file.newBlank': 'Neue leere Arbeitsmappe',
+  'cmd.file.rename': 'Arbeitsmappe umbenennen…',
   'cmd.find.open': 'Im Blatt suchen',
   'cmd.replace.open': 'Suchen & Ersetzen im Blatt',
   'cmd.edit.copy': 'Kopieren',

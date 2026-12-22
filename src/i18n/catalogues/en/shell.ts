@@ -35,6 +35,7 @@ export const shellEn = {
   'topbar.helpTitle': 'Help, formulas & Wiki',
   'topbar.helpAria': 'Help, keyboard shortcuts and formulas',
   'topbar.docTitleAria': 'Workbook title',
+  'topbar.renameWorkbook': 'Rename workbook…',
   'topbar.data': 'Data',
   'topbar.dataTitle': 'Data tools of the workbook',
   'topbar.pivotInsert': 'Insert pivot table…',
@@ -182,5 +183,9 @@ export const shellEn = {
   'examples.newBlankBtn': 'Start blank sheet',
   'examples.close': 'Close',
   'examples.loadedNotice': 'Loaded showcase workbook: {title}',
+  'rename.title': 'Rename workbook',
+  'rename.label': 'Workbook title',
+  'rename.save': 'Save',
+  'rename.cancel': 'Cancel',
   'common.close': 'Close',
 };

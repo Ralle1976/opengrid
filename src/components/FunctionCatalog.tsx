@@ -2,7 +2,7 @@
 // functions, filter by category (including Finance), and insert a one-click example
 // in the language of the interface.
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import {
   ENGINE_FUNCTION_COUNT,
@@ -49,10 +49,26 @@ export const FunctionCatalog: React.FC<FunctionCatalogProps> = ({ onClose, onIns
   const { t, locale } = useI18n();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<FunctionCategory | 'all'>('all');
+  const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     searchRef.current?.focus();
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.maxHeight = '';
+      const room = Math.floor(window.innerHeight - el.getBoundingClientRect().top - 8);
+      if (room > 0) {
+        el.style.maxHeight = `${Math.min(460, room)}px`;
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
   }, []);
 
   const entries = useMemo(() => {
@@ -82,10 +98,18 @@ export const FunctionCatalog: React.FC<FunctionCatalogProps> = ({ onClose, onIns
 
   return (
     <div
+      ref={rootRef}
       className="og-fx-catalog"
       role="dialog"
       aria-label={t('formula.catalogAria')}
       onMouseDown={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+        }
+      }}
     >
       <div className="og-fx-catalog-head">
         <div className="og-fx-catalog-title-wrap">
@@ -112,13 +136,6 @@ export const FunctionCatalog: React.FC<FunctionCatalogProps> = ({ onClose, onIns
         aria-label={t('formula.catalogSearch')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            onClose();
-          }
-        }}
       />
       <div className="og-fx-catalog-cats">
         <button

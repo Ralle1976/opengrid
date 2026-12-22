@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { FormatToolbar } from './components/FormatToolbar';
 import { FormulaBar } from './components/FormulaBar';
@@ -40,8 +40,12 @@ const Workbench = () => {
   // Never block startup with an unsolicited tour popup; accessible anytime via Help -> Tour.
   const [tourStep, setTourStep] = useState<number | null>(null);
   const [showGridlines, setShowGridlines] = useState(true);
-  const [showFunctionCatalog, setShowFunctionCatalog] = useState(false);
   const [emptyHintDismissed, setEmptyHintDismissed] = useState(false);
+
+  useEffect(() => {
+    const trimmed = ctrl.docTitle.trim();
+    document.title = trimmed ? `${trimmed} — OpenGrid` : t('app.title');
+  }, [ctrl.docTitle, t]);
   // ?help=1#videos opens the help on a page; the address follows it until the help closes.
   const { tab: helpTab, setTab: setHelpTab } = useHelpDeepLink(ctrl.showHelp, () =>
     ctrl.setShowHelp(true)
@@ -58,6 +62,8 @@ const Workbench = () => {
     ctrl.setShowHelp(kind === 'help' ? (prev) => !prev : false);
     ctrl.setShowExamples(kind === 'examples');
     ctrl.setShowCommandPalette(kind === 'palette');
+    ctrl.setShowFunctionCatalog(false);
+    ctrl.setShowRenameDialog(false);
   };
   const toggleHelp = () => openOverlay('help');
 
@@ -89,6 +95,7 @@ const Workbench = () => {
         title={ctrl.docTitle}
         fileInputRef={fileInputRef}
         onTitleChange={ctrl.setDocTitle}
+        onRenameWorkbook={() => ctrl.setShowRenameDialog(true)}
         onImportFile={ctrl.handleImportFile}
         onExportXlsx={ctrl.handleExportXlsx}
         onExportOds={ctrl.handleExportOds}
@@ -161,7 +168,7 @@ const Workbench = () => {
         onRefreshPivot={() => ctrl.refreshPivot(ctrl.activeSheetIndex)}
         pivotDisabled={ctrl.getPivotDisabled()}
         pivotRefreshDisabled={ctrl.getPivotRefreshDisabled()}
-        onOpenFunctionCatalog={() => setShowFunctionCatalog((prev) => !prev)}
+        onOpenFunctionCatalog={() => ctrl.setShowFunctionCatalog((prev) => !prev)}
         onQuickFormula={handleQuickFormula}
         onDefineName={ctrl.openDefineName}
         onOpenNameManager={ctrl.openNameManager}
@@ -206,8 +213,8 @@ const Workbench = () => {
         onOpenNameManager={ctrl.openNameManager}
         returnFocusRef={gridRef}
         onJumpCancel={() => gridRef.current?.focus()}
-        showCatalog={showFunctionCatalog}
-        onToggleCatalog={setShowFunctionCatalog}
+        showCatalog={ctrl.showFunctionCatalog}
+        onToggleCatalog={ctrl.setShowFunctionCatalog}
         formulaInputRef={formulaInputRef}
       />
 
@@ -337,7 +344,7 @@ const Workbench = () => {
         ctrl={ctrl}
         returnFocusRef={gridRef}
         onStartTour={() => setTourStep(0)}
-        onOpenFunctionCatalog={() => setShowFunctionCatalog(true)}
+        onOpenFunctionCatalog={() => ctrl.setShowFunctionCatalog(true)}
         helpTab={helpTab}
         onHelpTabChange={setHelpTab}
       />
