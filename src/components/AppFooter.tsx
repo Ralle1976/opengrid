@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/I18nContext';
 export const AppFooter: React.FC = () => {
   const { t } = useI18n();
   const links = [
+    { href: 'https://github.com/Ralle1976/opengrid', label: t('footer.github') },
     { href: import.meta.env.VITE_LEGAL_IMPRINT_URL, label: t('footer.imprint') },
     { href: import.meta.env.VITE_LEGAL_PRIVACY_URL, label: t('footer.privacy') },
     { href: import.meta.env.VITE_HUB_URL, label: t('footer.hub') },

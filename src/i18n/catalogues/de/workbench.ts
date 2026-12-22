@@ -153,6 +153,7 @@ export const workbenchDe: Record<keyof typeof workbenchEn, string> = {
   'footer.imprint': 'Impressum',
   'footer.privacy': 'Datenschutz',
   'footer.hub': 'Suite-Hub',
+  'footer.github': 'GitHub',
 
   'tour.s1Title': '400+ Formeln in zwei Sprachen',
   'tour.s1Body': 'Tippen Sie =SUMME(A1:A3), =RMZ(...) oder =XVERWEIS(...) — Deutsch und Englisch funktionieren nahtlos. Über fx durchsuchen Sie alle Kern-Funktionen mit Beispiel.',
