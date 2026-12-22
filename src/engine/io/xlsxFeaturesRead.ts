@@ -113,7 +113,10 @@ export function parseXlsxFeatures(
       if (hidden.cols.length > 0) hiddenCols.set(name, hidden.cols);
       const page = parseXlsxPageSetup(sheetXml);
       const area = areas.get(index);
-      if (page || area) pageSetup.set(name, { ...(page ?? DEFAULT_PAGE_SETUP), ...(area ? { area } : {}) });
+      if (page || area) {
+        // An Excel sheet with only a print area and no <pageSetup> prints upright (portrait), not landscape.
+        pageSetup.set(name, { ...(page ?? { ...DEFAULT_PAGE_SETUP, orientation: 'portrait' }), ...(area ? { area } : {}) });
+      }
       const pivot = parsePivotXml(sheetXml);
       if (pivot) pivots.set(name, pivot);
       // The rules that hold the cells, and the lock of the sheet, stand in the same part.

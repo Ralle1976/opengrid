@@ -108,6 +108,9 @@ describe('the import task counts an archive before it opens it', () => {
     expect(secret).toMatchObject({ id: 5, ok: false, code: 'structure' });
     expect(refusal(secret)).toContain('"secret.xlsx" holds the part');
     expect(refusal(secret)).toMatch(/password-protected/);
+    expect(refusal(secret)).toContain('remove the password before importing it');
+    expect(refusal(secret)).toContain('The open workbook was not changed.');
+    expect(refusal(secret)).not.toContain('64 MiB');
 
     const alien = zipArchive([{ ...workbook()[0], methodNumber: 12 }]);
     expect(await task(alien, 'alien.xlsx')).toMatchObject({ ok: false, code: 'structure' });

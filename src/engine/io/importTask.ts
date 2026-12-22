@@ -26,14 +26,14 @@ export type ImportTaskResult =
   | ({ id: number; ok: true } & ImportNotes & ParsedWorkbook)
   | { id: number; ok: false; code: ImportErrorCode; message: string };
 
-/** A budget's refusal as the caller sees it. Every one names the limits, so a refusal says where the line is. */
+/** A budget's refusal as the caller sees it. Size and integrity refusals name the limits; password refusals say how to open the file. */
 function budgetProblem(budget: RefusedBudget, filename: string): ImportError {
   const part = `the part "${budget.part}"`;
   const problems = {
     'zip64-bomb': `"${filename}" is an archive that is spread over several disks, so it was not opened.`,
     'unsupported-method':
       budget.detail === 'password'
-        ? `"${filename}" holds ${part}, which is password-protected.`
+        ? `"${filename}" holds ${part}, which is password-protected; remove the password before importing it.`
         : `"${filename}" holds ${part}, which is packed in a way the grid cannot read.`,
     over:
       budget.detail === 'part'
@@ -46,7 +46,10 @@ function budgetProblem(budget: RefusedBudget, filename: string): ImportError {
     }.`,
   };
   const code = budget.reason === 'over' ? 'limit' : 'structure';
-  const limits = ` The grid opens at most ${IMPORT_MAX_EXPANDED_MIB} MiB in total and ${MAX_PART_BYTES / MIB} MiB in one part of an archive.`;
+  const limits =
+    budget.reason === 'over' || budget.reason === 'unreadable'
+      ? ` The grid opens at most ${IMPORT_MAX_EXPANDED_MIB} MiB in total and ${MAX_PART_BYTES / MIB} MiB in one part of an archive.`
+      : '';
   return new ImportError(code, `${problems[budget.reason]}${limits} The open workbook was not changed.`);
 }
 

@@ -149,9 +149,21 @@ function odsContentXml(buffer: ArrayBuffer): string {
   }
 }
 
+// SheetJS prints non-fatal parser diagnostics (unknown XLS records, ODS conditional number formats)
+// straight to console.error even on valid workbooks; silence them while reading so clean imports stay quiet.
+function readWithSheetJs(data: ArrayBuffer | string, options: XLSX.ParsingOptions): XLSX.WorkBook {
+  const prevError = console.error;
+  console.error = () => {};
+  try {
+    return XLSX.read(data, options);
+  } finally {
+    console.error = prevError;
+  }
+}
+
 function readContainer(buffer: ArrayBuffer, filename: string): XLSX.WorkBook {
   try {
-    return XLSX.read(buffer, { type: 'array', cellFormula: true, cellNF: true, cellStyles: true });
+    return readWithSheetJs(buffer, { type: 'array', cellFormula: true, cellNF: true, cellStyles: true });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     fail('parse', `"${filename}" could not be read as a spreadsheet: ${detail}`);
@@ -200,7 +212,7 @@ function readTextTable(bytes: Uint8Array, filename: string): XLSX.WorkBook {
     source = withSeparatorDirective(text, separator);
   }
   try {
-    return XLSX.read(source, options);
+    return readWithSheetJs(source, options);
   } catch {
     fail('structure', `"${filename}" is not a readable text table.`);
   }

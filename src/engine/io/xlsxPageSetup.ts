@@ -157,7 +157,8 @@ export function parseXlsxPageSetup(sheetXml: string): PageSetup | undefined {
   const attrs = margins?.[1] ?? '';
   const paperAttrs = paper?.[1] ?? '';
   const setup: PageSetup = {
-    orientation: getXmlAttr(paperAttrs, 'orientation') === 'portrait' ? 'portrait' : 'landscape',
+    // OOXML defaults omitted or "default" orientation to portrait; only an explicit landscape flips it.
+    orientation: getXmlAttr(paperAttrs, 'orientation') === 'landscape' ? 'landscape' : 'portrait',
     size: getXmlAttr(paperAttrs, 'paperSize') === '1' ? 'letter' : 'a4',
     top: toMm(getXmlAttr(attrs, 'top')) ?? 12,
     bottom: toMm(getXmlAttr(attrs, 'bottom')) ?? 12,

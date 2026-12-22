@@ -7,9 +7,11 @@ export const ERROR_PREFIX = 'Formula error: ';
 const ROWS = '[role="grid"] tbody tr';
 const FORMULA_BAR = 'input[aria-label="Formula or cell value"]';
 
+/** Selector for a rendered cell by sheet coordinates, independent of merged/hidden gaps. */
+const cellSelector = (row, col) => `${ROWS}[aria-rowindex="${row + 1}"] [role="gridcell"][data-col="${col}"]`;
+
 /** A cell by sheet address, the way the grid numbers its rows: B3 is cell(page, 2, 1). */
-export const cell = (page, row, col) =>
-  page.locator(`${ROWS}[aria-rowindex="${row + 1}"] [role="gridcell"]`).nth(col);
+export const cell = (page, row, col) => page.locator(cellSelector(row, col));
 
 /** The text a cell shows; the tooltip prefix of a formula error is cut off. */
 export async function cellText(page, row, col) {
@@ -21,7 +23,6 @@ export async function cellText(page, row, col) {
  * straight after the key can still show the sheet as it was. These wait for the cell to show it,
  * and say which cell kept them waiting when it never does.
  */
-const cellsOf = (row) => `${ROWS}[aria-rowindex="${row + 1}"] [role="gridcell"]`;
 const named = (row, col) => {
   let letters = '';
   for (let c = col; c >= 0; c = Math.floor(c / 26) - 1) letters = String.fromCharCode(65 + (c % 26)) + letters;
@@ -44,9 +45,9 @@ async function until(page, test, arg, what) {
 export const waitForCellText = (page, row, col, text) =>
   until(
     page,
-    ({ cells, col, text, prefix }) =>
-      (document.querySelectorAll(cells)[col]?.getAttribute('title')?.replace(prefix, '') ?? '') === text,
-    { cells: cellsOf(row), col, text, prefix: ERROR_PREFIX },
+    ({ selector, text, prefix }) =>
+      (document.querySelector(selector)?.getAttribute('title')?.replace(prefix, '') ?? '') === text,
+    { selector: cellSelector(row, col), text, prefix: ERROR_PREFIX },
     `${named(row, col)} was to show "${text}"`
   );
 
@@ -57,11 +58,11 @@ export const figureOf = (text) => Number(text.replace(/[^0-9.\-]/g, ''));
 export const waitForCellFigure = (page, row, col, figure) =>
   until(
     page,
-    ({ cells, col, figure, prefix }) => {
-      const text = document.querySelectorAll(cells)[col]?.getAttribute('title')?.replace(prefix, '') ?? '';
+    ({ selector, figure, prefix }) => {
+      const text = document.querySelector(selector)?.getAttribute('title')?.replace(prefix, '') ?? '';
       return text !== '' && Number(text.replace(/[^0-9.\-]/g, '')) === figure;
     },
-    { cells: cellsOf(row), col, figure, prefix: ERROR_PREFIX },
+    { selector: cellSelector(row, col), figure, prefix: ERROR_PREFIX },
     `${named(row, col)} was to show ${figure}`
   );
 
@@ -69,8 +70,8 @@ export const waitForCellFigure = (page, row, col, figure) =>
 export const waitForCellClass = (page, row, col, className) =>
   until(
     page,
-    ({ cells, col, className }) => document.querySelectorAll(cells)[col]?.classList.contains(className) ?? false,
-    { cells: cellsOf(row), col, className },
+    ({ selector, className }) => document.querySelector(selector)?.classList.contains(className) ?? false,
+    { selector: cellSelector(row, col), className },
     `${named(row, col)} was to carry "${className}"`
   );
 
@@ -78,11 +79,11 @@ export const waitForCellClass = (page, row, col, className) =>
 export const waitForBold = (page, row, col) =>
   until(
     page,
-    ({ cells, col }) => {
-      const td = document.querySelectorAll(cells)[col];
-      return td !== undefined && getComputedStyle(td).fontWeight === '600';
+    ({ selector }) => {
+      const td = document.querySelector(selector);
+      return td !== undefined && td !== null && getComputedStyle(td).fontWeight === '600';
     },
-    { cells: cellsOf(row), col },
+    { selector: cellSelector(row, col) },
     `${named(row, col)} was to be drawn bold`
   );
 
@@ -114,7 +115,13 @@ export async function rowsFrom(page, col, rows) {
 export function activeCell(page) {
   return page.evaluate(() => {
     const el = document.querySelector('.og-cell.is-active');
-    const row = el?.closest('tr');
+    if (!el) return null;
+    const dataRow = el.getAttribute('data-row');
+    const dataCol = el.getAttribute('data-col');
+    if (dataRow !== null && dataCol !== null) {
+      return { row: Number(dataRow), col: Number(dataCol) };
+    }
+    const row = el.closest('tr');
     if (!row) return null;
     return {
       row: Number(row.getAttribute('aria-rowindex')) - 1,
@@ -131,9 +138,12 @@ export function cellTexts(page, rows, cols) {
       for (const tr of document.querySelectorAll('[role="grid"] tbody tr')) {
         const r = Number(tr.getAttribute('aria-rowindex')) - 1;
         if (r < rows) {
-          out[r] = [...tr.querySelectorAll('[role="gridcell"]')]
-            .slice(0, cols)
-            .map((td) => td.getAttribute('title') ?? '');
+          const line = Array(cols).fill('');
+          for (const td of tr.querySelectorAll('[role="gridcell"]')) {
+            const c = Number(td.getAttribute('data-col'));
+            if (Number.isInteger(c) && c >= 0 && c < cols) line[c] = td.getAttribute('title') ?? '';
+          }
+          out[r] = line;
         }
       }
       return out;
