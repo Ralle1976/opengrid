@@ -15,8 +15,12 @@ import { toCanonicalFormula, type FormulaLocale } from './formulaLocale';
 export function inputContent(
   raw: string,
   numFmt: NumberFormat | undefined,
-  locale: FormulaLocale
+  locale: FormulaLocale,
+  formatCode?: string
 ): RawCellValue {
+  if (formatCode === '@' && raw !== '') {
+    return raw.startsWith("'") ? raw : `'${raw}`;
+  }
   const asDate = numFmt === 'date' || numFmt === 'datetime' ? parseDateInput(raw, locale) : null;
   if (asDate !== null) return asDate;
   const asTime = numFmt === 'time' ? parseTimeInput(raw) : null;

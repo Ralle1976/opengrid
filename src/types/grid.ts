@@ -56,6 +56,8 @@ export interface CellStyle {
   italic?: boolean;
   align?: HorizontalAlign;
   numFmt?: NumberFormat;
+  /** Exact Excel number format code from an imported file, kept for display and export. */
+  formatCode?: string;
   /** Fixed decimal places for plain number formatting (0 for integer, 2 for fixed decimals). */
   decimals?: 0 | 2;
   /** The ISO 4217 code of the money a currency cell holds; absent means the currency of the interface language. */

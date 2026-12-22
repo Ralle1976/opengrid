@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatEvaluatedValue } from './address';
+import { WorkbookEngine } from './workbookEngine';
 import {
   dateToSerial,
   formatDateTimeValue,
@@ -48,5 +49,39 @@ describe('dates and currencies', () => {
     expect(formatEvaluatedValue(1234.5, 'currency', 'en').display).toBe('$1,234.50');
     // The euro sign is written after a space that is not the ordinary one.
     expect(formatEvaluatedValue(1234.5, 'currency', 'de').display).toBe('1.234,50\u00a0€');
+  });
+
+  it('auto-applies date, time, or percent format when typed into a General cell (#36)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.initEmpty('Sheet1');
+    const cases: Array<[string, string, string]> = [
+      ['12:30', 'time', '12:30 PM'],
+      ['06:30:00', 'time', '6:30 AM'],
+      ['5%', 'percent', '5.0%'],
+      ['10%', 'percent', '10.0%'],
+      ['01.03.2024', 'date', '3/1/2024'],
+      ['1.2.3', 'date', '2/1/2003'],
+      ['25/12/2024', 'date', '12/25/2024'],
+      ['3/4/5', 'date', '4/3/2005'],
+    ];
+    cases.forEach(([raw, expectedFmt, expectedDisplay], r) => {
+      engine.setCellInput(0, r, 0, raw);
+      expect(engine.getSheets()[0].styles[`${r}:0`]?.numFmt, raw).toBe(expectedFmt);
+      expect(engine.cellDisplay(0, r, 0), raw).toBe(expectedDisplay);
+    });
+
+    // Undo restores General format.
+    engine.undo();
+    expect(engine.getSheets()[0].styles['7:0']?.numFmt).toBeUndefined();
+
+    // Text and plain scientific numbers stay General/text as before.
+    engine.setCellInput(0, 10, 0, '2024-03-15');
+    engine.setCellInput(0, 11, 0, '1/2');
+    engine.setCellInput(0, 12, 0, '1e5');
+    expect(engine.cellDisplay(0, 10, 0)).toBe('2024-03-15');
+    expect(engine.cellDisplay(0, 11, 0)).toBe('1/2');
+    expect(engine.cellDisplay(0, 12, 0)).toBe('100000');
+    expect(engine.getSheets()[0].styles['12:0']?.numFmt).toBeUndefined();
+    engine.destroy();
   });
 });

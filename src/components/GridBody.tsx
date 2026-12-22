@@ -94,7 +94,14 @@ export const GridBody: React.FC<GridBodyProps> = (props) => {
       (row, col) => {
         const evalVal = engine.getEvaluatedValue(sheetIndex, row, col);
         const st = sheet.styles[styleKey(row, col)];
-        const { display } = formatEvaluatedValue(evalVal, st?.numFmt, locale, st?.currencyCode, st?.decimals);
+        const { display } = formatEvaluatedValue(
+          evalVal,
+          st?.numFmt,
+          locale,
+          st?.currencyCode,
+          st?.decimals,
+          st?.formatCode
+        );
         return { value: evalVal, text: display };
       },
       (formula) => engine.evaluateFormula(sheetIndex, formula)

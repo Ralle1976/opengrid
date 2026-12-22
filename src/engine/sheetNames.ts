@@ -1,5 +1,7 @@
 // Excel rules that XLSX, ODS and CSV exporters rely on.
 export const SHEET_NAME_MAX_LENGTH = 31;
+// Excel reserves "History" (case-insensitive) for Track Changes and refuses to save it.
+const RESERVED_SHEET_NAMES = new Set(['history']);
 
 // No "g" flag here: a global regex keeps state between .test() calls.
 const FORBIDDEN_CHARACTERS = /[\\/?*\[\]:]/;
@@ -46,6 +48,7 @@ export type SheetNameProblem =
   | 'control'
   | 'apostrophe'
   | 'tooLong'
+  | 'reserved'
   | 'taken';
 
 export interface SheetNameIssue {
@@ -82,6 +85,9 @@ export function validateSheetName(
   if (name.length > SHEET_NAME_MAX_LENGTH) {
     return { code: 'tooLong', max: SHEET_NAME_MAX_LENGTH };
   }
+  if (RESERVED_SHEET_NAMES.has(name.toLowerCase())) {
+    return { code: 'reserved' };
+  }
   const taken = currentNames.some(
     (other, index) => index !== selfIndex && other.toLowerCase() === name.toLowerCase()
   );
@@ -90,7 +96,7 @@ export function validateSheetName(
 
 /** Sanitizes every name and makes them unique, ignoring case. */
 export function uniqueSheetNames(names: string[]): string[] {
-  const taken = new Set<string>();
+  const taken = new Set<string>(RESERVED_SHEET_NAMES);
   return names.map((raw) => {
     const base = sanitizeSheetName(raw);
     if (!taken.has(base.toLowerCase())) {

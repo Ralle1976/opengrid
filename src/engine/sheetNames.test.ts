@@ -27,6 +27,9 @@ describe('validateSheetName', () => {
     ["'leading", 'apostrophe'],
     ["trailing'", 'apostrophe'],
     ['x'.repeat(32), 'tooLong'],
+    ['History', 'reserved'],
+    ['history', 'reserved'],
+    ['HISTORY', 'reserved'],
   ])('rejects %j', (name, code) => {
     expect(validateSheetName(name, ['Sheet1'], 0)?.code).toBe(code);
   });
@@ -69,6 +72,11 @@ describe('uniqueSheetNames', () => {
     const result = uniqueSheetNames(['data', 'DATA', 'Data (2)', '', 'x'.repeat(60)]);
     expect(result).toEqual(['data', 'DATA (2)', 'Data (2) (2)', 'Sheet', 'x'.repeat(31)]);
     expect(new Set(result.map((name) => name.toLowerCase())).size).toBe(result.length);
+  });
+
+  it('disambiguates the reserved History sheet name regardless of case (#35)', () => {
+    expect(uniqueSheetNames(['History', 'Data'])).toEqual(['History (2)', 'Data']);
+    expect(uniqueSheetNames(['history', 'History (2)'])).toEqual(['history (2)', 'History (2) (2)']);
   });
 });
 

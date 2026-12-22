@@ -115,7 +115,8 @@ export class Workbook extends WorkbookCore {
       style?.numFmt,
       this.locale,
       style?.currencyCode,
-      style?.decimals
+      style?.decimals,
+      style?.formatCode
     );
     return display;
   }

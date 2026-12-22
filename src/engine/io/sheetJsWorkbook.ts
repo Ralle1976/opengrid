@@ -80,10 +80,16 @@ export function buildSheetJsWorkbook(
           }
 
           const cellStyle = meta?.styles[styleKey(r, c)];
+          const formatCode =
+            cellStyle?.formatCode && cellStyle.formatCode !== 'General'
+              ? cellStyle.formatCode
+              : cellStyle?.numFmt && cellStyle.numFmt !== 'general'
+                ? excelNumFmt(cellStyle.numFmt, locale, cellStyle.currencyCode, cellStyle.decimals)
+                : undefined;
           // The library writes a number format as a code of its own language; the OpenDocument
           // file gets its styles written by hand further down, so it takes no code here.
-          if (format === 'xlsx' && cellStyle?.numFmt && cellStyle.numFmt !== 'general') {
-            cell.z = excelNumFmt(cellStyle.numFmt, locale, cellStyle.currencyCode);
+          if (format === 'xlsx' && formatCode) {
+            cell.z = formatCode;
           }
         }
       }

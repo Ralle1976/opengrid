@@ -43,6 +43,8 @@ const IDENTIFIER = /[A-Za-z_][A-Za-z0-9_.äöüßÄÖÜ]*/gy;
 // or numeric name would read as a decimal number before the `!`, so it goes in
 // quotes. `2025!A1` is the way it is written, never the way it is read.
 const DIGIT_NAME = /[0-9][A-Za-z0-9_.]*(?=!)/y;
+// HyperFormula's lexer only accepts lowercase 'e' in numeric scientific literals (1e2, not 1E2).
+const SCI_NUMBER = /(?:\d+(?:\.\d*)?|\.\d+)[Ee][+-]?\d+/y;
 
 /**
  * Rewrite `=SUMME(A1;B1)` as `=SUM(A1,B1)`. Text in double quotes, sheet
@@ -127,6 +129,14 @@ function rewrite(formula: string, options: RewriteOptions): string {
     if (digits && digits.index === i) {
       out += `'${digits[0]}'`;
       i += digits[0].length;
+      continue;
+    }
+
+    SCI_NUMBER.lastIndex = i;
+    const sci = SCI_NUMBER.exec(formula);
+    if (sci && sci.index === i) {
+      out += sci[0].replace('E', 'e');
+      i += sci[0].length;
       continue;
     }
 

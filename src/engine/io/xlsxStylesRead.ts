@@ -13,6 +13,7 @@ import { decodeXmlEntities, getXmlAttr } from './xml';
 /** The formats the file declares itself; the built-in numbers are spoken for by the file. */
 const BUILTIN_FORMATS: Record<number, string> = {
   0: 'General',
+  1: '0',
   2: '0.00',
   3: '#,##0',
   4: '#,##0.00',
@@ -20,6 +21,9 @@ const BUILTIN_FORMATS: Record<number, string> = {
   8: '$#,##0.00',
   9: '0%',
   10: '0.00%',
+  11: '0.00E+00',
+  12: '# ?/?',
+  13: '# ??/??',
   14: 'm/d/yy',
   15: 'd-mmm-yy',
   16: 'd-mmm',
@@ -29,6 +33,15 @@ const BUILTIN_FORMATS: Record<number, string> = {
   20: 'h:mm',
   21: 'h:mm:ss',
   22: 'm/d/yy h:mm',
+  37: '#,##0 ;(#,##0)',
+  38: '#,##0 ;[Red](#,##0)',
+  39: '#,##0.00;(#,##0.00)',
+  40: '#,##0.00;[Red](#,##0.00)',
+  45: 'mm:ss',
+  46: '[h]:mm:ss',
+  47: 'mmss.0',
+  48: '##0.0E+0',
+  49: '@',
 };
 
 /** The colour an element names, as the six hex digits the grid keeps. */
@@ -135,8 +148,10 @@ function parseCellXfs(
 
     const numFmtId = Number(getXmlAttr(attrs, 'numFmtId') ?? '0');
     const code = numFmts.get(numFmtId) ?? BUILTIN_FORMATS[numFmtId];
-    if (code) {
-      style.numFmt = excelFormatToNumFmt(code);
+    if (code && code !== 'General') {
+      style.formatCode = code;
+      const inferred = excelFormatToNumFmt(code);
+      if (inferred) style.numFmt = inferred;
       if (style.numFmt === 'number') {
         const decimals = excelFormatDecimals(code);
         if (decimals !== undefined) style.decimals = decimals;

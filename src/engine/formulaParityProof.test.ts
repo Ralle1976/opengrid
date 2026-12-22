@@ -170,4 +170,60 @@ describe('Excel/Calc mathematical formula parity proof', () => {
       dateToSerial(new Date(Date.UTC(2026, 11, 9)))
     );
   });
+
+  it('matches Excel and LibreOffice Calc on INT, TEXT, ROUND, DATEDIF, and scientific literals (#38)', () => {
+    // INT floors toward -Infinity rather than truncating toward 0.
+    expect(evalFormula('=INT(-2.5)')).toBe(-3);
+    expect(evalFormula('=INT(-2)')).toBe(-2);
+    expect(evalFormula('=INT(2.5)')).toBe(2);
+    expect(evalFormula('=GANZZAHL(-2.5)', undefined, 'de')).toBe(-3);
+
+    // TEXT honors percentage scaling and Excel number format codes.
+    expect(evalFormula('=TEXT(0.5,"0%")')).toBe('50%');
+    expect(evalFormula('=TEXT(0.1567,"0.0%")')).toBe('15.7%');
+    expect(evalFormula('=TEXT(DATE(2024,3,15),"dd.mm.yyyy")')).toBe('15.03.2024');
+
+    // ROUND uses decimal half-away-from-zero without binary float 1.005 truncation.
+    expect(evalFormula('=ROUND(1.005,2)')).toBe(1.01);
+    expect(evalFormula('=ROUND(-1.005,2)')).toBe(-1.01);
+    expect(evalFormula('=ROUND(2.675,2)')).toBe(2.68);
+    expect(evalFormula('=ROUND(125,-1)')).toBe(130);
+    expect(evalFormula('=RUNDEN(1.005;2)', undefined, 'de')).toBe(1.01);
+
+    // DATEDIF accepts lowercase unit strings.
+    expect(evalFormula('=DATEDIF(DATE(2024,1,31),DATE(2024,3,1),"m")')).toBe(1);
+    expect(evalFormula('=DATEDIF(DATE(2024,1,31),DATE(2024,3,1),"d")')).toBe(30);
+    expect(evalFormula('=DATEDIF(DATE(2020,1,31),DATE(2024,3,1),"y")')).toBe(4);
+    expect(evalFormula('=DATEDIF(DATE(2024,1,15),DATE(2024,3,1),"ym")')).toBe(1);
+    expect(evalFormula('=DATEDIF(DATE(2024,1,15),DATE(2024,3,1),"md")')).toBe(15);
+
+    // Scientific notation with uppercase E in formulas (without touching cell refs like E2).
+    expect(evalFormula('=1E2')).toBe(100);
+    expect(evalFormula('=1.5E2')).toBe(150);
+    expect(evalFormula('=1E-2')).toBe(0.01);
+    expect(
+      evalFormula('=E2+1E2', (engine) => {
+        engine.setCellInput(0, 1, 4, '5');
+      })
+    ).toBe(105);
+
+    // Imported formulas also evaluate with parity.
+    const imported = new WorkbookEngine();
+    imported.loadSheets([
+      {
+        name: 'Calc',
+        data: [
+          ['=INT(-2.5)', '=TEXT(0.5,"0%")', '=ROUND(1.005,2)', '=DATEDIF(DATE(2024,1,31),DATE(2024,3,1),"m")', '=1E2'],
+        ],
+      },
+    ]);
+    expect([0, 1, 2, 3, 4].map((c) => imported.getEvaluatedValue(0, 0, c))).toEqual([
+      -3,
+      '50%',
+      1.01,
+      1,
+      100,
+    ]);
+    imported.destroy();
+  });
 });

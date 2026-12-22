@@ -40,6 +40,7 @@ export const workbenchDe: Record<keyof typeof workbenchEn, string> = {
   'sheetName.control': 'Ein Blattname darf keine Steuerzeichen enthalten.',
   'sheetName.apostrophe': 'Ein Blattname darf nicht mit einem Apostroph beginnen oder enden.',
   'sheetName.tooLong': 'Ein Blattname darf nicht länger als {max} Zeichen lang sein.',
+  'sheetName.reserved': 'Der Blattname „History“ ist von Excel reserviert und kann nicht verwendet werden.',
   'sheetName.taken': 'Dieser Blattname wird bereits verwendet.',
   'grid.editCell': 'Zelle {cell} bearbeiten',
   'grid.selectAll': 'Alle Zellen auswählen',

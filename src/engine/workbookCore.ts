@@ -7,6 +7,7 @@ import {
   registerGermanLanguage,
   type FormulaLocale,
 } from './formulaLocale';
+import { registerFormulaParity } from './formulaParity';
 import { MAX_COLUMNS, MAX_ROWS, sheetSizeProblem } from './limits';
 import { SheetBook } from './sheetBook';
 import { SheetFeatures } from './sheetFeatures';
@@ -14,6 +15,7 @@ import { sheetIdOf } from './workbookRead';
 import { WorkbookHistory } from './workbookHistory';
 
 registerGermanLanguage();
+registerFormulaParity();
 
 /**
  * The state of a workbook: the content of its cells, the meta of its sheets, the

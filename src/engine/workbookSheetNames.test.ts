@@ -5,15 +5,33 @@ import { buildOdsBytes, buildXlsxBytes } from './io';
 const namesOf = (engine: WorkbookEngine) => engine.getSheets().map((sheet) => sheet.name);
 
 describe('sheet names (K7/K8)', () => {
-  it('rejects empty names, forbidden characters and names longer than 31 characters', () => {
+  it('rejects empty names, forbidden characters, reserved History, and names longer than 31 characters', () => {
     const engine = new WorkbookEngine();
     engine.initEmpty('Sheet1');
-    const invalid = ['', '   ', 'a/b', 'a\\b', 'a?b', 'a*b', 'a[b]', 'a:b', "'quoted", 'x'.repeat(32)];
+    const invalid = ['', '   ', 'a/b', 'a\\b', 'a?b', 'a*b', 'a[b]', 'a:b', "'quoted", 'History', 'history', 'x'.repeat(32)];
 
     for (const name of invalid) {
       expect(() => engine.renameSheet(0, name), JSON.stringify(name)).toThrow(/sheetName\./);
     }
+    expect(() => engine.renameSheet(0, 'History')).toThrow(/sheetName\.reserved/);
     expect(namesOf(engine)).toEqual(['Sheet1']);
+    engine.destroy();
+  });
+
+  it('renames imported History sheets and exports both xlsx and ods cleanly (#35)', () => {
+    const engine = new WorkbookEngine();
+    engine.loadSheets([
+      { name: 'History', data: [[42]] },
+      { name: 'Total', data: [['=History!A1*2']] },
+    ]);
+
+    expect(namesOf(engine)).toEqual(['History (2)', 'Total']);
+    expect(engine.getEvaluatedValue(1, 0, 0)).toBe(84);
+    expect(() => buildXlsxBytes(engine, namesOf(engine))).not.toThrow();
+    expect(() => buildOdsBytes(engine, namesOf(engine))).not.toThrow();
+    // Even if a caller passes 'History' directly to export, fileSheets disambiguates it.
+    expect(() => buildXlsxBytes(engine, ['History', 'Total'])).not.toThrow();
+    expect(() => buildOdsBytes(engine, ['History', 'Total'])).not.toThrow();
     engine.destroy();
   });
 

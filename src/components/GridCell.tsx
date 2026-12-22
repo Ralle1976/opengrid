@@ -129,7 +129,8 @@ export const GridCell: React.FC<GridCellProps> = ({
     style?.numFmt,
     locale,
     style?.currencyCode,
-    style?.decimals
+    style?.decimals,
+    style?.formatCode
   );
   // A rule that holds paints over the cell's own colours, the way a conditional format
   // wins over a direct format.

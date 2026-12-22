@@ -141,6 +141,7 @@ export function readSheet(
   });
 
   const data: RawCellValue[][] = [];
+  const textCells: string[] = [];
   const unsafeCells: UnsafeCell[] = [];
   const comments: Record<string, CellComment> = {};
   const hyperlinks: Record<string, CellHyperlink> = {};
@@ -148,8 +149,12 @@ export function readSheet(
     const row: RawCellValue[] = [];
     for (let c = 0; c < cols; c++) {
       const cell = sheet[XLSX.utils.encode_cell({ r, c })];
-      row.push(keptValueOf(cell ? valueOf(cell) : null, r, c, unsafeCells, inOds));
+      const rawVal = keptValueOf(cell ? valueOf(cell) : null, r, c, unsafeCells, inOds);
+      row.push(rawVal);
       const key = styleKey(r, c);
+      if (cell && !cell.f && cell.t === 's' && typeof rawVal === 'string' && rawVal !== '' && !rawVal.startsWith('=')) {
+        textCells.push(key);
+      }
       // A note hangs on its cell whether or not the cell holds a value; a text document forgets who wrote it.
       const note = cell?.c?.[0];
       if (note?.t) comments[key] = note.a ? { text: note.t, author: note.a } : { text: note.t };
@@ -161,6 +166,9 @@ export function readSheet(
       }
       // The file's own styles part knows more than the library hands over; it comes first.
       const style: CellStyle = { ...(styles[key] ?? {}) };
+      if (!inOds && !style.formatCode && typeof cell?.z === 'string' && cell.z && cell.z !== 'General') {
+        style.formatCode = cell.z;
+      }
       const numFmt = excelFormatToNumFmt(cell?.z);
       if (numFmt && !style.numFmt) style.numFmt = numFmt;
       // A money the styles part could not name may still be named by the library's format code.
@@ -197,6 +205,7 @@ export function readSheet(
     filter: file.filter ?? extra?.filter,
     conditionalFormats: file.rules ?? extra?.conditionalFormats,
     charts: file.charts ?? extra?.charts,
+    ...(textCells.length > 0 ? { textCells } : {}),
     ...(unsafeCells.length > 0 ? { unsafeCells } : {}),
     hiddenRows: file.hiddenRows ?? extra?.hiddenRows,
     hiddenCols: file.hiddenCols ?? extra?.hiddenCols,

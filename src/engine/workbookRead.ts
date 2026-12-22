@@ -1,6 +1,6 @@
 import { HyperFormula } from 'hyperformula';
 import type { ColumnTextSample, RawCellValue, RowTextSample, SheetMeta } from '../types/grid';
-import { formatEvaluatedValue, parseUserInput, styleKey } from './address';
+import { formatEvaluatedValue, styleKey } from './address';
 import { toCanonicalFormula, toLocalizedFormula, type FormulaLocale } from './formulaLocale';
 import { columnWidth } from './freezePanes';
 
@@ -79,7 +79,14 @@ export function columnTextSamplesOf(
   const samples: ColumnTextSample[] = [];
   for (let r = 0; r < rows; r++) {
     const style = sheet.styles[styleKey(r, col)];
-    const { display, isNumeric } = formatEvaluatedValue(hf.getCellValue({ sheet: sheetIdOf(hf, sheets, sheetIndex), row: r, col }), style?.numFmt, locale, style?.currencyCode, style?.decimals);
+    const { display, isNumeric } = formatEvaluatedValue(
+      hf.getCellValue({ sheet: sheetIdOf(hf, sheets, sheetIndex), row: r, col }),
+      style?.numFmt,
+      locale,
+      style?.currencyCode,
+      style?.decimals,
+      style?.formatCode
+    );
     samples.push({ text: display, numeric: isNumeric });
   }
   return samples;
@@ -109,7 +116,8 @@ export function rowTextSamplesOf(
       style?.numFmt,
       locale,
       style?.currencyCode,
-      style?.decimals
+      style?.decimals,
+      style?.formatCode
     );
     samples.push({
       text: display,
@@ -160,14 +168,16 @@ export function extractSheetMatrixOf(
     const rowArr: RawCellValue[] = [];
     for (let c = 0; c <= lastCol; c++) {
       if (includeFormulas) {
-        const raw = rawInputOf(hf, sheets, sheetIndex, r, c);
-        rowArr.push(raw === '' ? null : parseUserInput(raw));
-      } else {
-        const val = hf.getCellValue({ sheet: sheetId, row: r, col: c });
-        if (val === null || val === undefined) rowArr.push(null);
-        else if (typeof val === 'object' && 'value' in val) rowArr.push(String(val.value));
-        else rowArr.push(val as RawCellValue);
+        const formula = hf.getCellFormula({ sheet: sheetId, row: r, col: c });
+        if (formula !== undefined) {
+          rowArr.push(toCanonicalFormula(formula));
+          continue;
+        }
       }
+      const val = hf.getCellValue({ sheet: sheetId, row: r, col: c });
+      if (val === null || val === undefined || (includeFormulas && val === '')) rowArr.push(null);
+      else if (typeof val === 'object' && 'value' in val) rowArr.push(String(val.value));
+      else rowArr.push(val as RawCellValue);
     }
     matrix.push(rowArr);
   }

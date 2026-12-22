@@ -1,5 +1,8 @@
 import { HyperFormula } from 'hyperformula';
 import type { ParsedDefinedName, ParsedSheetData, RawCellValue, SheetMeta } from '../types/grid';
+import { styleKey } from './address';
+import { toCanonicalFormula } from './formulaLocale';
+import { registerFormulaParity } from './formulaParity';
 import { sanitizeFilter } from './autofilter';
 import { sanitizeConditionalRules } from './conditionalFormat';
 import { sanitizeCharts } from './chartFormat';
@@ -30,6 +33,7 @@ export interface LoadedEngine {
  * nothing comes back: the engine is dropped and with it every trace of the failed load.
  */
 export function buildWorkbook(source: ParsedSheetData[], definedNames: ParsedDefinedName[]): LoadedEngine {
+  registerFormulaParity();
   const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3' });
   try {
     const sheets = fillWorkbook(hf, source);
@@ -45,10 +49,18 @@ export function buildWorkbook(source: ParsedSheetData[], definedNames: ParsedDef
   }
 }
 
-function redirectFormulas(cell: RawCellValue, renames: Map<string, string>): RawCellValue {
-  return typeof cell === 'string' && cell.startsWith('=')
-    ? `=${rewriteSheetReferences(cell.slice(1), renames)}`
-    : cell;
+function loadCellContent(
+  cell: RawCellValue,
+  renames: Map<string, string>,
+  keepAsText: boolean
+): RawCellValue {
+  if (typeof cell !== 'string') return cell;
+  if (cell.startsWith('=')) {
+    const canonical = toCanonicalFormula(cell);
+    return `=${rewriteSheetReferences(canonical.slice(1), renames)}`;
+  }
+  if (keepAsText && cell !== '' && !cell.startsWith("'")) return `'${cell}`;
+  return cell;
 }
 
 /** Fills a fresh formula engine from the given sheets; throws before returning anything unusable. */
@@ -84,10 +96,17 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
     const added = hf.addSheet(name);
     const sheetId = hf.getSheetId(added);
     if (sheetId === undefined) throw new Error(`Sheet "${name}" could not be created.`);
+    const textCellSet = new Set(sheetData.textCells ?? []);
     if (sheetData.data.length > 0) {
       hf.setSheetContent(
         sheetId,
-        sheetData.data.map((row) => row.map((cell) => redirectFormulas(cell, renames)))
+        sheetData.data.map((row, r) =>
+          row.map((cell, c) => {
+            const key = styleKey(r, c);
+            const keepText = textCellSet.has(key) || sheetData.styles?.[key]?.formatCode === '@';
+            return loadCellContent(cell, renames, keepText);
+          })
+        )
       );
     }
     const rows = Math.min(MAX_ROWS, Math.max(DEFAULT_ROWS, sheetData.data.length + ROW_BUFFER));
