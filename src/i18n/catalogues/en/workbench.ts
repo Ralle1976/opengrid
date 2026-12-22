@@ -151,6 +151,7 @@ export const workbenchEn = {
   'footer.imprint': 'Imprint',
   'footer.privacy': 'Privacy',
   'footer.hub': 'Suite Hub',
+  'footer.github': 'GitHub',
 
   'tour.s1Title': '400+ formulas in two languages',
   'tour.s1Body': 'Type =SUMME(A1:A3), =PMT(...) or =XLOOKUP(...) — English and German names work side by side. The fx guide searches all engine functions with live examples.',
