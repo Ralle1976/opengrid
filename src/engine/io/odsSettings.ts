@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import { clampFreeze } from '../freezePanes';
 import type { WorkbookEngine } from '../workbookEngine';
+import { escapeXmlText } from './xml';
 
 /**
  * OpenDocument stores a sheet's view — the frozen band among it — in `settings.xml`, not in
@@ -29,7 +30,7 @@ export function buildOdsSettingsXml(tables: Array<{ name: string; rows: number; 
     '<config:config-item-map-indexed config:name="Views">' +
     '<config:config-item-map-entry>' +
     '<config:config-item config:name="ViewId" config:type="string">view1</config:config-item>' +
-    `<config:config-item config:name="ActiveTable" config:type="string">${tables[0]?.name ?? 'Sheet1'}</config:config-item>` +
+    `<config:config-item config:name="ActiveTable" config:type="string">${escapeXmlText(tables[0]?.name ?? 'Sheet1')}</config:config-item>` +
     `<config:config-item-map-named config:name="Tables">${entries}</config:config-item-map-named>` +
     '</config:config-item-map-entry>' +
     '</config:config-item-map-indexed>' +
@@ -57,7 +58,7 @@ export function tableEntryXml(name: string, rows: number, cols: number): string 
     configItem('PositionLeft', 'int', 0),
     configItem('PositionTop', 'int', 0),
   ].join('');
-  return `<config:config-item-map-entry config:name="${name}">${items}</config:config-item-map-entry>`;
+  return `<config:config-item-map-entry config:name="${escapeXmlText(name)}">${items}</config:config-item-map-entry>`;
 }
 
 const ENTRY_RE = /<config:config-item-map-entry\s+config:name="([^"]*)">([\s\S]*?)<\/config:config-item-map-entry>/g;
@@ -121,7 +122,7 @@ function unescapeXml(xml: string): string {
 const decodeEntry = (content: ArrayBuffer | Uint8Array | Buffer): string =>
   new TextDecoder().decode(content instanceof Uint8Array ? content : new Uint8Array(content));
 
-const TABLES_RE = /<config:config-item-map-named\s+config:name="Tables">([\s\S]*?)<\/config:config-item-map-named>/;
+const TABLES_RE = /(<config:config-item-map-named\s+config:name="Tables">)([\s\S]*?)(<\/config:config-item-map-named>)/;
 const NAMED_ENTRY_RE = /<config:config-item-map-entry\s+config:name="([^"]*)">[\s\S]*?<\/config:config-item-map-entry>/g;
 
 /**
@@ -157,10 +158,10 @@ export function injectOdsSettings(
     if (manifestEntry?.content) {
       const xml = decodeEntry(manifestEntry.content);
       if (!xml.includes('full-path="settings.xml"')) {
-        const patched = xml.replace(
-          '</manifest:manifest>',
-          '<manifest:file-entry manifest:full-path="settings.xml" manifest:media-type="text/xml"/>'
-        );
+        const fileEntry = '<manifest:file-entry manifest:full-path="settings.xml" manifest:media-type="text/xml"/>';
+        const patched = xml.includes('</manifest:manifest>')
+          ? xml.replace('</manifest:manifest>', `${fileEntry}</manifest:manifest>`)
+          : xml.replace(/<manifest:manifest\b([^>]*)\/>/, `<manifest:manifest$1>${fileEntry}</manifest:manifest>`);
         const encoded = new TextEncoder().encode(patched);
         manifestEntry.content = encoded;
         manifestEntry.size = encoded.length;
@@ -190,7 +191,7 @@ function updateSettingsTables(
   let seen = new Set<string>();
   let entryMatch: RegExpExecArray | null;
   NAMED_ENTRY_RE.lastIndex = 0;
-  while ((entryMatch = NAMED_ENTRY_RE.exec(match[1])) !== null) {
+  while ((entryMatch = NAMED_ENTRY_RE.exec(match[2])) !== null) {
     const name = entryMatch[1];
     seen.add(name);
     const table = byName.get(name);
@@ -200,5 +201,5 @@ function updateSettingsTables(
     if (!seen.has(table.name)) rewritten += tableEntryXml(table.name, table.rows, table.cols);
   }
   // A sheet name may hold `$`; the replacement runs as a function so none of it is read as a pattern.
-  return xml.replace(TABLES_RE, (_whole, before, after) => `${before}${rewritten}${after}`);
+  return xml.replace(TABLES_RE, (_whole, before, _body, after) => `${before}${rewritten}${after}`);
 }

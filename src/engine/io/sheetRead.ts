@@ -188,13 +188,13 @@ export function readSheet(
   const { inOds = false, inText = false, date1904 = false } = options;
   const sheet = workbook.Sheets[rawName];
   // The declared !ref may claim the whole grid; only real cells decide the size.
-  // An empty cell the library kept for a note or a link is one; one kept for a style alone is not.
+  // An uncached formula (`t === 'z'` with `f`) or a note/link cell still counts; one kept for a style alone does not.
   let rows = 0;
   let cols = 0;
   for (const address of Object.keys(sheet)) {
     if (address.startsWith('!')) continue;
     const cell = sheet[address];
-    if (cell?.t === 'z' && !cell.c && !cell.l) continue;
+    if (cell?.t === 'z' && !cell.f && !cell.c && !cell.l) continue;
     const at = XLSX.utils.decode_cell(address);
     rows = Math.max(rows, at.r + 1);
     cols = Math.max(cols, at.c + 1);

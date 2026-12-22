@@ -37,7 +37,9 @@ const OPERATOR_OF = new Map<string, ValidationOperator>(
   (Object.entries(COMPARISON) as [ValidationOperator, string][]).map(([key, spelled]) => [spelled, key])
 );
 const TYPE_OF = new Map<string, ValidationType>(
-  (Object.entries(CHECK) as [ValidationType, string][]).filter(([type]) => type !== 'list').map(([type, spelled]) => [spelled, type])
+  (Object.entries(CHECK) as [ValidationType, string][])
+    .filter(([type]) => type !== 'list')
+    .map(([type, spelled]) => [spelled.replace(/\(\)$/, ''), type])
 );
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 

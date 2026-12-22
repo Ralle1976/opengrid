@@ -28,6 +28,32 @@ describe('a German engine', () => {
     }
   });
 
+  it('evaluates bare TRUE and FALSE literals in English formulas (#18)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.initEmpty('Sheet1');
+    try {
+      [
+        [10, 'alpha'],
+        [20, 'beta'],
+        [30, 'gamma'],
+      ].forEach(([k, v], r) => {
+        engine.setCellInput(0, r, 0, String(k));
+        engine.setCellInput(0, r, 1, String(v));
+      });
+      engine.setCellInput(0, 0, 2, '=VLOOKUP(20,A1:B3,2,FALSE)');
+      engine.setCellInput(0, 1, 2, '=IF(TRUE,"yes","no")');
+      engine.setCellInput(0, 2, 2, '=TRUE');
+      engine.setCellInput(0, 3, 2, '=FALSE');
+
+      expect(engine.getEvaluatedValue(0, 0, 2)).toBe('beta');
+      expect(engine.getEvaluatedValue(0, 1, 2)).toBe('yes');
+      expect(engine.getEvaluatedValue(0, 2, 2)).toBe(true);
+      expect(engine.getEvaluatedValue(0, 3, 2)).toBe(false);
+    } finally {
+      engine.destroy();
+    }
+  });
+
   it('shows the formulas in German, with the German separator', () => {
     const engine = new WorkbookEngine('de');
     engine.initEmpty('Sheet1');

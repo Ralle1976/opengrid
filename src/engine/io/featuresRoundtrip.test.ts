@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { ProtectedSheetError } from '../protection';
 import { WorkbookEngine } from '../workbookEngine';
 import { buildOdsBytes, buildXlsxBytes, parseWorkbookBuffer } from './index';
 import { engineWithFeatures } from './featuresFixture';
-import { toBuffer } from './testFixtures';
+import { readZipEntry, toBuffer } from './testFixtures';
+
+function assertWellFormedXml(xml: string): void {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  const err = doc.querySelector('parsererror');
+  expect(err?.textContent ?? null).toBeNull();
+}
 
 /**
  * The two sheet features survive a round trip through both formats: the filter with
@@ -72,5 +79,166 @@ describe('auto-filter and conditional formatting in a file', () => {
     expect(parsed[0].filter).toBeUndefined();
     expect(parsed[0].conditionalFormats ?? []).toEqual([]);
     engine.destroy();
+  });
+});
+
+function engineWithWaveG4Features(): WorkbookEngine {
+  const engine = new WorkbookEngine('en');
+  engine.loadSheets([
+    {
+      name: 'Data',
+      data: [
+        ['Status', 'Qty', 'Link'],
+        ['alpha', 5, 'Docs'],
+      ],
+    },
+    {
+      name: 'Target',
+      data: [['Destination']],
+    },
+  ]);
+  engine.setValidations(0, [
+    {
+      minRow: 1,
+      maxRow: 3,
+      minCol: 0,
+      maxCol: 0,
+      type: 'list',
+      formula1: 'alpha,beta,gamma',
+      allowBlank: true,
+      promptTitle: 'Status',
+      prompt: 'Pick one',
+      errorStyle: 'warning',
+      errorTitle: 'Check',
+      error: 'Choose from list',
+    },
+    {
+      minRow: 1,
+      maxRow: 3,
+      minCol: 1,
+      maxCol: 1,
+      type: 'whole',
+      operator: 'between',
+      formula1: '1',
+      formula2: '10',
+      errorStyle: 'info',
+      errorTitle: 'Range',
+      error: '1 to 10',
+    },
+  ]);
+  engine.setCellComment(0, 1, 0, { text: 'Verified status', author: 'Ada' });
+  engine.setCellComment(0, 2, 2, { text: 'Note on empty cell', author: 'Linus' });
+  engine.setCellHyperlink(0, 1, 2, { target: 'https://example.org/docs', tooltip: 'Open docs' });
+  engine.setCellHyperlink(0, 2, 0, { target: '#Target!A1' });
+  engine.setSheetProtection(0, { enabled: true });
+  return engine;
+}
+
+describe('Wave G4 features round trip through .xlsx and .ods (#14, #15, #16)', () => {
+  it('keeps validations, comments, hyperlinks, and protection through an .xlsx round trip', () => {
+    const engine = engineWithWaveG4Features();
+    const bytes = buildXlsxBytes(engine, ['Data', 'Target']);
+    engine.destroy();
+
+    assertWellFormedXml(readZipEntry(bytes, 'xl/worksheets/sheet1.xml'));
+    const parsed = parseWorkbookBuffer(toBuffer(bytes), 'g4.xlsx');
+    const data = parsed[0];
+    const target = parsed[1];
+
+    expect(data.validations).toHaveLength(2);
+    expect(data.validations?.[0]).toMatchObject({
+      minRow: 1,
+      maxRow: 3,
+      minCol: 0,
+      maxCol: 0,
+      type: 'list',
+      formula1: 'alpha,beta,gamma',
+      allowBlank: true,
+      promptTitle: 'Status',
+      prompt: 'Pick one',
+      errorStyle: 'warning',
+      errorTitle: 'Check',
+      error: 'Choose from list',
+    });
+    expect(data.validations?.[1]).toMatchObject({
+      minRow: 1,
+      maxRow: 3,
+      minCol: 1,
+      maxCol: 1,
+      type: 'whole',
+      operator: 'between',
+      formula1: '1',
+      formula2: '10',
+      errorStyle: 'info',
+      errorTitle: 'Range',
+      error: '1 to 10',
+    });
+    expect(data.comments?.['1:0']).toEqual({ text: 'Verified status', author: 'Ada' });
+    expect(data.comments?.['2:2']).toEqual({ text: 'Note on empty cell', author: 'Linus' });
+    expect(data.hyperlinks?.['1:2']).toEqual({ target: 'https://example.org/docs', tooltip: 'Open docs' });
+    expect(data.hyperlinks?.['2:0']).toEqual({ target: '#Target!A1' });
+    expect(data.protection).toEqual({ enabled: true });
+    expect(target.protection).toBeUndefined();
+
+    const reopened = new WorkbookEngine('en');
+    reopened.loadSheets(parsed);
+    expect(() => reopened.setCellInput(0, 0, 0, 'Locked')).toThrow(ProtectedSheetError);
+    reopened.setCellInput(1, 0, 0, 'Open');
+    expect(reopened.getEvaluatedValue(1, 0, 0)).toBe('Open');
+    reopened.destroy();
+  });
+
+  it('keeps validations, comments, hyperlinks, and protection through an .ods round trip', () => {
+    const engine = engineWithWaveG4Features();
+    const bytes = buildOdsBytes(engine, ['Data', 'Target']);
+    engine.destroy();
+
+    assertWellFormedXml(readZipEntry(bytes, 'META-INF/manifest.xml'));
+    assertWellFormedXml(readZipEntry(bytes, 'content.xml'));
+    const parsed = parseWorkbookBuffer(toBuffer(bytes), 'g4.ods');
+    const data = parsed[0];
+    const target = parsed[1];
+
+    expect(data.validations).toHaveLength(2);
+    expect(data.validations?.[0]).toMatchObject({
+      minRow: 1,
+      maxRow: 3,
+      minCol: 0,
+      maxCol: 0,
+      type: 'list',
+      formula1: 'alpha,beta,gamma',
+      allowBlank: true,
+      promptTitle: 'Status',
+      prompt: 'Pick one',
+      errorStyle: 'warning',
+      errorTitle: 'Check',
+      error: 'Choose from list',
+    });
+    expect(data.validations?.[1]).toMatchObject({
+      minRow: 1,
+      maxRow: 3,
+      minCol: 1,
+      maxCol: 1,
+      type: 'whole',
+      operator: 'between',
+      formula1: '1',
+      formula2: '10',
+      errorStyle: 'info',
+      errorTitle: 'Range',
+      error: '1 to 10',
+    });
+    expect(data.comments?.['1:0']).toEqual({ text: 'Verified status', author: 'Ada' });
+    expect(data.comments?.['2:2']).toEqual({ text: 'Note on empty cell', author: 'Linus' });
+    expect(data.hyperlinks?.['1:2']?.target).toBe('https://example.org/docs');
+    expect(data.hyperlinks?.['2:0']?.target).toBe('#Target!A1');
+    expect(data.protection).toEqual({ enabled: true });
+    expect(target.protection).toBeUndefined();
+
+    const reopened = new WorkbookEngine('en');
+    reopened.loadSheets(parsed);
+    expect(() => reopened.setCellInput(0, 0, 0, 'Locked')).toThrow(ProtectedSheetError);
+    reopened.setCellInput(1, 0, 0, 'Open');
+    expect(reopened.getEvaluatedValue(1, 0, 0)).toBe('Open');
+    reopened.destroy();
   });
 });

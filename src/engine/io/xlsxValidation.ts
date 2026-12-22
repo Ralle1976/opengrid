@@ -47,20 +47,27 @@ export function dataValidationXml(
     // The switch of the format counts the other way round: set, it hides the arrow.
     rule.hideDropdown ? ' showDropDown="1"' : '',
     rule.prompt || rule.promptTitle ? ' showInputMessage="1"' : '',
-    word(' promptTitle=', rule.promptTitle),
-    word(' prompt=', rule.prompt),
+    word(' promptTitle', rule.promptTitle),
+    word(' prompt', rule.prompt),
     ` showErrorMessage="1" errorStyle="${alert}"`,
-    word(' errorTitle=', rule.errorTitle),
-    word(' error=', rule.error),
+    word(' errorTitle', rule.errorTitle),
+    word(' error', rule.error),
   ]
     .filter(Boolean)
     .join('');
-  const formula = (text: string): string => `<formula>${escapeXmlText(text)}</formula>`;
-  const bound = (text: string): string => formula(boundToFile(text, rule.type, locale, renames));
-  const first = rule.type === 'list' ? formula(listToFile(rule, renames)) : bound(rule.formula1);
-  const second = rule.formula2 !== undefined && rule.type !== 'list' ? bound(rule.formula2) : '';
+  const formula = (tag: 'formula1' | 'formula2', text: string): string =>
+    `<${tag}>${escapeXmlText(text)}</${tag}>`;
+  const bound = (tag: 'formula1' | 'formula2', text: string): string =>
+    formula(tag, boundToFile(text, rule.type, locale, renames));
+  const first =
+    rule.type === 'list' ? formula('formula1', listToFile(rule, renames)) : bound('formula1', rule.formula1);
+  const twoSided = rule.operator === 'between' || rule.operator === 'notBetween';
+  const second =
+    rule.type !== 'list' && (rule.formula2 !== undefined || twoSided)
+      ? bound('formula2', rule.formula2 ?? rule.formula1)
+      : '';
   const sqref = `${formatCellRef(rule.minRow, rule.minCol)}:${formatCellRef(rule.maxRow, rule.maxCol)}`;
-  return `<dataValidation${attrs} sqref="${sqref}">${first}${second}</dataValidation>`;
+  return `<dataValidation ${attrs} sqref="${sqref}">${first}${second}</dataValidation>`;
 }
 
 /**

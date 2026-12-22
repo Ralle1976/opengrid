@@ -14,7 +14,14 @@ import { WAVE20_EVIDENCE } from './acceptanceEvidence.wave20';
 import { G4_EVIDENCE } from './acceptanceEvidence.g4';
 import { G5_EVIDENCE } from './acceptanceEvidence.g5';
 
-export const AT_TRACEABILITY: Record<string, { evidence: string[]; description: string }> = {
+export interface AcceptanceEntry {
+  evidence: string[];
+  description: string;
+  /** Markers each cited file must contain to prove the claimed behaviour, not just exist. */
+  markers?: Record<string, readonly (string | RegExp)[]>;
+}
+
+export const AT_TRACEABILITY: Record<string, AcceptanceEntry> = {
   ...BASE_EVIDENCE,
   ...GATE_EVIDENCE,
   ...FEATURE_EVIDENCE,

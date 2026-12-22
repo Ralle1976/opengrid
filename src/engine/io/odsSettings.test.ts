@@ -9,6 +9,12 @@ import {
 } from './odsSettings';
 import { readZipEntry, toBuffer, workbookBytes, zipWith } from './testFixtures';
 
+function assertWellFormedXml(xml: string): void {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  const err = doc.querySelector('parsererror');
+  expect(err?.textContent ?? null).toBeNull();
+}
+
 describe('ODS freeze band (settings.xml)', () => {
   it('builds settings.xml whose read returns the frozen bands', () => {
     const xml = buildOdsSettingsXml([
@@ -76,6 +82,9 @@ describe('ODS freeze band (settings.xml)', () => {
 
     const manifest = readZipEntry(bytes, 'META-INF/manifest.xml');
     expect(manifest).toContain('full-path="settings.xml"');
+    expect(manifest).toContain('</manifest:manifest>');
+    assertWellFormedXml(manifest);
+    assertWellFormedXml(readZipEntry(bytes, 'settings.xml'));
 
     const [sheet] = parseWorkbookBuffer(toBuffer(bytes), 'ledger.ods');
     expect(sheet.frozenRows).toBe(1);
@@ -121,6 +130,12 @@ describe('ODS freeze band (settings.xml)', () => {
     expect(bands.get('Sheet1')).toEqual({ rows: 1, cols: 0 });
     // A table the workbook does not know keeps its entry untouched.
     expect(bands.get('FromLibreOffice')).toEqual({ rows: 9, cols: 1 });
+    assertWellFormedXml(readZipEntry(bytes, 'settings.xml'));
+    const manifest = readZipEntry(bytes, 'META-INF/manifest.xml');
+    expect(manifest).toContain('</manifest:manifest>');
+    assertWellFormedXml(
+      manifest.replace('<manifest:manifest', '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"')
+    );
   });
 
   it('adds settings.xml with its manifest entry to a package that has none', () => {
@@ -134,7 +149,10 @@ describe('ODS freeze band (settings.xml)', () => {
 
     const bands = parseOdsSettingsFromBuffer(toBuffer(bytes));
     expect(bands.get('Sheet1')).toEqual({ rows: 0, cols: 2 });
-    expect(readZipEntry(bytes, 'META-INF/manifest.xml')).toContain('full-path="settings.xml"');
+    const manifest = readZipEntry(bytes, 'META-INF/manifest.xml');
+    expect(manifest).toContain('full-path="settings.xml"');
+    expect(manifest).toContain('</manifest:manifest>');
+    assertWellFormedXml(manifest);
     // The workbook itself still opens: the package stays a readable spreadsheet.
     const [sheet] = parseWorkbookBuffer(toBuffer(bytes), 'still.ods');
     expect(sheet.frozenRows).toBe(0);

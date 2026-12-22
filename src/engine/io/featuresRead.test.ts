@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { WorkbookEngine } from '../workbookEngine';
 import { hideFilteredRows } from './odsFeatureXml';
 import { parseOdsAutoFilter, parseOdsConditionalFormats } from './odsFeaturesRead';
+import { patchZipEntry, toBuffer, workbookBytes } from './testFixtures';
+import { parseWorkbookBuffer } from './workbookImport';
 import { parseDxfs, parseXlsxAutoFilter, parseXlsxConditionalFormats } from './xlsxFeaturesRead';
 
 /**
@@ -216,5 +219,51 @@ describe('the features in files other programs wrote', () => {
         'table:number-columns-repeated="2"/></table:table-row>' +
         '<table:table-row><table:table-cell office:value="7" table:number-columns-repeated="2"/></table:table-row>'
     );
+  });
+
+  it('imports XLSX formula cells that carry no cached value, even outside value cells (#17, #18)', () => {
+    const base = workbookBytes('xlsx', [
+      ['Mixed', [[7]]],
+      ['FormulasOnly', [['placeholder']]],
+    ]);
+    const uncached = patchZipEntry(
+      patchZipEntry(base, 'xl/worksheets/sheet1.xml', (xml) =>
+        xml.replace(
+          /<sheetData>[\s\S]*?<\/sheetData>/,
+          '<sheetData>' +
+            '<row r="1"><c r="A1"><v>7</v></c><c r="B1"><f>A1*2</f></c></row>' +
+            '<row r="2"><c r="A2"><f>1+1</f><v/></c></row>' +
+            '<row r="3"><c r="A3"><f>IF(TRUE,A2+1,0)</f></c></row>' +
+          '</sheetData>'
+        )
+      ),
+      'xl/worksheets/sheet2.xml',
+      (xml) =>
+        xml.replace(
+          /<sheetData>[\s\S]*?<\/sheetData>/,
+          '<sheetData>' +
+            '<row r="1"><c r="A1"><f>10+5</f></c></row>' +
+            '<row r="2"><c r="B2"><f>A1*3</f><v/></c></row>' +
+          '</sheetData>'
+        )
+    );
+
+    const parsed = parseWorkbookBuffer(toBuffer(uncached), 'uncached.xlsx');
+    expect(parsed[0].data[0]).toEqual([7, '=A1*2']);
+    expect(parsed[0].data[1]).toEqual(['=1+1', null]);
+    expect(parsed[0].data[2]).toEqual(['=IF(TRUE,A2+1,0)', null]);
+    expect(parsed[1].data).toEqual([
+      ['=10+5', null],
+      [null, '=A1*3'],
+    ]);
+
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets(parsed);
+    expect(engine.getEvaluatedValue(0, 0, 1)).toBe(14);
+    expect(engine.getEvaluatedValue(0, 1, 0)).toBe(2);
+    expect(engine.getEvaluatedValue(0, 2, 0)).toBe(3);
+    expect(engine.getEvaluatedValue(1, 0, 0)).toBe(15);
+    expect(engine.getEvaluatedValue(1, 1, 1)).toBe(45);
+    engine.destroy();
   });
 });
