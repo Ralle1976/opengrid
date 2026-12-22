@@ -54,6 +54,25 @@ export function parseXlsxHidden(sheetXml: string): { rows: number[]; cols: numbe
 }
 
 /**
+ * Reads the frozen pane counts out of an .xlsx worksheet part. Only panes with
+ * `state="frozen"` or `"frozenSplit"` count; plain split views are ignored.
+ */
+export function parseXlsxFreeze(sheetXml: string): { rows: number; cols: number } | undefined {
+  const views = /<sheetViews\b[^>]*>([\s\S]*?)<\/sheetViews>/.exec(sheetXml)?.[1] ?? sheetXml;
+  const pane = /<pane\b([^>]*?)\/?>/.exec(views);
+  if (!pane) return undefined;
+  const state = getXmlAttr(pane[1], 'state');
+  if (state !== 'frozen' && state !== 'frozenSplit') return undefined;
+  const count = (value: string | undefined): number => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+  };
+  const rows = count(getXmlAttr(pane[1], 'ySplit'));
+  const cols = count(getXmlAttr(pane[1], 'xSplit'));
+  return rows > 0 || cols > 0 ? { rows, cols } : undefined;
+}
+
+/**
  * The auto-filter and the rules of every sheet of a package, keyed by the name of the
  * sheet. A package that cannot be read gives neither.
  */
@@ -63,6 +82,7 @@ export function parseXlsxFeatures(
   filter: Map<string, AutoFilter>;
   rules: Map<string, ConditionalFormatRule[]>;
   charts: Map<string, SheetChart[]>;
+  freeze: Map<string, { rows: number; cols: number }>;
   hiddenRows: Map<string, number[]>;
   hiddenCols: Map<string, number[]>;
   pageSetup: Map<string, PageSetup>;
@@ -75,6 +95,7 @@ export function parseXlsxFeatures(
   const filter = new Map<string, AutoFilter>();
   const rules = new Map<string, ConditionalFormatRule[]>();
   const charts = new Map<string, SheetChart[]>();
+  const freeze = new Map<string, { rows: number; cols: number }>();
   const hiddenRows = new Map<string, number[]>();
   const hiddenCols = new Map<string, number[]>();
   const pageSetup = new Map<string, PageSetup>();
@@ -108,6 +129,8 @@ export function parseXlsxFeatures(
       if (sheetRules.length > 0) rules.set(name, sheetRules);
       const sheetCharts = parseChartsXml(sheetXml);
       if (sheetCharts.length > 0) charts.set(name, sheetCharts);
+      const sheetFreeze = parseXlsxFreeze(sheetXml);
+      if (sheetFreeze) freeze.set(name, sheetFreeze);
       const hidden = parseXlsxHidden(sheetXml);
       if (hidden.rows.length > 0) hiddenRows.set(name, hidden.rows);
       if (hidden.cols.length > 0) hiddenCols.set(name, hidden.cols);
@@ -131,6 +154,7 @@ export function parseXlsxFeatures(
     filter,
     rules,
     charts,
+    freeze,
     hiddenRows,
     hiddenCols,
     pageSetup,

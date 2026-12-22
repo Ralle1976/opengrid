@@ -135,6 +135,8 @@ export interface SheetMeta {
   hyperlinks?: Record<string, CellHyperlink>;
   /** The lock of the sheet; absent leaves the sheet open. */
   protection?: SheetProtection;
+  /** Sheet visibility; absent means visible. */
+  hidden?: 'hidden' | 'veryHidden';
 }
 
 export interface ParsedSheetData {
@@ -174,6 +176,8 @@ export interface ParsedSheetData {
   hyperlinks?: Record<string, CellHyperlink>;
   /** The lock of the sheet as a file or a saved session carries it. */
   protection?: SheetProtection;
+  /** Sheet visibility; absent means visible. */
+  hidden?: 'hidden' | 'veryHidden';
 }
 
 /** A workbook the way a file hands it over, before the engine takes it. */

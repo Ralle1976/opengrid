@@ -50,6 +50,13 @@ export const SheetTabsBar: React.FC<SheetTabsBarProps> = ({
   const [renameText, setRenameText] = useState('');
   // The menu of a right click on a tab.
   const [tabMenu, setTabMenu] = useState<{ index: number; anchor: { left: number; top: number } } | null>(null);
+  const visibleIndices = sheets.reduce<number[]>((acc, sheet, idx) => {
+    if (!sheet.hidden) acc.push(idx);
+    return acc;
+  }, []);
+  if (visibleIndices.length === 0 && sheets.length > 0) visibleIndices.push(0);
+  const visibleSet = new Set(visibleIndices);
+  const canDelete = visibleIndices.length > 1;
 
   const tabEntries = (index: number): ContextMenuEntry[] => [
     {
@@ -65,20 +72,20 @@ export const SheetTabsBar: React.FC<SheetTabsBarProps> = ({
     {
       id: 'move-left',
       label: t('menu.moveSheetLeft'),
-      disabled: index === 0,
+      disabled: index === visibleIndices[0],
       onSelect: () => onMoveSheet(index, 'left'),
     },
     {
       id: 'move-right',
       label: t('menu.moveSheetRight'),
-      disabled: index === sheets.length - 1,
+      disabled: index === visibleIndices[visibleIndices.length - 1],
       onSelect: () => onMoveSheet(index, 'right'),
     },
     { id: 'sep-2', label: '', separator: true },
     {
       id: 'delete',
       label: t('menu.deleteSheet'),
-      disabled: sheets.length <= 1,
+      disabled: !canDelete,
       onSelect: () => onDeleteSheet(index),
     },
   ];
@@ -102,6 +109,7 @@ export const SheetTabsBar: React.FC<SheetTabsBarProps> = ({
         }}
       >
         {sheets.map((sheet, idx) => {
+          if (!visibleSet.has(idx)) return null;
           const isActive = idx === activeSheetIndex;
           return (
             <div
@@ -147,7 +155,7 @@ export const SheetTabsBar: React.FC<SheetTabsBarProps> = ({
                   <span>{sheet.name}</span>
                 </span>
               )}
-              {sheets.length > 1 && (
+              {canDelete && (
                 <span
                   className="og-sheet-close"
                   role="button"

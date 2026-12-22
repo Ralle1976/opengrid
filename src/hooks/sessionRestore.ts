@@ -65,11 +65,17 @@ export function clampToSheet(addr: CellAddress, sheet: SheetMeta): CellAddress {
   };
 }
 
-/** A workbook that was just loaded, before anything is selected: first sheet, cursor on A1. */
+/** The first non-hidden sheet index, falling back to 0 when none is visible. */
+export function firstVisibleSheetIndex(sheets: SheetMeta[]): number {
+  const index = sheets.findIndex((sheet) => !sheet.hidden);
+  return index >= 0 ? index : 0;
+}
+
+/** A workbook that was just loaded, before anything is selected: first visible sheet, cursor on A1. */
 export function startOfWorkbook(sheets: SheetMeta[]): WorkbookView {
   return {
     sheets,
-    activeSheetIndex: 0,
+    activeSheetIndex: firstVisibleSheetIndex(sheets),
     activeCell: ORIGIN,
     selection: { start: ORIGIN, end: ORIGIN },
   };
@@ -105,7 +111,8 @@ export function restoreSnapshot(engine: WorkbookEngine, snapshot: WorkbookSnapsh
   }
   const names = Array.isArray(snapshot.definedNames) ? snapshot.definedNames : undefined;
   const sheets = engine.loadWorkbook(snapshot.sheets, names).sheets;
-  const activeSheetIndex = Math.min(toIndex(snapshot.activeSheetIndex) ?? 0, sheets.length - 1);
+  const requested = Math.min(toIndex(snapshot.activeSheetIndex) ?? 0, sheets.length - 1);
+  const activeSheetIndex = sheets[requested]?.hidden ? firstVisibleSheetIndex(sheets) : requested;
   const sheet = sheets[activeSheetIndex];
   const activeCell = clampToSheet(toCell(snapshot.activeCell, ORIGIN), sheet);
   return {
@@ -194,6 +201,7 @@ export function snapshotOfWorkbook(engine: WorkbookEngine, cursor: WorkbookCurso
       comments: sheet.comments ? { ...sheet.comments } : undefined,
       hyperlinks: sheet.hyperlinks ? { ...sheet.hyperlinks } : undefined,
       protection: sheet.protection ? { ...sheet.protection } : undefined,
+      ...(sheet.hidden ? { hidden: sheet.hidden } : {}),
     })),
     definedNames: namesOf(engine),
     activeSheetIndex: cursor.activeSheetIndex,

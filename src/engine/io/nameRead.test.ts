@@ -248,3 +248,60 @@ describe('the names an OpenDocument file defines', () => {
     expect(odfFormulaToA1("of:=SUM([$'Sheet2'.Local])")).toBeNull();
   });
 });
+
+describe('defined names when import renames sheets (#29)', () => {
+  it('rewrites defined names when .xlsx import trims, truncates, or deduplicates sheet names', () => {
+    const longName = 'VeryLongSheetNameThatExceedsThirtyOneChars';
+    const raw = xlsxWithNames(
+      [
+        [' leading space', [[5]]],
+        ['PlaceholderLong', [[7]]],
+        ['PlaceholderHist', [[11]]],
+        ['Main', [["=' leading space'!A1", '=Total', '=LongRef', '=HistRef', '=LocalName']]],
+      ],
+      [
+        { name: 'Total', ref: "' leading space'!$A$1" },
+        { name: 'LongRef', ref: `${longName}!$A$1` },
+        { name: 'HistRef', ref: 'History!$A$1' },
+        { name: 'LocalName', ref: "' leading space'!$A$1", sheet: 3 },
+      ]
+    );
+    const bytes = patchZipEntry(raw, 'xl/workbook.xml', (xml) =>
+      xml
+        .replace('name="PlaceholderLong"', `name="${longName}"`)
+        .replace('name="PlaceholderHist"', 'name="History"')
+    );
+    const parsed = namesIn(bytes, 'renamed-sheets.xlsx');
+    const engine = new WorkbookEngine();
+    const { refusedNames, sheets } = engine.loadWorkbook(parsed.sheets, parsed.definedNames);
+
+    expect(refusedNames).toEqual([]);
+    expect(sheets.map((s) => s.name)).toEqual([
+      'leading space',
+      'VeryLongSheetNameThatExceedsThi',
+      'History (2)',
+      'Main',
+    ]);
+    expect(engine.getEvaluatedValue(3, 0, 0)).toBe(5);
+    expect(engine.getEvaluatedValue(3, 0, 1)).toBe(5);
+    expect(engine.getEvaluatedValue(3, 0, 2)).toBe(7);
+    expect(engine.getEvaluatedValue(3, 0, 3)).toBe(11);
+    expect(engine.getEvaluatedValue(3, 0, 4)).toBe(5);
+    engine.destroy();
+  });
+
+  it('rewrites defined names pointing at forbidden-character sheet names on import', () => {
+    const engine = new WorkbookEngine();
+    const { refusedNames, sheets } = engine.loadWorkbook(
+      [
+        { name: 'Sales:Q1/24', data: [[42]] },
+        { name: 'Summary', data: [['=Total']] },
+      ],
+      [{ name: 'Total', expression: "='Sales:Q1/24'!$A$1" }]
+    );
+    expect(refusedNames).toEqual([]);
+    expect(sheets[0].name).toBe('Sales_Q1_24');
+    expect(engine.getEvaluatedValue(1, 0, 0)).toBe(42);
+    engine.destroy();
+  });
+});

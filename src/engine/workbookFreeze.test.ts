@@ -4,7 +4,8 @@ import { snapshotOfWorkbook, restoreSnapshot, ORIGIN } from '../hooks/sessionRes
 import { autoFitColumnWidth } from './colAutoFit';
 import { MAX_COL_WIDTH, MIN_COL_WIDTH, DEFAULT_COL_WIDTH } from './gridDefaults';
 import { buildXlsxBytes } from './io/export';
-import { readZipEntry } from './io/testFixtures';
+import { parseWorkbookBuffer } from './io/workbookImport';
+import { patchZipEntry, readZipEntry, toBuffer, workbookBytes } from './io/testFixtures';
 import { WorkbookEngine } from './workbookEngine';
 
 const cursor = { activeSheetIndex: 0, activeCell: ORIGIN, selection: { start: ORIGIN, end: ORIGIN } };
@@ -156,6 +157,60 @@ describe('freeze panes in an exported workbook', () => {
     const bytes = buildXlsxBytes(engine, ['One', 'Two']);
     expect(readZipEntry(bytes, 'xl/worksheets/sheet1.xml')).toContain('ySplit="1"');
     expect(readZipEntry(bytes, 'xl/worksheets/sheet2.xml')).toContain('xSplit="1"');
+    engine.destroy();
+  });
+
+  it('reads frozen rows and columns back out of an .xlsx pane (#30)', () => {
+    const source = patchZipEntry(
+      workbookBytes('xlsx', [
+        ['Both', [['H1', 'H2'], [1, 2]]],
+        ['RowsOnly', [['H1'], [1], [2]]],
+        ['ColsOnly', [['A', 'B', 'C']]],
+        ['SplitOnly', [['A', 'B']]],
+      ]),
+      'xl/worksheets/sheet1.xml',
+      (xml) =>
+        xml.replace(
+          '<sheetView workbookViewId="0"/>',
+          '<sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView>'
+        )
+    );
+    const withAll = patchZipEntry(
+      patchZipEntry(
+        patchZipEntry(source, 'xl/worksheets/sheet2.xml', (xml) =>
+          xml.replace(
+            '<sheetView workbookViewId="0"/>',
+            '<sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView>'
+          )
+        ),
+        'xl/worksheets/sheet3.xml',
+        (xml) =>
+          xml.replace(
+            '<sheetView workbookViewId="0"/>',
+            '<sheetView workbookViewId="0"><pane xSplit="2" topLeftCell="C1" activePane="topRight" state="frozenSplit"/></sheetView>'
+          )
+      ),
+      'xl/worksheets/sheet4.xml',
+      (xml) =>
+        xml.replace(
+          '<sheetView workbookViewId="0"/>',
+          '<sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" state="split"/></sheetView>'
+        )
+    );
+
+    const parsed = parseWorkbookBuffer(toBuffer(withAll), 'frozen.xlsx');
+    expect(parsed[0]).toMatchObject({ frozenRows: 1, frozenCols: 1 });
+    expect(parsed[1]).toMatchObject({ frozenRows: 2, frozenCols: 0 });
+    expect(parsed[2]).toMatchObject({ frozenRows: 0, frozenCols: 2 });
+    expect(parsed[3]).toMatchObject({ frozenRows: 0, frozenCols: 0 });
+
+    const engine = new WorkbookEngine();
+    const sheets = engine.loadSheets(parsed);
+    const reexported = buildXlsxBytes(engine, sheets.map((s) => s.name));
+    expect(readZipEntry(reexported, 'xl/worksheets/sheet1.xml')).toContain(
+      '<pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/>'
+    );
+    expect(readZipEntry(reexported, 'xl/worksheets/sheet4.xml')).not.toContain('<pane');
     engine.destroy();
   });
 });

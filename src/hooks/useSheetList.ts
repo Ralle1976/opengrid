@@ -4,6 +4,7 @@ import type { WorkbookEngine } from '../engine/workbookEngine';
 import { SheetNameError } from '../engine/sheetNames';
 import { sheetNameMessage } from '../i18n/engineMessages';
 import type { Locale, Messages } from '../i18n/messages';
+import { firstVisibleSheetIndex } from './sessionRestore';
 
 interface UseSheetListOptions {
   engine: WorkbookEngine;
@@ -51,7 +52,8 @@ export function useSheetList(options: UseSheetListOptions) {
   const handleDeleteSheet = useCallback(
     (index: number) => {
       const next = commit(engine.deleteSheet(index));
-      selectSheet(Math.min(activeSheetIndex, next.length - 1));
+      const candidate = Math.min(activeSheetIndex, next.length - 1);
+      selectSheet(next[candidate]?.hidden ? firstVisibleSheetIndex(next) : candidate);
     },
     [activeSheetIndex, commit, engine, selectSheet]
   );

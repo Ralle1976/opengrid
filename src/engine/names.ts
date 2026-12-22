@@ -8,14 +8,8 @@ import {
 import type { CellRange, DefinedName, ParsedDefinedName, SheetMeta } from '../types/grid';
 import { parseRangeText } from './address';
 import { toCanonicalFormula } from './formulaLocale';
-import {
-  absolutizeExpression,
-  keyOf,
-  nameProblem,
-  type NameInput,
-  type NameRefusal,
-  usesColumnSpan,
-} from './nameRules';
+import { absolutizeExpression, keyOf, nameProblem, type NameInput, type NameRefusal, usesColumnSpan } from './nameRules';
+import { rewriteSheetReferences } from './sheetNames';
 
 /**
  * The defined names of a workbook, as the formula engine keeps them.
@@ -187,7 +181,8 @@ export function prepareName(
 export function loadNames(
   hf: HyperFormula,
   sheets: SheetMeta[],
-  parsed: ParsedDefinedName[]
+  parsed: ParsedDefinedName[],
+  renames?: Map<string, string>
 ): string[] {
   const refused: string[] = [];
   hf.batch(() => {
@@ -199,9 +194,14 @@ export function loadNames(
         refused.push(entry.name);
         continue;
       }
+      const trimmed = entry.expression.trim();
+      const expression =
+        renames && renames.size > 0 && trimmed
+          ? `=${rewriteSheetReferences(toCanonicalFormula(trimmed.startsWith('=') ? trimmed : `=${trimmed}`).slice(1), renames)}`
+          : entry.expression;
       const prepared = prepareName(hf, sheets, {
         name: entry.name,
-        expression: entry.expression,
+        expression,
         sheetId: sheet?.id,
         contextSheetId: sheet?.id ?? sheets[0]?.id,
         comment: entry.comment,

@@ -11,6 +11,15 @@ import type { FormulaLocale } from './formulaLocale';
 const MS_PER_DAY = 86_400_000;
 /** 1899-12-30 is the day the count starts from. */
 const EPOCH = Date.UTC(1899, 11, 30);
+/** 1904-01-01 is day 0 in the 1904 system and day 1462 in the 1900 system. */
+const EPOCH_1904_OFFSET = 1462;
+
+/** Converts a 1904-epoch serial number to the 1900-epoch serial used by the engine. */
+export function date1904To1900(serial: number): number {
+  const shifted = serial + EPOCH_1904_OFFSET;
+  // The 1904 system has no fictional 1900-02-29 (serial 60), so earlier dates are 1461 days apart.
+  return shifted <= 60 ? shifted - 1 : shifted;
+}
 
 export function serialToDate(serial: number): Date {
   const days = serial < 60 ? serial + 1 : serial;

@@ -14,6 +14,7 @@ import type {
 } from '../../types/grid';
 import type { SheetChart } from '../../types/chart';
 import { styleKey } from '../address';
+import { date1904To1900, parseDateInput } from '../dateFormat';
 import { sheetSizeProblem } from '../limits';
 import { clampRowHeight } from '../rowHeights';
 import { currencyCodeFromExcelFormat, excelFormatToNumFmt, normalizeImportedFormula } from './formats';
@@ -44,6 +45,18 @@ export interface FileSheetExtras {
   hyperlinks?: Record<string, CellHyperlink>;
   /** Set when the lock of the sheet is on. */
   protected?: boolean;
+  /** Frozen row and column counts read from the worksheet view. */
+  freeze?: { rows: number; cols: number };
+  /** Sheet visibility; absent means visible. */
+  hidden?: 'hidden' | 'veryHidden';
+}
+
+const DMY_TEXT_DATE = /^\d{1,2}\.\d{1,2}\.\d{4}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?)?$/;
+
+function textDateTimeFmt(serial: number, rawText?: string): 'date' | 'datetime' | 'time' {
+  if (Math.trunc(serial) === 0) return 'time';
+  if (Math.abs(serial % 1) > 1e-9 || (rawText && /[T ]\d{1,2}:\d{2}/.test(rawText))) return 'datetime';
+  return 'date';
 }
 
 function valueOf(cell: XLSX.CellObject): RawCellValue {
@@ -87,8 +100,9 @@ export function readSheet(
   filename: string,
   extra?: OdsSheetExtras,
   file: FileSheetExtras = {},
-  inOds = false
+  options: { inOds?: boolean; inText?: boolean; date1904?: boolean } = {}
 ): ParsedSheetData {
+  const { inOds = false, inText = false, date1904 = false } = options;
   const sheet = workbook.Sheets[rawName];
   // The declared !ref may claim the whole grid; only real cells decide the size.
   // An empty cell the library kept for a note or a link is one; one kept for a style alone is not.
@@ -149,12 +163,8 @@ export function readSheet(
     const row: RawCellValue[] = [];
     for (let c = 0; c < cols; c++) {
       const cell = sheet[XLSX.utils.encode_cell({ r, c })];
-      const rawVal = keptValueOf(cell ? valueOf(cell) : null, r, c, unsafeCells, inOds);
-      row.push(rawVal);
+      let rawVal = keptValueOf(cell ? valueOf(cell) : null, r, c, unsafeCells, inOds);
       const key = styleKey(r, c);
-      if (cell && !cell.f && cell.t === 's' && typeof rawVal === 'string' && rawVal !== '' && !rawVal.startsWith('=')) {
-        textCells.push(key);
-      }
       // A note hangs on its cell whether or not the cell holds a value; a text document forgets who wrote it.
       const note = cell?.c?.[0];
       if (note?.t) comments[key] = note.a ? { text: note.t, author: note.a } : { text: note.t };
@@ -166,14 +176,40 @@ export function readSheet(
       }
       // The file's own styles part knows more than the library hands over; it comes first.
       const style: CellStyle = { ...(styles[key] ?? {}) };
-      if (!inOds && !style.formatCode && typeof cell?.z === 'string' && cell.z && cell.z !== 'General') {
-        style.formatCode = cell.z;
+      if (inText && cell && !cell.f) {
+        // Text tables have no stored Excel format; map detected dates/times to locale-aware numFmt.
+        if (cell.t === 'n' && typeof rawVal === 'number') {
+          const inferred = excelFormatToNumFmt(cell.z);
+          if ((inferred === 'date' || inferred === 'datetime' || inferred === 'time') && !style.numFmt) {
+            style.numFmt = textDateTimeFmt(rawVal, cell.w);
+          } else if (inferred && !style.numFmt) {
+            style.numFmt = inferred;
+          }
+        } else if (cell.t === 's' && typeof rawVal === 'string' && DMY_TEXT_DATE.test(rawVal.trim())) {
+          const serial = parseDateInput(rawVal, 'de');
+          if (serial !== null && serial >= 1) {
+            const text = rawVal;
+            rawVal = serial;
+            if (!style.numFmt) style.numFmt = textDateTimeFmt(serial, text);
+          }
+        }
+      } else {
+        if (!inOds && !style.formatCode && typeof cell?.z === 'string' && cell.z && cell.z !== 'General') {
+          style.formatCode = cell.z;
+        }
+        const numFmt = excelFormatToNumFmt(cell?.z);
+        if (numFmt && !style.numFmt) style.numFmt = numFmt;
+        // A money the styles part could not name may still be named by the library's format code.
+        const currencyCode = currencyCodeFromExcelFormat(cell?.z);
+        if (currencyCode && style.numFmt === 'currency') style.currencyCode = style.currencyCode ?? currencyCode;
+        if (date1904 && !cell?.f && typeof rawVal === 'number' && (style.numFmt === 'date' || style.numFmt === 'datetime')) {
+          rawVal = date1904To1900(rawVal);
+        }
       }
-      const numFmt = excelFormatToNumFmt(cell?.z);
-      if (numFmt && !style.numFmt) style.numFmt = numFmt;
-      // A money the styles part could not name may still be named by the library's format code.
-      const currencyCode = currencyCodeFromExcelFormat(cell?.z);
-      if (currencyCode && style.numFmt === 'currency') style.currencyCode = style.currencyCode ?? currencyCode;
+      row.push(rawVal);
+      if (cell && !cell.f && cell.t === 's' && typeof rawVal === 'string' && rawVal !== '' && !rawVal.startsWith('=')) {
+        textCells.push(key);
+      }
       if (Object.keys(style).length === 0) {
         // The library hands over the fill of a foreign cell and nothing else.
         const fillColor = fillColorFromXlsxStyle(cell?.s);
@@ -193,6 +229,7 @@ export function readSheet(
     }
   }
   const protectedSheet = file.protected || extra?.protection?.enabled;
+  const hidden = file.hidden ?? extra?.hidden;
   return {
     name,
     data,
@@ -200,8 +237,8 @@ export function readSheet(
     colWidths,
     rowHeights,
     merges,
-    frozenRows: extra?.freeze?.rows ?? 0,
-    frozenCols: extra?.freeze?.cols ?? 0,
+    frozenRows: file.freeze?.rows ?? extra?.freeze?.rows ?? 0,
+    frozenCols: file.freeze?.cols ?? extra?.freeze?.cols ?? 0,
     filter: file.filter ?? extra?.filter,
     conditionalFormats: file.rules ?? extra?.conditionalFormats,
     charts: file.charts ?? extra?.charts,
@@ -214,5 +251,6 @@ export function readSheet(
     comments: Object.keys(comments).length > 0 ? comments : undefined,
     hyperlinks: Object.keys(hyperlinks).length > 0 ? hyperlinks : undefined,
     protection: protectedSheet ? { enabled: true } : undefined,
+    ...(hidden ? { hidden } : {}),
   };
 }

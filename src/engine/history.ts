@@ -207,7 +207,8 @@ export function metaDiffers(before: SheetMeta, after: SheetMeta): boolean {
     // added, so the order of the parts does not count.
     JSON.stringify(inNameOrder(before.charts ?? null)) !== JSON.stringify(inNameOrder(after.charts ?? null)) ||
     JSON.stringify(inNameOrder(before.pivot ?? null)) !== JSON.stringify(inNameOrder(after.pivot ?? null)) ||
-    JSON.stringify(before.pageSetup ?? null) !== JSON.stringify(after.pageSetup ?? null)
+    JSON.stringify(before.pageSetup ?? null) !== JSON.stringify(after.pageSetup ?? null) ||
+    before.hidden !== after.hidden
   );
 }
 
@@ -281,4 +282,5 @@ export function applyMeta(sheet: SheetMeta, meta: SheetMeta): void {
   sheet.charts = meta.charts?.map(copyChart);
   sheet.pageSetup = copyPageSetup(meta.pageSetup);
   sheet.pivot = copyPivot(meta.pivot);
+  sheet.hidden = meta.hidden;
 }

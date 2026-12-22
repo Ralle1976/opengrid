@@ -45,6 +45,11 @@ export function injectOdsStylesAndColWidths(
     );
 
     const cellStyleName = createOdsCellStyler(autoStyles, currency);
+    if (sheetsMeta.some((sheet) => sheet.hidden)) {
+      autoStyles.push(
+        '<style:style style:name="ta_og_hidden" style:family="table" style:master-page-name="mp1"><style:table-properties table:display="false" style:writing-mode="lr-tb"/></style:style>'
+      );
+    }
 
     let sheetIdx = 0;
     xml = xml.replace(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g, (full, tAttrs, tBody) => {
@@ -213,7 +218,12 @@ export function injectOdsStylesAndColWidths(
           const styleName = meta.rowHeights?.[r] !== undefined ? rowAttrs('', r) : '';
           return `${out}${filler}<table:table-row${styleName}>${lateRows.get(r)}</table:table-row>`;
         }, '');
-      return `<table:table${tAttrs}>${colDecls}${styledBody}${missingRows}</table:table>`;
+      const nextTableAttrs = meta.hidden
+        ? tAttrs.includes('table:style-name=')
+          ? tAttrs.replace(/table:style-name="[^"]*"/, 'table:style-name="ta_og_hidden"')
+          : `${tAttrs} table:style-name="ta_og_hidden"`
+        : tAttrs;
+      return `<table:table${nextTableAttrs}>${colDecls}${styledBody}${missingRows}</table:table>`;
     });
 
     xml = xml.replace('</office:automatic-styles>', `${autoStyles.join('')}</office:automatic-styles>`);
