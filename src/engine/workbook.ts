@@ -86,6 +86,15 @@ export class Workbook extends WorkbookCore {
     return this.hf.getCellValue({ sheet: this.sheetId(sheetIndex), row, col });
   }
 
+  public isFormulaCell(sheetIndex: number, row: number, col: number): boolean {
+    return this.hf.getCellFormula({ sheet: this.sheetId(sheetIndex), row, col }) !== undefined;
+  }
+
+  public isTextLiteralCell(sheetIndex: number, row: number, col: number): boolean {
+    const serialized = this.hf.getCellSerialized({ sheet: this.sheetId(sheetIndex), row, col });
+    return typeof serialized === 'string' && serialized.startsWith("'");
+  }
+
   /**
    * Evaluates a formula expression in the context of a sheet without mutating cells.
    * Unsafe constructs are blocked (C2) and syntax/runtime errors yield null.

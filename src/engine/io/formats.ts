@@ -1,4 +1,5 @@
 import type { NumberFormat } from '../../types/grid';
+import { sheetPrefix } from '../sheetNames';
 import {
   CURRENCY_BY_LOCALE,
   CURRENCY_CODES,
@@ -125,10 +126,53 @@ export function excelFormatDecimals(z: unknown): 0 | 2 | undefined {
   return undefined;
 }
 
+function normalizeOdfSheetPrefix(rawSheet: string): string {
+  if (rawSheet.startsWith("'") && rawSheet.endsWith("'")) return `${rawSheet}!`;
+  const unquoted =
+    rawSheet.startsWith('"') && rawSheet.endsWith('"')
+      ? rawSheet.slice(1, -1).replace(/""/g, '"')
+      : rawSheet;
+  return sheetPrefix(unquoted);
+}
+
+const ODF_SHEET = `(?:'(?:[^']|'')+'|"[^"]+"|[^.\\[\\]#$"]+)`;
+const ODF_CELL = `\\$?[A-Za-z]+\\$?\\d+`;
+const ODF_CROSS_RANGE = new RegExp(
+  `\\[\\$?(${ODF_SHEET})\\.(${ODF_CELL}):(?:\\$?(?:${ODF_SHEET})?\\.)?(${ODF_CELL})\\]`,
+  'g'
+);
+const ODF_CROSS_CELL = new RegExp(`\\[\\$?(${ODF_SHEET})\\.(${ODF_CELL})\\]`, 'g');
+
+function rewriteOutsideQuotes(expr: string, transform: (chunk: string) => string): string {
+  let out = '';
+  let start = 0;
+  for (let i = 0; i < expr.length; i++) {
+    if (expr[i] !== '"') continue;
+    if (i > start) out += transform(expr.slice(start, i));
+    let end = i + 1;
+    while (end < expr.length) {
+      if (expr[end] === '"' && expr[end + 1] === '"') {
+        end += 2;
+        continue;
+      }
+      if (expr[end] === '"') {
+        end++;
+        break;
+      }
+      end++;
+    }
+    out += expr.slice(i, end);
+    start = end;
+    i = end - 1;
+  }
+  if (start < expr.length) out += transform(expr.slice(start));
+  return out;
+}
+
 /**
  * Normalizes imported formula strings from SheetJS / ODF (`of:=...` or `oooc:=...`).
  * Strips leading `of:=` / `oooc:=` / `=` prefixes and converts any residual ODF
- * bracketed cell references (`[.B3:.B7]`, `['Sheet 1'.A1]`) to Excel/HyperFormula syntax.
+ * bracketed cell references (`[.B3:.B7]`, `['Sheet 1'.A1]`, `['Q1''25'.A1]`) to Excel/HyperFormula syntax.
  */
 export function normalizeImportedFormula(rawFormula: string): string {
   let expr = rawFormula.trim();
@@ -145,34 +189,51 @@ export function normalizeImportedFormula(rawFormula: string): string {
     expr = expr.slice(1);
   }
 
-  if (/\[\.?['"$A-Za-z0-9_]/.test(expr)) {
-    isOdf = true;
-    // Cross-sheet range: ['Sheet Name'.B3:.B7] or [Sheet1.B3:.B7] -> 'Sheet Name'!B3:B7
-    expr = expr.replace(
-      /\[('[^']+'|"[^"]+"|[A-Za-z0-9_ ]+)\.(\$?[A-Za-z]+\$?\d+):\.(\$?[A-Za-z]+\$?\d+)\]/g,
-      '$1!$2:$3'
-    );
-    // Cross-sheet single cell: ['Sheet Name'.B3] or [Sheet1.B3] -> 'Sheet Name'!B3
-    expr = expr.replace(
-      /\[('[^']+'|"[^"]+"|[A-Za-z0-9_ ]+)\.(\$?[A-Za-z]+\$?\d+)\]/g,
-      '$1!$2'
-    );
-    // Same-sheet range: [.B3:.B7] -> B3:B7
-    expr = expr.replace(/\[\.(\$?[A-Za-z]+\$?\d+):\.(\$?[A-Za-z]+\$?\d+)\]/g, '$1:$2');
-    // Same-sheet single cell: [.B3] -> B3
-    expr = expr.replace(/\[\.(\$?[A-Za-z]+\$?\d+)\]/g, '$1');
-  }
+  let matchedOdfRef = false;
+  expr = rewriteOutsideQuotes(expr, (chunk) => {
+    let next = chunk;
+    next = next.replace(ODF_CROSS_RANGE, (_, sheet: string, near: string, far: string) => {
+      matchedOdfRef = true;
+      return `${normalizeOdfSheetPrefix(sheet)}${near}:${far}`;
+    });
+    next = next.replace(ODF_CROSS_CELL, (_, sheet: string, cell: string) => {
+      matchedOdfRef = true;
+      return `${normalizeOdfSheetPrefix(sheet)}${cell}`;
+    });
+    next = next.replace(/\[\.(\$?[A-Za-z]+\$?\d+):\.(\$?[A-Za-z]+\$?\d+)\]/g, (_, near: string, far: string) => {
+      matchedOdfRef = true;
+      return `${near}:${far}`;
+    });
+    next = next.replace(/\[\.(\$?[A-Za-z]+\$?\d+)\]/g, (_, cell: string) => {
+      matchedOdfRef = true;
+      return cell;
+    });
+    return next;
+  });
+  if (matchedOdfRef) isOdf = true;
 
   if (isOdf && expr.includes(';')) {
     let out = '';
     let inQuote: string | null = null;
+    let braceDepth = 0;
     for (let i = 0; i < expr.length; i++) {
       const ch = expr[i];
       if ((ch === '"' || ch === "'") && expr[i - 1] !== '\\') {
+        if (inQuote === ch && expr[i + 1] === ch) {
+          out += ch + ch;
+          i++;
+          continue;
+        }
         if (inQuote === ch) inQuote = null;
         else if (inQuote === null) inQuote = ch;
         out += ch;
-      } else if (ch === ';' && inQuote === null) {
+      } else if (inQuote === null && ch === '{') {
+        braceDepth++;
+        out += ch;
+      } else if (inQuote === null && ch === '}' && braceDepth > 0) {
+        braceDepth--;
+        out += ch;
+      } else if (ch === ';' && inQuote === null && braceDepth === 0) {
         out += ',';
       } else {
         out += ch;

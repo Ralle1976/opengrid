@@ -56,11 +56,11 @@ function loadCellContent(
   keepAsText: boolean
 ): RawCellValue {
   if (typeof cell !== 'string') return cell;
+  if (keepAsText && cell !== '') return `'${cell}`;
   if (cell.startsWith('=')) {
     const canonical = toCanonicalFormula(cell);
     return `=${rewriteSheetReferences(canonical.slice(1), renames)}`;
   }
-  if (keepAsText && cell !== '' && !cell.startsWith("'")) return `'${cell}`;
   return cell;
 }
 
@@ -103,13 +103,16 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
     const sheetId = hf.getSheetId(added);
     if (sheetId === undefined) throw new Error(`Sheet "${name}" could not be created.`);
     const textCellSet = new Set(sheetData.textCells ?? []);
+    const unsafeCellSet = new Set((sheetData.unsafeCells ?? []).map((cell) => styleKey(cell.row, cell.col)));
     if (sheetData.data.length > 0) {
       hf.setSheetContent(
         sheetId,
         sheetData.data.map((row, r) =>
           row.map((cell, c) => {
             const key = styleKey(r, c);
-            const keepText = textCellSet.has(key) || sheetData.styles?.[key]?.formatCode === '@';
+            const keepText =
+              !unsafeCellSet.has(key) &&
+              (textCellSet.has(key) || sheetData.styles?.[key]?.formatCode === '@');
             return loadCellContent(cell, renames, keepText);
           })
         )

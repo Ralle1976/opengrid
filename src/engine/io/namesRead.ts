@@ -1,5 +1,7 @@
 import * as XLSX from 'xlsx';
 import type { ForeignDefinedName, ParsedDefinedName, UnsafeName } from '../../types/grid';
+import { sheetPrefix } from '../sheetNames';
+import { normalizeImportedFormula } from './formats';
 import { odfFormulaToA1, odfReferenceToA1, odfSheetOf } from './odsFormula';
 import { inspectFormula } from './formulaSafety';
 import { decodeXmlEntities, getXmlAttr } from './xml';
@@ -32,16 +34,67 @@ function sheetOf(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) ? value : undefined;
 }
 
+const SHEET_BOUNDARY_BEFORE = /[=(,;+\-*/^&<>:\s]/;
+
+/** Quotes unquoted sheet references like `Bob's Sheet!$B$2` against known workbook sheet names. */
+function quoteKnownSheetRefs(expression: string, sheetNames: readonly string[]): string {
+  const sheets = [...new Set(sheetNames.filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (sheets.length === 0 || !expression.includes('!')) return expression;
+  const lowered = sheets.map((name) => name.toLowerCase());
+  const lowerExpr = expression.toLowerCase();
+  let out = '';
+  let i = 0;
+  while (i < expression.length) {
+    const ch = expression[i];
+    if (ch === '"' || ch === "'") {
+      let end = i + 1;
+      while (end < expression.length) {
+        if (expression[end] === ch && expression[end + 1] === ch) {
+          end += 2;
+          continue;
+        }
+        if (expression[end] === ch) {
+          end++;
+          break;
+        }
+        end++;
+      }
+      out += expression.slice(i, end);
+      i = end;
+      continue;
+    }
+    if (i === 0 || SHEET_BOUNDARY_BEFORE.test(expression[i - 1])) {
+      let matched = false;
+      for (let s = 0; s < sheets.length; s++) {
+        const name = sheets[s];
+        const end = i + name.length;
+        if (expression[end] === '!' && lowerExpr.startsWith(lowered[s], i)) {
+          out += sheetPrefix(name);
+          i = end + 1;
+          matched = true;
+          break;
+        }
+      }
+      if (matched) continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
 /** The names an Excel workbook keeps in its workbook part. */
 export function readXlsxNames(workbook: XLSX.WorkBook): FileNames {
   const names: FileNames = { definedNames: [], foreignNames: [], unsafeNames: [] };
   const entries: unknown = workbook.Workbook?.Names;
   if (!Array.isArray(entries)) return names;
+  const sheetNames = workbook.SheetNames ?? [];
   for (const entry of entries as RawName[]) {
     const name = textOf(entry?.Name);
     // The names Excel keeps for its own features are none of the user's; the page setup reads the print area itself.
     if (!name || name.startsWith('_xlnm.')) continue;
-    const definition = textOf(entry.Ref) ?? '';
+    const rawDefinition = textOf(entry.Ref) ?? '';
+    const definition = quoteKnownSheetRefs(rawDefinition, sheetNames);
     // The library leaves the entities of a comment the way the file spells them.
     const comment = textOf(entry.Comment);
     const sheetIndex = sheetOf(entry.Sheet);
@@ -85,6 +138,7 @@ export function readOdsNames(contentXml: string): FileNames {
     const end = attrs.endsWith('/') ? start + match[0].length : contentXml.indexOf(TABLE_CLOSE, start) + TABLE_CLOSE.length;
     tables.push({ start, end, sheetIndex: tables.length, name: getXmlAttr(attrs, 'table:name') ?? '' });
   }
+  const tableNames = tables.map((t) => t.name).filter(Boolean);
   const blocks = [...contentXml.matchAll(NAME_BLOCKS)].map((block) => ({
     block,
     table: tables.find((candidate) => candidate.start < block.index && block.index < candidate.end),
@@ -104,7 +158,15 @@ export function readOdsNames(contentXml: string): FileNames {
       const context = (base ? odfSheetOf(base) : undefined) ?? table?.name ?? '';
       const isRange = entry[1] === 'range';
       const definition = getXmlAttr(entry[2], isRange ? 'table:cell-range-address' : 'table:expression') ?? '';
-      const a1 = isRange ? odfReferenceToA1(definition, context) : odfFormulaToA1(definition, context);
+      let a1 = isRange ? odfReferenceToA1(definition, context) : odfFormulaToA1(definition, context);
+      if (a1 === null) {
+        const hasOdfPrefix = /^(?:of|oooc):=/i.test(definition.trim());
+        const stripped = definition.trim().replace(/^(?:of|oooc):=/i, '').replace(/^=/, '');
+        const quoted = quoteKnownSheetRefs(stripped, tableNames);
+        if (quoted !== stripped && !quoted.includes('[')) {
+          a1 = hasOdfPrefix ? normalizeImportedFormula(`of:=${quoted}`).slice(1) : quoted;
+        }
+      }
       const carried = {
         name,
         ...(table ? { sheetIndex: table.sheetIndex } : {}),

@@ -4,7 +4,7 @@ import { WorkbookEngine } from '../workbookEngine';
 import { buildOdsBytes, buildXlsxBytes } from './export';
 import { currencyCodeFromExcelFormat } from './formats';
 import { parseWorkbookBuffer } from './workbookImport';
-import { readZipEntry, toBuffer } from './testFixtures';
+import { patchZipEntry, readZipEntry, toBuffer, workbookBytes } from './testFixtures';
 
 const cell = (row: number, col: number) => ({ start: { row, col }, end: { row, col } });
 
@@ -255,5 +255,137 @@ describe('custom Excel number format preservation (#37)', () => {
     expect(engine.cellDisplay(0, 11, 0)).toBe('123.0%');
 
     engine.destroy();
+  });
+});
+
+describe('text cell preservation on import and export (#20)', () => {
+  it('keeps leading-zero strings, literal = texts, date-like strings, and booleans as text across XLSX/ODS', () => {
+    const wb = XLSX.utils.book_new();
+    const ws: XLSX.WorkSheet = {
+      A1: { t: 's', v: '00123', z: '@' },
+      A2: { t: 's', v: '=1+1' },
+      A3: { t: 's', v: '=SUM(A1:A2)', z: '@' },
+      A4: { t: 's', v: '2024-03-15' },
+      A5: { t: 's', v: '14:30' },
+      A6: { t: 's', v: 'TRUE' },
+      A7: { t: 'str', v: '=2+2' },
+      '!ref': 'A1:A7',
+    };
+    XLSX.utils.book_append_sheet(wb, ws, 'Text');
+    const xlsxBytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellStyles: true }) as ArrayBuffer);
+    const odsBytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'ods' }) as ArrayBuffer);
+
+    for (const [bytes, file] of [
+      [xlsxBytes, 'text.xlsx'],
+      [odsBytes, 'text.ods'],
+    ] as const) {
+      for (const locale of ['en', 'de'] as const) {
+        const parsed = parseWorkbookBuffer(toBuffer(bytes), file);
+        const engine = new WorkbookEngine(locale);
+        engine.loadSheets(parsed);
+
+        expect(engine.getEvaluatedValue(0, 0, 0)).toBe('00123');
+        expect(engine.getEvaluatedValue(0, 1, 0)).toBe('=1+1');
+        expect(engine.getEvaluatedValue(0, 2, 0)).toBe('=SUM(A1:A2)');
+        expect(engine.getEvaluatedValue(0, 3, 0)).toBe('2024-03-15');
+        expect(engine.getEvaluatedValue(0, 4, 0)).toBe('14:30');
+        expect(engine.getEvaluatedValue(0, 5, 0)).toBe('TRUE');
+        expect(engine.getEvaluatedValue(0, 6, 0)).toBe('=2+2');
+
+        const exportedXlsx = buildXlsxBytes(engine, ['Text']);
+        const sheetXml = readZipEntry(exportedXlsx, 'xl/worksheets/sheet1.xml');
+        expect(sheetXml).not.toContain('<f>1+1</f>');
+        expect(sheetXml).not.toContain('<f>SUM(A1:A2)</f>');
+        expect(sheetXml).not.toContain('<f>2+2</f>');
+        const reSheet = XLSX.read(toBuffer(exportedXlsx), { cellFormula: true, cellNF: true }).Sheets.Text;
+        expect(reSheet.A1).toMatchObject({ t: 's', v: '00123' });
+        expect(reSheet.A2).toMatchObject({ t: 's', v: '=1+1' });
+        expect(reSheet.A2.f).toBeUndefined();
+        expect(reSheet.A7).toMatchObject({ t: 's', v: '=2+2' });
+        expect(reSheet.A7.f).toBeUndefined();
+
+        engine.destroy();
+      }
+    }
+  });
+});
+
+describe('error constants import and round-trip (#21)', () => {
+  const ERRORS: Array<[code: number, text: string]> = [
+    [0x07, '#DIV/0!'],
+    [0x2a, '#N/A'],
+    [0x0f, '#VALUE!'],
+    [0x17, '#REF!'],
+    [0x1d, '#NAME?'],
+    [0x24, '#NUM!'],
+    [0x00, '#NULL!'],
+  ];
+
+  it('imports Excel t="e" error constants as errors instead of numeric error codes', () => {
+    const wb = XLSX.utils.book_new();
+    const ws: XLSX.WorkSheet = { '!ref': `A1:A${ERRORS.length}` };
+    ERRORS.forEach(([code], idx) => {
+      ws[XLSX.utils.encode_cell({ r: idx, c: 0 })] = { t: 'e', v: code };
+    });
+    XLSX.utils.book_append_sheet(wb, ws, 'Errors');
+    const bytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+
+    for (const locale of ['en', 'de'] as const) {
+      const parsed = parseWorkbookBuffer(toBuffer(bytes), 'errors.xlsx');
+      const engine = new WorkbookEngine(locale);
+      engine.loadSheets(parsed);
+
+      ERRORS.forEach(([, text], idx) => {
+        expect(engine.cellDisplay(0, idx, 0)).toBe(text);
+      });
+
+      const exported = buildXlsxBytes(engine, ['Errors']);
+      const reRead = XLSX.read(toBuffer(exported), { type: 'array' }).Sheets.Errors;
+      ERRORS.forEach(([code, text], idx) => {
+        const addr = XLSX.utils.encode_cell({ r: idx, c: 0 });
+        expect(reRead[addr]?.t, text).toBe('e');
+        expect(reRead[addr]?.v, text).toBe(code);
+      });
+      engine.destroy();
+    }
+  });
+
+  it('preserves LibreOffice formula-form error constants across .xlsx and .ods without mangling #DIV/0! or #NULL!', () => {
+    const xlsxBytes = workbookBytes(
+      'xlsx',
+      [['Errors', ERRORS.map(([, text]) => [`=${text}`])]],
+      { formulas: true }
+    );
+    const odsBytes = patchZipEntry(
+      workbookBytes('ods', [['Errors', ERRORS.map(([, text]) => [text])]]),
+      'content.xml',
+      (content) =>
+        ERRORS.reduce(
+          (xml, [, text]) =>
+            xml.replace(
+              `<table:table-cell office:value-type="string"><text:p>${text}</text:p></table:table-cell>`,
+              `<table:table-cell table:formula="of:=${text}" office:value-type="float" office:value="0"><text:p>${text}</text:p></table:table-cell>`
+            ),
+          content
+        )
+    );
+
+    for (const [bytes, file] of [
+      [xlsxBytes, 'lo_errors.xlsx'],
+      [odsBytes, 'lo_errors.ods'],
+    ] as const) {
+      for (const locale of ['en', 'de'] as const) {
+        const parsed = parseWorkbookBuffer(toBuffer(bytes), file);
+        const engine = new WorkbookEngine(locale);
+        engine.loadSheets(parsed);
+
+        ERRORS.forEach(([, text], idx) => {
+          expect(engine.cellDisplay(0, idx, 0), `${file}:${locale}:${text}`).toBe(text);
+        });
+        expect(engine.getDisplayInput(0, 0, 0, locale)).toBe('=#DIV/0!');
+        expect(engine.getRawInput(0, 0, 0)).toBe('=#DIV/0!');
+        engine.destroy();
+      }
+    }
   });
 });

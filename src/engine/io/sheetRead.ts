@@ -53,6 +53,79 @@ export interface FileSheetExtras {
 
 const DMY_TEXT_DATE = /^\d{1,2}\.\d{1,2}\.\d{4}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?)?$/;
 
+const ERROR_TEXT_BY_CODE: Record<number, string> = {
+  0x00: '#NULL!',
+  0x07: '#DIV/0!',
+  0x0f: '#VALUE!',
+  0x17: '#REF!',
+  0x1d: '#NAME?',
+  0x24: '#NUM!',
+  0x2a: '#N/A',
+};
+
+const US_THOUSANDS_INT = /^-?\d{1,3}(?:,\d{3})+$/;
+const US_THOUSANDS_MULTI = /^-?\d{1,3}(?:,\d{3}){2,}$/;
+const US_THOUSANDS_DEC = /^-?\d{1,3}(?:,\d{3})+\.\d+(?:[eE][+-]?\d+)?$/;
+const EN_DECIMAL_HINT = /^-?\d+\.(?:\d{1,2}|\d{4,})(?:[eE][+-]?\d+)?$/;
+const EN_PERCENT_HINT = /^-?\d+(?:\.\d+)?\s*%$/;
+const DE_DECIMAL_NUMBER = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+(?:[eE][+-]?\d+)?$/;
+const DE_LEADING_DECIMAL = /^-?,\d+(?:[eE][+-]?\d+)?$/;
+const DE_THOUSANDS_INT = /^-?\d{1,3}(?:\.\d{3}){2,}$/;
+const DE_PERCENT_NUMBER = /^-?(?:(?:\d{1,3}(?:\.\d{3})+|\d+),\d+|,\d+)\s*%$/;
+
+function detectTextLocale(sheet: XLSX.WorkSheet): { preferDeNumbers: boolean; hasEnNumbers: boolean } {
+  let hasDeSignal = false;
+  let hasEnSignal = false;
+  for (const address of Object.keys(sheet)) {
+    if (address.startsWith('!')) continue;
+    const cell = sheet[address];
+    if (!cell || cell.f) continue;
+    const raw = (typeof cell.w === 'string' ? cell.w : typeof cell.v === 'string' ? cell.v : '').trim();
+    if (!raw) continue;
+    if (
+      DMY_TEXT_DATE.test(raw) ||
+      DE_THOUSANDS_INT.test(raw) ||
+      DE_LEADING_DECIMAL.test(raw) ||
+      (DE_DECIMAL_NUMBER.test(raw) && !US_THOUSANDS_INT.test(raw)) ||
+      DE_PERCENT_NUMBER.test(raw)
+    ) {
+      hasDeSignal = true;
+    } else if (
+      US_THOUSANDS_DEC.test(raw) ||
+      US_THOUSANDS_MULTI.test(raw) ||
+      EN_DECIMAL_HINT.test(raw) ||
+      EN_PERCENT_HINT.test(raw)
+    ) {
+      hasEnSignal = true;
+    }
+  }
+  return { preferDeNumbers: hasDeSignal && !hasEnSignal, hasEnNumbers: hasEnSignal };
+}
+
+function parseTextLocaleValue(
+  rawText: string,
+  locale: { preferDeNumbers: boolean; hasEnNumbers: boolean }
+): { value: number; numFmt?: 'percent' } | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+  if (DE_PERCENT_NUMBER.test(trimmed)) {
+    const body = trimmed.replace(/\s*%$/, '');
+    if (US_THOUSANDS_INT.test(body) && !locale.preferDeNumbers) return null;
+    const num = Number(body.replace(/\./g, '').replace(',', '.')) / 100;
+    return Number.isFinite(num) ? { value: num, numFmt: 'percent' } : null;
+  }
+  if (DE_DECIMAL_NUMBER.test(trimmed) || DE_LEADING_DECIMAL.test(trimmed)) {
+    if (US_THOUSANDS_INT.test(trimmed) && !locale.preferDeNumbers) return null;
+    const num = Number(trimmed.replace(/\./g, '').replace(',', '.'));
+    return Number.isFinite(num) ? { value: num } : null;
+  }
+  if (DE_THOUSANDS_INT.test(trimmed) && !locale.hasEnNumbers) {
+    const num = Number(trimmed.replace(/\./g, ''));
+    return Number.isFinite(num) ? { value: num } : null;
+  }
+  return null;
+}
+
 function textDateTimeFmt(serial: number, rawText?: string): 'date' | 'datetime' | 'time' {
   if (Math.trunc(serial) === 0) return 'time';
   if (Math.abs(serial % 1) > 1e-9 || (rawText && /[T ]\d{1,2}:\d{2}/.test(rawText))) return 'datetime';
@@ -60,7 +133,17 @@ function textDateTimeFmt(serial: number, rawText?: string): 'date' | 'datetime' 
 }
 
 function valueOf(cell: XLSX.CellObject): RawCellValue {
-  if (cell.f) return normalizeImportedFormula(cell.f);
+  if (cell.f) {
+    const formula = normalizeImportedFormula(cell.f);
+    return /^=#NULL!$/i.test(formula) ? '#NULL!' : formula;
+  }
+  if (cell.t === 'e') {
+    return (
+      (typeof cell.w === 'string' && cell.w.startsWith('#') ? cell.w : undefined) ??
+      (typeof cell.v === 'number' ? ERROR_TEXT_BY_CODE[cell.v] : undefined) ??
+      '#VALUE!'
+    );
+  }
   if (cell.t === 'n' && typeof cell.v === 'number') return cell.v;
   if (cell.t === 'b' && typeof cell.v === 'boolean') return cell.v;
   return cell.v === undefined || cell.v === null ? null : String(cell.v);
@@ -159,11 +242,14 @@ export function readSheet(
   const unsafeCells: UnsafeCell[] = [];
   const comments: Record<string, CellComment> = {};
   const hyperlinks: Record<string, CellHyperlink> = {};
+  const textLocale = inText ? detectTextLocale(sheet) : null;
   for (let r = 0; r < rows; r++) {
     const row: RawCellValue[] = [];
     for (let c = 0; c < cols; c++) {
       const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      const unsafeCountBefore = unsafeCells.length;
       let rawVal = keptValueOf(cell ? valueOf(cell) : null, r, c, unsafeCells, inOds);
+      const isUnsafeKept = unsafeCells.length > unsafeCountBefore;
       const key = styleKey(r, c);
       // A note hangs on its cell whether or not the cell holds a value; a text document forgets who wrote it.
       const note = cell?.c?.[0];
@@ -177,8 +263,13 @@ export function readSheet(
       // The file's own styles part knows more than the library hands over; it comes first.
       const style: CellStyle = { ...(styles[key] ?? {}) };
       if (inText && cell && !cell.f) {
-        // Text tables have no stored Excel format; map detected dates/times to locale-aware numFmt.
-        if (cell.t === 'n' && typeof rawVal === 'number') {
+        const rawText = typeof cell.w === 'string' ? cell.w : typeof rawVal === 'string' ? rawVal : '';
+        const parsedTextNum = textLocale ? parseTextLocaleValue(rawText, textLocale) : null;
+        if (parsedTextNum) {
+          rawVal = parsedTextNum.value;
+          if (parsedTextNum.numFmt && !style.numFmt) style.numFmt = parsedTextNum.numFmt;
+        } else if (cell.t === 'n' && typeof rawVal === 'number') {
+          // Text tables have no stored Excel format; map detected dates/times to locale-aware numFmt.
           const inferred = excelFormatToNumFmt(cell.z);
           if ((inferred === 'date' || inferred === 'datetime' || inferred === 'time') && !style.numFmt) {
             style.numFmt = textDateTimeFmt(rawVal, cell.w);
@@ -207,7 +298,14 @@ export function readSheet(
         }
       }
       row.push(rawVal);
-      if (cell && !cell.f && cell.t === 's' && typeof rawVal === 'string' && rawVal !== '' && !rawVal.startsWith('=')) {
+      if (
+        cell &&
+        !cell.f &&
+        !isUnsafeKept &&
+        (cell.t === 's' || cell.t === 'str') &&
+        typeof rawVal === 'string' &&
+        rawVal !== ''
+      ) {
         textCells.push(key);
       }
       if (Object.keys(style).length === 0) {

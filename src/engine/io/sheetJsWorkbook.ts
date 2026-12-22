@@ -53,13 +53,17 @@ export function buildSheetJsWorkbook(
           if (!cell) continue;
 
           const text = cell.t === 's' && typeof cell.v === 'string' ? cell.v : '';
+          const isFormula = typeof engine.isFormulaCell === 'function' ? engine.isFormulaCell(idx, r, c) : true;
           // On the way into a file of the text document the library would write a semicolon as the pipe.
-          const verdict = text.startsWith('=') ? inspectFormula(text, { inOds: format === 'ods' }) : null;
+          const verdict =
+            text.startsWith('=') && (isFormula || !inspectFormula(text, { inOds: format === 'ods' }).safe)
+              ? inspectFormula(text, { inOds: format === 'ods' })
+              : null;
           // A text the grid kept from a formula stands here among the formulas, spelled the same
           // way. It stays a text in the file, for the file would carry it on to whichever program
           // opens it; the address goes back with the file, for the notice before the download.
           if (verdict && !verdict.safe) unsafeCells.push({ row: r, col: c, risk: verdict.risk });
-          if (verdict?.safe) {
+          if (verdict?.safe && isFormula) {
             cell.f = rewriteSheetReferences(text.slice(1), renames);
             // The result goes with the formula: a reader drops a formula cell that has neither a
             // type nor a value, and a spreadsheet that does not recalculate on load shows it empty.
@@ -77,6 +81,16 @@ export function buildSheetJsWorkbook(
               cell.t = 'str';
               cell.v = typeof result === 'string' ? result : '';
             }
+          } else if (
+            format === 'xlsx' &&
+            !isFormula &&
+            cell.t === 's' &&
+            typeof cell.v === 'string' &&
+            cell.v in ERROR_CODES &&
+            !(typeof engine.isTextLiteralCell === 'function' && engine.isTextLiteralCell(idx, r, c))
+          ) {
+            cell.t = 'e';
+            cell.v = ERROR_CODES[cell.v];
           }
 
           const cellStyle = meta?.styles[styleKey(r, c)];

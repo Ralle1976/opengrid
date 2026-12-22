@@ -125,11 +125,15 @@ describe('manual hiding in a file', () => {
   });
 
   it('preserves hidden and veryHidden sheets across .xlsx and .ods round trips (#32)', () => {
-    const raw = workbookBytes('xlsx', [
-      ['Secret Calc', [[21]]],
-      ['Public', [["='Secret Calc'!A1 + 'Very Hidden'!A1"]]],
-      ['Very Hidden', [[21]]],
-    ]);
+    const raw = workbookBytes(
+      'xlsx',
+      [
+        ['Secret Calc', [[21]]],
+        ['Public', [["='Secret Calc'!A1 + 'Very Hidden'!A1"]]],
+        ['Very Hidden', [[21]]],
+      ],
+      { formulas: true }
+    );
     const hiddenXlsx = patchZipEntry(raw, 'xl/workbook.xml', (xml) =>
       xml
         .replace('<sheet name="Secret Calc"', '<sheet name="Secret Calc" state="hidden"')
