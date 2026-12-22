@@ -1,4 +1,5 @@
 import { coveringRect } from '../engine/merges';
+import { DataToolError, type DataToolErrorCode } from '../engine/engineTools';
 import { ProtectedSheetError } from '../engine/protection';
 import type { Locale, Messages } from '../i18n/messages';
 import { useCellClipboard } from './useCellClipboard';
@@ -60,9 +61,16 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     getSnapshot,
     dismissNotice,
   } = state;
-  // A locked sheet refuses in the words of the interface, whatever engine step ran into the lock.
-  const report = (error: unknown) =>
-    error instanceof ProtectedSheetError ? show(t('protection.blocked')) : reportAny(error);
+  // Locked-sheet and data-tool refusals speak the language of the interface.
+  const DATA_TOOL_ERROR_KEYS: Record<DataToolErrorCode, keyof Messages> = {
+    'textToColumns.merged': 'dataTools.textToColumns.error.merged',
+    'goalSeek.formulaChangingCell': 'dataTools.goalSeek.error.formulaChangingCell',
+  };
+  const report = (error: unknown) => {
+    if (error instanceof ProtectedSheetError) return show(t('protection.blocked'));
+    if (error instanceof DataToolError) return show(t(DATA_TOOL_ERROR_KEYS[error.code]));
+    return reportAny(error);
+  };
 
   const clipboard = useCellClipboard({
     engine,
@@ -245,7 +253,7 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
   });
 
   const extras = useWorkbookExtras({
-    ...state, locale, t, select: state.selectCell,
+    ...state, locale, t, report, select: state.selectCell,
     commitOpenEdit: () => cellEdits.handleCommitEdit(),
   });
 

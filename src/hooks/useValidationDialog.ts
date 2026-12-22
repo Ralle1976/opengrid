@@ -1,6 +1,19 @@
 import { useState } from 'react';
+import { normalizeRange } from '../engine/address';
 import type { ValidationRule } from '../types/validation';
 import type { CellRange, SheetMeta } from '../types/grid';
+
+function ruleTouchesRange(
+  rule: ValidationRule,
+  bounds: { minRow: number; maxRow: number; minCol: number; maxCol: number }
+): boolean {
+  return (
+    rule.minRow <= bounds.maxRow &&
+    rule.maxRow >= bounds.minRow &&
+    rule.minCol <= bounds.maxCol &&
+    rule.maxCol >= bounds.minCol
+  );
+}
 
 export interface ValidationDialogState {
   isOpen: boolean;
@@ -10,7 +23,7 @@ export interface ValidationDialogState {
 }
 
 export interface ValidationDialogActions {
-  openValidationDialog: (range: CellRange, rangeLabel: string, rules: ValidationRule[]) => void;
+  openValidationDialog: (range: CellRange, rangeLabel: string) => void;
   closeValidationDialog: () => void;
   addValidationRule: (rule: ValidationRule) => void;
   updateValidationRule: (oldRule: ValidationRule, newRule: ValidationRule) => void;
@@ -26,11 +39,12 @@ export function useValidationDialog(
   const [range, setRange] = useState<CellRange | null>(null);
   const [rangeLabel, setRangeLabel] = useState('');
 
+  const bounds = isOpen && range ? normalizeRange(range) : null;
   const state: ValidationDialogState = {
     isOpen,
     range,
     rangeLabel,
-    rules: isOpen ? getRules() : [],
+    rules: bounds ? getRules().filter((rule) => ruleTouchesRange(rule, bounds)) : [],
   };
 
   const actions: ValidationDialogActions = {

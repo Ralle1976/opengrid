@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from './App';
 
 // The interface speaks the language the user picked: the chrome, the command
@@ -89,5 +89,55 @@ describe('the German interface', () => {
     for (const heading of ['Mathematik', 'Statistik', 'Logik', 'Text', 'Verweise']) {
       expect(screen.getAllByText(heading).length, `the group "${heading}" is missing`).toBeGreaterThan(0);
     }
+  });
+
+  it('translates Text to Columns merged-cell and Goal Seek formula refusals in German (#12)', async () => {
+    render(<App />);
+    switchToGerman();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Blatt hinzufügen' })).toBeTruthy();
+    });
+
+    const cellAt = (row: number, col: number) =>
+      document.querySelector(`td[data-row="${row}"][data-col="${col}"]`) as HTMLElement;
+    const setCell = (row: number, col: number, value: string) => {
+      fireEvent.doubleClick(cellAt(row, col));
+      const editor = document.querySelector('.og-cell-editor') as HTMLInputElement;
+      fireEvent.change(editor, { target: { value } });
+      fireEvent.keyDown(editor, { key: 'Enter' });
+    };
+
+    // 1) Text to Columns into merged B1:C1
+    setCell(0, 0, 'a,b');
+    fireEvent.mouseDown(cellAt(0, 1));
+    fireEvent.mouseEnter(cellAt(0, 2));
+    fireEvent.mouseUp(window);
+    fireEvent.click(screen.getByRole('button', { name: 'Zellen verbinden' }));
+
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(document.querySelector('[data-ribbon-tab="data"]') as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Text in Spalten' }));
+    let dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Weiter' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fertigstellen' }));
+
+    const ttcAlert = screen.getByRole('alert').textContent ?? '';
+    expect(ttcAlert).toContain('verbundene Zelle');
+    expect(ttcAlert).not.toContain('Text to Columns would write into a merged cell');
+
+    // 2) Goal Seek where changing cell holds a formula
+    setCell(1, 0, '=1+1');
+    setCell(1, 1, '=A2*2');
+    fireEvent.mouseDown(cellAt(1, 1));
+    fireEvent.click(screen.getByRole('button', { name: 'Zielwertsuche' }));
+    dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Zielwert'), { target: { value: '10' } });
+    fireEvent.change(within(dialog).getByLabelText('Ändern von Zelle'), { target: { value: 'A2' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+
+    const gsAlert = screen.getByRole('alert').textContent ?? '';
+    expect(gsAlert).toContain('veränderliche Zelle');
+    expect(gsAlert).toContain('keine Formel');
+    expect(gsAlert).not.toContain('The changing cell must hold a value');
   });
 });
