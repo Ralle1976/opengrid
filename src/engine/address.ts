@@ -135,26 +135,25 @@ function codeFormatterOf(code: string, locale: FormulaLocale): Intl.NumberFormat
   return formatter;
 }
 
-const NUMBER_FMT = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
+const NUMBER_FMT: Record<FormulaLocale, Intl.NumberFormat> = {
+  de: new Intl.NumberFormat('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+  en: new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+};
 
-const NUMBER_INT_FMT = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
+const NUMBER_INT_FMT: Record<FormulaLocale, Intl.NumberFormat> = {
+  de: new Intl.NumberFormat('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+  en: new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+};
 
-const NUMBER_DEC2_FMT = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const NUMBER_DEC2_FMT: Record<FormulaLocale, Intl.NumberFormat> = {
+  de: new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  en: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+};
 
-const PERCENT_FMT = new Intl.NumberFormat('en-US', {
-  style: 'percent',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
+const PERCENT_FMT: Record<FormulaLocale, Intl.NumberFormat> = {
+  de: new Intl.NumberFormat('de-DE', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  en: new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+};
 
 export function isFormulaErrorValue(val: unknown): boolean {
   return (
@@ -223,7 +222,7 @@ export function formatEvaluatedValue(
         break;
       }
       case 'percent':
-        display = PERCENT_FMT.format(val);
+        display = PERCENT_FMT[locale].format(val);
         break;
       case 'scientific': {
         const exp = val.toExponential(decimals ?? 2).replace('e', 'E');
@@ -251,10 +250,10 @@ export function formatEvaluatedValue(
       case 'number':
         display =
           decimals === 0
-            ? NUMBER_INT_FMT.format(val)
+            ? NUMBER_INT_FMT[locale].format(val)
             : decimals === 2
-              ? NUMBER_DEC2_FMT.format(val)
-              : NUMBER_FMT.format(val);
+              ? NUMBER_DEC2_FMT[locale].format(val)
+              : NUMBER_FMT[locale].format(val);
         break;
       case 'date':
         display = formatDateValue(val, locale);
@@ -266,11 +265,11 @@ export function formatEvaluatedValue(
         display = formatTimeValue(val, locale);
         break;
       case 'general':
-      default:
-        display = Number.isInteger(val)
-          ? String(val)
-          : String(Number(val.toFixed(6)));
+      default: {
+        const text = String(Number(val.toPrecision(15)));
+        display = locale === 'de' ? text.replace('.', ',') : text;
         break;
+      }
     }
     return { display, isError: false, isNumeric: true };
   }
@@ -289,7 +288,12 @@ export function formatEvaluatedValue(
   return { display: String(val), isError: false, isNumeric: false };
 }
 
-export function parseUserInput(raw: string): string | number | boolean | null {
+const DE_DECIMAL_NUMBER = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+(?:[eE][+-]?\d+)?$/;
+const DE_LEADING_DECIMAL = /^-?,\d+(?:[eE][+-]?\d+)?$/;
+const DE_THOUSANDS_INT = /^-?\d{1,3}(?:\.\d{3}){2,}$/;
+const DE_PERCENT_INPUT = /^-?(?:(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?|,\d+)\s*%$/;
+
+export function parseUserInput(raw: string, locale: FormulaLocale = 'en'): string | number | boolean | null {
   if (raw === '') return null;
   if (raw.startsWith('=')) return raw;
   const upper = raw.trim().toUpperCase();
@@ -299,6 +303,19 @@ export function parseUserInput(raw: string): string | number | boolean | null {
   if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
     const num = Number(trimmed);
     if (Number.isFinite(num)) return num;
+  }
+  if (locale === 'de') {
+    if (DE_DECIMAL_NUMBER.test(trimmed) || DE_LEADING_DECIMAL.test(trimmed)) {
+      const num = Number(trimmed.replace(/\./g, '').replace(',', '.'));
+      if (Number.isFinite(num)) return num;
+    }
+    if (DE_THOUSANDS_INT.test(trimmed)) {
+      const num = Number(trimmed.replace(/\./g, ''));
+      if (Number.isFinite(num)) return num;
+    }
+    if (DE_PERCENT_INPUT.test(trimmed)) {
+      return trimmed.replace(/\s+/g, '').replace(/\./g, '').replace(',', '.');
+    }
   }
   return raw;
 }

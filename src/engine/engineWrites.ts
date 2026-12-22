@@ -105,7 +105,7 @@ export class EngineWrites {
       const sheetId = this.host.sheetId(sheetIndex);
       this.host.fitSheet(sheetIndex, sheetId, maxRow + 1, maxCol + 1);
       for (const update of updates) {
-        const content = parseUserInput(toCanonicalFormula(update.raw));
+        const content = parseUserInput(toCanonicalFormula(update.raw, this.host.locale()), this.host.locale());
         this.host.hf().setCellContents(
           { sheet: sheetId, row: update.row, col: update.col },
           [[content]]
@@ -149,7 +149,8 @@ export class EngineWrites {
           startRow,
           startCol,
           tsvText,
-          (rows, cols) => this.host.fitSheet(sheetIndex, sheetId, rows, cols)
+          (rows, cols) => this.host.fitSheet(sheetIndex, sheetId, rows, cols),
+          this.host.locale()
         );
       }
     );

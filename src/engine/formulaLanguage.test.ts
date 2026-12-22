@@ -119,3 +119,99 @@ describe('a language switch', () => {
     }
   });
 });
+
+describe('German decimal commas in formulas and values (#24, #25)', () => {
+  it('evaluates German formulas with decimal commas and displays them localized (#24)', () => {
+    const engine = new WorkbookEngine('de');
+    engine.initEmpty('Sheet1');
+    try {
+      engine.setCellInput(0, 0, 0, '10');
+      engine.setCellInput(0, 1, 0, '20');
+      engine.setCellInput(0, 2, 0, '30');
+
+      engine.setCellInput(0, 0, 1, '=RUNDEN(1,005;2)');
+      engine.setCellInput(0, 1, 1, '=TEXT(0,5;"0%")');
+      engine.setCellInput(0, 2, 1, '=INT(-2,5)');
+      engine.setCellInput(0, 3, 1, '=A1*1,19');
+      engine.setCellInput(0, 4, 1, '=SUMME(A1:A3)+0,5');
+      engine.setCellInput(0, 5, 1, '=RUNDEN(2.5;0)');
+
+      expect(engine.getEvaluatedValue(0, 0, 1)).toBe(1.01);
+      expect(engine.getEvaluatedValue(0, 1, 1)).toBe('50%');
+      expect(engine.getEvaluatedValue(0, 2, 1)).toBe(-3);
+      expect(engine.getEvaluatedValue(0, 3, 1)).toBe(11.9);
+      expect(engine.getEvaluatedValue(0, 4, 1)).toBe(60.5);
+      expect(engine.getEvaluatedValue(0, 5, 1)).toBe(3);
+
+      expect(engine.getDisplayInput(0, 0, 1, 'de')).toBe('=RUNDEN(1,005;2)');
+      expect(engine.getDisplayInput(0, 1, 1, 'de')).toBe('=TEXT(0,5;"0%")');
+      expect(engine.getDisplayInput(0, 2, 1, 'de')).toBe('=GANZZAHL(-2,5)');
+      expect(engine.getDisplayInput(0, 3, 1, 'de')).toBe('=A1*1,19');
+      expect(engine.getDisplayInput(0, 4, 1, 'de')).toBe('=SUMME(A1:A3)+0,5');
+
+      // Canonical storage and XLSX export keep dot decimals and English function names.
+      expect(engine.getRawInput(0, 0, 1)).toBe('=ROUND(1.005,2)');
+      const sheet = XLSX.read(toBuffer(buildXlsxBytes(engine, ['Sheet1']))).Sheets.Sheet1;
+      expect(sheet.B1?.f).toBe('ROUND(1.005,2)');
+
+      // Switching to English shows canonical English formulas.
+      engine.setLocale('en');
+      expect(engine.getDisplayInput(0, 0, 1, 'en')).toBe('=ROUND(1.005,2)');
+      expect(engine.getDisplayInput(0, 2, 1, 'en')).toBe('=INT(-2.5)');
+    } finally {
+      engine.destroy();
+    }
+  });
+
+  it('parses German decimal commas, grouping, and percents into numbers and formats them in German (#25)', () => {
+    const engine = new WorkbookEngine('de');
+    engine.initEmpty('Sheet1');
+    try {
+      const inputs = ['2,50', '2.5', '1.234,50', '1234.50', '10%', '3,5%'];
+      inputs.forEach((raw, row) => engine.setCellInput(0, row, 0, raw));
+
+      engine.setCellInput(0, 0, 1, '=A1*2');
+      engine.setCellInput(0, 1, 1, '=SUMME(A1:A6)');
+      engine.setCellInput(0, 2, 1, '=ANZAHL(A1:A6)');
+
+      expect(engine.getEvaluatedValue(0, 0, 0)).toBe(2.5);
+      expect(engine.getEvaluatedValue(0, 2, 0)).toBe(1234.5);
+      expect(engine.getEvaluatedValue(0, 5, 0)).toBe(0.035);
+      expect(engine.getEvaluatedValue(0, 0, 1)).toBe(5);
+      expect(engine.getEvaluatedValue(0, 1, 1)).toBeCloseTo(2474.135, 10);
+      expect(engine.getEvaluatedValue(0, 2, 1)).toBe(6);
+
+      expect(engine.cellDisplay(0, 0, 0)).toBe('2,5');
+      expect(engine.cellDisplay(0, 2, 0)).toBe('1234,5');
+      expect(engine.cellDisplay(0, 5, 0)).toBe('3,5\u00a0%');
+      expect(engine.getDisplayInput(0, 0, 0, 'de')).toBe('2,5');
+
+      // Formatted numbers and percents use German grouping and decimal comma.
+      engine.setCellInput(0, 6, 0, '1234,5');
+      engine.setCellInput(0, 7, 0, '-2500');
+      engine.setCellInput(0, 8, 0, '0,157');
+      engine.updateRangeStyle(0, { start: { row: 6, col: 0 }, end: { row: 6, col: 0 } }, { numFmt: 'number' });
+      engine.updateRangeStyle(0, { start: { row: 7, col: 0 }, end: { row: 7, col: 0 } }, { numFmt: 'number', decimals: 0 });
+      engine.updateRangeStyle(0, { start: { row: 8, col: 0 }, end: { row: 8, col: 0 } }, { numFmt: 'percent' });
+
+      expect(engine.cellDisplay(0, 6, 0)).toBe('1.234,5');
+      expect(engine.cellDisplay(0, 7, 0)).toBe('-2.500');
+      expect(engine.cellDisplay(0, 8, 0)).toBe('15,7\u00a0%');
+
+      // Switching back to English formats with English grouping and decimal point.
+      engine.setLocale('en');
+      expect(engine.cellDisplay(0, 0, 0)).toBe('2.5');
+      expect(engine.cellDisplay(0, 6, 0)).toBe('1,234.5');
+      expect(engine.cellDisplay(0, 7, 0)).toBe('-2,500');
+      expect(engine.cellDisplay(0, 8, 0)).toBe('15.7%');
+
+      // German pasteBlock also parses German decimal numbers and formulas.
+      engine.setLocale('de');
+      engine.pasteBlock(0, 10, 0, '4,25\t=A11*1,2');
+      expect(engine.getEvaluatedValue(0, 10, 0)).toBe(4.25);
+      expect(engine.getEvaluatedValue(0, 10, 1)).toBeCloseTo(5.1, 10);
+    } finally {
+      engine.destroy();
+    }
+  });
+});
