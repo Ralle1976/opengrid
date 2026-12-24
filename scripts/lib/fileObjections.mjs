@@ -5,9 +5,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ARTIFACTS_DIR, check } from './harness.mjs';
-import { activeCell, cell } from './grid.mjs';
+import { ERROR_PREFIX, activeCell, cell, cellTexts } from './grid.mjs';
 import { downloadFromClick, longTasks, longest, watchLongTasks, zipEntry } from './downloads.mjs';
-import { buildReference, csvOf, rawInputsFromWorkbook } from './reference.mjs';
+import { buildReference, rawInputsFromWorkbook } from './reference.mjs';
 import { checkCsv, checkOds, checkXlsx } from './fileChecks.mjs';
 import {
   LEDGER,
@@ -102,7 +102,12 @@ async function downloadsAreWorkbooks(page, files) {
   const ods = checkOds(files.ods.bytes, expected);
   const sheet = SAMPLE.find((entry) => entry.tab === files.csv.sheet);
   check(sheet, `The CSV was exported from "${files.csv.sheet}", a sheet the sample does not have`);
-  checkCsv(files.csv.bytes, csvOf(reference, reference.sheet(sheet.tab), sheet.rows, sheet.cols));
+  // The sheet the .csv came from, as it stands on the screen: the file has to carry it.
+  await openSheet(page, sheet.tab);
+  const shown = (await cellTexts(page, sheet.rows, sheet.cols)).map((line) =>
+    line.map((text) => text.replace(ERROR_PREFIX, ''))
+  );
+  checkCsv(files.csv.bytes, shown, reference, reference.sheet(sheet.tab), sheet.rows, sheet.cols);
   // Left alone with each file, the reference engine has to reproduce what the grid showed.
   for (const book of [xlsx.book, ods.book]) {
     const replay = buildReference(rawInputsFromWorkbook(book));

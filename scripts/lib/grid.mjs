@@ -111,7 +111,10 @@ export async function rowsFrom(page, col, rows) {
   return rows.map(([row]) => (shown[row] ?? []).slice(col, col + width));
 }
 
-/** Where the cursor is, read from the grid itself: { row, col }, counted from 0. */
+/**
+ * Where the cursor is, read from the grid itself: { row, col }, counted from 0. The numbers are the
+ * sheet's, not the view's: behind a hidden column the third of the sheet is the second one rendered.
+ */
 export function activeCell(page) {
   return page.evaluate(() => {
     const el = document.querySelector('.og-cell.is-active');
@@ -127,6 +130,21 @@ export function activeCell(page) {
       row: Number(row.getAttribute('aria-rowindex')) - 1,
       col: [...row.querySelectorAll('[role="gridcell"]')].indexOf(el),
     };
+  });
+}
+
+/**
+ * The column the cursor stands on, the way the view counts it: over the cells the grid renders.
+ * The row of a frozen column stays in the row it belongs to, so a hidden column is the only one
+ * that makes the sheet's column and the view's column differ. A merged block counts as the one
+ * cell it is drawn as, so behind it the view's column is smaller than the sheet's.
+ */
+export function placed(page) {
+  return page.evaluate(() => {
+    const el = document.querySelector('.og-cell.is-active');
+    const row = el?.closest('tr');
+    if (!el || !row) return -1;
+    return [...row.querySelectorAll('[role="gridcell"]')].indexOf(el);
   });
 }
 

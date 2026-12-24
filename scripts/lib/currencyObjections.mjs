@@ -10,12 +10,17 @@ import { ARTIFACTS_DIR, check } from './harness.mjs';
 import { cellText } from './grid.mjs';
 import { downloadFromClick, zipEntry } from './downloads.mjs';
 
+// The codes the file brings: whole yen, and a pound with its decimals. The export writes the very
+// code back, so the check asks for these two and never for another spelling (#56).
+const YEN_FORMAT = '[$¥-411]#,##0';
+const POUND_FORMAT = '[$£-809]#,##0.00';
+
 /** A workbook that carries a yen and a pound the way Excel wrote them. */
 function foreignWorkbook() {
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([[1234.5], [99.5]]);
-  ws['A1'].z = '[$¥-411]#,##0';
-  ws['A2'].z = '[$£-809]#,##0.00';
+  ws['A1'].z = YEN_FORMAT;
+  ws['A2'].z = POUND_FORMAT;
   XLSX.utils.book_append_sheet(wb, ws, 'Money');
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 }
@@ -40,8 +45,9 @@ async function foreignMoneySurvives(page) {
     page.locator('button[title="Export workbook as XLSX"]').click()
   );
   const styles = zipEntry(bytes, 'xl/styles.xml');
-  check(styles?.includes('[$¥-411]#,##0.00'), 'The export of the yen lost its format code');
-  check(styles?.includes('[$£-809]#,##0.00'), 'The export of the pound lost its format code');
+  // The attribute as a whole: the code of the whole yen is the start of the same code with decimals.
+  check(styles?.includes(`formatCode="${YEN_FORMAT}"`), `The export of the yen lost its format code ${YEN_FORMAT}`);
+  check(styles?.includes(`formatCode="${POUND_FORMAT}"`), `The export of the pound lost its format code ${POUND_FORMAT}`);
 
   return 'a foreign file keeps its yen and its pound in the grid — whole amounts of yen, two decimals of the pound — and the export names both moneys again in its styles part';
 }

@@ -151,6 +151,28 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
   standing; the copy the menu takes holds to the shown rows as the keys do. Both are
   held by tests in the running app. (`src/App.filter.test.tsx`)
 
+- **The gates ask the export of a foreign file for the codes the file brought (#56).** The
+  visual proof and the buyer veto (BV-12) wrote whole yen (`[$¥-411]#,##0`) into their file
+  and then looked for `[$¥-411]#,##0.00` in the export, so both gates failed on an export
+  that had kept the file's code. Both now ask for the very codes their file brings, matched
+  as the whole attribute, and a test holds the round trip of both codes under the German and
+  the English interface. (`src/engine/io/currencyRoundtrip.test.ts`)
+
+- **The gate of the hidden columns asks the view where the cursor stands.** It compared the
+  place of the cursor in its row with the column of the sheet, and the sheet counts a hidden
+  column with the rest; since the helper of the grid began to read the sheet's own
+  coordinates, the gate failed on a cursor that stood where it should. The gate now asks the
+  view, over the cells the grid renders, and the two readings stand side by side in the
+  helper of the grid. (`scripts/lib/hiddenObjections.mjs`, `scripts/lib/grid.mjs`)
+
+- **The gate of the .csv asks for the sheet as the sheet shows it.** The export writes the money
+  and the percent as the sheet dresses them (`$4,200.00`, `6.0%`), and the gate compared the
+  file with the plain numbers of the reference engine — it has stood no chance since the export
+  learned to dress its numbers. It now reads the fields of the file and holds every one of them
+  against the text the sheet shows, and against the value the reference engine holds for that
+  cell; it counts the fields and the rows, so a file that loses a field is still seen.
+  (`scripts/lib/reference.mjs`, `scripts/lib/fileChecks.mjs`, `scripts/lib/fileObjections.mjs`)
+
 ## [0.3.0] — shipped baseline
 
 The state `main` serves: the cut that waits for its paste with the marching outline,
