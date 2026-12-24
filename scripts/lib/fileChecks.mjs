@@ -5,7 +5,7 @@
 import XLSX from 'xlsx';
 import { check } from './harness.mjs';
 import { ZIP_MAGIC, zipEntry } from './downloads.mjs';
-import { address, parseUserInput } from './reference.mjs';
+import { address, csvDisagreements, parseUserInput } from './reference.mjs';
 
 const ODS_MIMETYPE = 'application/vnd.oasis.opendocument.spreadsheet';
 
@@ -88,12 +88,15 @@ export function checkOds(bytes, { tabNames, raw }) {
   return { formulas: checkCells(book, tabNames, raw, '.ods'), book };
 }
 
-/** The .csv of the active sheet: exactly its evaluated values, row by row. */
-export function checkCsv(bytes, expected) {
-  const text = bytes.toString('utf8');
+/**
+ * The .csv of the active sheet: it has to carry the sheet as the sheet shows it — every field
+ * the text of its cell, every row of the file a row of the sheet — and every field has to hold
+ * the value the reference engine holds for that cell.
+ */
+export function checkCsv(bytes, shown, reference, sheet, rows, cols) {
+  const problems = csvDisagreements(bytes.toString('utf8'), shown, reference, sheet, rows, cols);
   check(
-    text === expected,
-    `The .csv download differs from the sheet's values: ${JSON.stringify(text.slice(0, 120))} instead of ` +
-      JSON.stringify(expected.slice(0, 120))
+    problems.length === 0,
+    `The .csv download differs from the sheet:\n      ${problems.slice(0, 6).join('\n      ')}`
   );
 }

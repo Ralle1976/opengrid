@@ -90,20 +90,100 @@ export function disagreements(texts, reference, sheet, rows, cols) {
   return problems;
 }
 
-/** The CSV export of a rectangle: its evaluated values, one line per row, no quoting rules of its own. */
-export function csvOf(reference, sheet, rows, cols) {
-  const lines = [];
-  for (let r = 0; r < rows; r++) {
-    const line = [];
-    for (let c = 0; c < cols; c++) {
-      const value = reference.valueAt(sheet, r, c);
-      if (value === null || value === undefined) line.push('');
-      else if (typeof value === 'boolean') line.push(String(value).toUpperCase());
-      else line.push(String(value));
+/**
+ * The rows of a .csv, one field after the other: the quoting rules of the format, not the ones
+ * of the app — a field in quotes keeps its commas and its line breaks, and a doubled quote
+ * inside it is one quote.
+ */
+function csvRows(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch !== '"') {
+        field += ch;
+        i += 1;
+        continue;
+      }
+      if (text[i + 1] === '"') {
+        field += '"';
+        i += 2;
+        continue;
+      }
+      quoted = false;
+      i += 1;
+      continue;
     }
-    lines.push(line.join(','));
+    if (ch === '"' && field === '') {
+      quoted = true;
+      i += 1;
+      continue;
+    }
+    if (ch === ',') {
+      row.push(field);
+      field = '';
+      i += 1;
+      continue;
+    }
+    if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+      i += 1;
+      continue;
+    }
+    if (ch === '\r') {
+      i += 1;
+      continue;
+    }
+    field += ch;
+    i += 1;
   }
-  return `${lines.join('\n')}\n`;
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/**
+ * Why the fields of a .csv and the sheet behind them disagree; null when they say the same
+ * thing. A field has to carry the very text the sheet shows — the money of the sheet, the
+ * percent of the sheet — and it has to hold the value the reference engine holds for that
+ * cell. The apostrophe of the injection guard may stand in front of the text.
+ */
+export function csvDisagreements(text, shown, reference, sheet, rows, cols) {
+  const problems = [];
+  const fields = csvRows(text);
+  if (fields.length !== rows) {
+    problems.push(`the file holds ${fields.length} rows instead of ${rows}`);
+  }
+  for (let r = 0; r < rows; r++) {
+    const line = fields[r] ?? [];
+    if (line.length !== cols) {
+      problems.push(`${address(r, 0)}: the row holds ${line.length} fields instead of ${cols}`);
+      continue;
+    }
+    for (let c = 0; c < cols; c++) {
+      const field = line[c];
+      const onScreen = shown[r]?.[c] ?? '';
+      const bare = field === onScreen ? field : field.replace(/^'/, '');
+      if (bare !== onScreen) {
+        problems.push(
+          `${address(r, c)}: the file holds ${JSON.stringify(field)} instead of ${JSON.stringify(onScreen)}`
+        );
+        continue;
+      }
+      const why = displayMismatch(bare, reference.valueAt(sheet, r, c));
+      if (why) problems.push(`${address(r, c)}: ${why}`);
+    }
+  }
+  return problems;
 }
 
 function rowsOf(sheet) {

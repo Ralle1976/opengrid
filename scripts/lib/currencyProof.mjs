@@ -9,6 +9,11 @@ import { ARTIFACTS_DIR, check } from './harness.mjs';
 import { cellText } from './grid.mjs';
 import { downloadFromClick, zipEntry } from './downloads.mjs';
 
+// The codes the file brings: whole yen, and a pound with its decimals. The export writes the very
+// code back, so the check asks for these two and never for another spelling (#56).
+const YEN_FORMAT = '[$¥-411]#,##0';
+const POUND_FORMAT = '[$£-809]#,##0.00';
+
 /**
  * Builds the foreign workbook, imports it through the file input, and takes the picture of the
  * grid that shows both moneys. `shoot` takes the pictures; `prefix` and `stage` name them.
@@ -17,8 +22,8 @@ export async function currencyProof(page, shoot, prefix, stage) {
   const file = path.join(ARTIFACTS_DIR, 'foreign-currency-proof.xlsx');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([[1234.5], [99.5]]);
-  ws['A1'].z = '[$¥-411]#,##0';
-  ws['A2'].z = '[$£-809]#,##0.00';
+  ws['A1'].z = YEN_FORMAT;
+  ws['A2'].z = POUND_FORMAT;
   XLSX.utils.book_append_sheet(wb, ws, 'Money');
   fs.writeFileSync(file, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
 
@@ -35,7 +40,8 @@ export async function currencyProof(page, shoot, prefix, stage) {
     page.locator('button[title="Export workbook as XLSX"]').click()
   );
   const styles = zipEntry(bytes, 'xl/styles.xml');
-  check(styles?.includes('[$¥-411]#,##0.00'), `${stage}: the export of the yen lost its format code`);
-  check(styles?.includes('[$£-809]#,##0.00'), `${stage}: the export of the pound lost its format code`);
+  // The attribute as a whole: the code of the whole yen is the start of the same code with decimals.
+  check(styles?.includes(`formatCode="${YEN_FORMAT}"`), `${stage}: the export of the yen lost its format code ${YEN_FORMAT}`);
+  check(styles?.includes(`formatCode="${POUND_FORMAT}"`), `${stage}: the export of the pound lost its format code ${POUND_FORMAT}`);
   return `${stage}: the yen and the pound of a foreign file stand in the grid as the file named them, and the export names both moneys again`;
 }

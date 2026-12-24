@@ -4,7 +4,7 @@
  * does not put the sheet back. Each objection is refuted against the built app.
  */
 import { check } from './harness.mjs';
-import { activeCell, cell, cellText } from './grid.mjs';
+import { cell, cellText, placed } from './grid.mjs';
 import { LEDGER_TOTAL } from './sample.mjs';
 
 const COL_HEAD = '.og-col-header';
@@ -46,9 +46,13 @@ async function hiddenByHand(page) {
     (await named(page)) === 'C3',
     `After the right arrow the cursor stands on "${await named(page)}" instead of C3, so it rested inside the hidden column`
   );
+  // The cell carries the sheet's third column; the view counts the cells it renders, and B is not among them.
+  const place = await placed(page);
   check(
-    (await activeCell(page))?.col === 1,
-    'The cursor on C3 is not the second cell of its row as the view counts it'
+    place === 1,
+    place === -1
+      ? 'The grid shows no active cell to count'
+      : `The cursor on C3 is not the second cell of its row as the view counts it, but the ${place + 1}.`
   );
 
   // The marker on the head in front of the hidden run brings column B back, content included.
