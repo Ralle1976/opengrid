@@ -230,8 +230,8 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     id: 'formula-injection',
     term: { en: 'Formula injection', de: 'Formel-Injektion' },
     text: {
-      en: 'A cell whose text starts with =, +, - or @ and would act as a formula in another program. A CSV export writes it as harmless text.',
-      de: 'Eine Zelle, deren Text mit =, +, - oder @ beginnt und in einem anderen Programm als Formel wirken würde. Ein CSV-Export schreibt sie als harmlosen Text.',
+      en: 'A cell whose text starts with =, +, - or @ and would act as a formula in another program. A CSV export prefixes it with an apostrophe as harmless text, and re-importing that CSV in OpenGrid strips the apostrophe back.',
+      de: 'Eine Zelle, deren Text mit =, +, - oder @ beginnt und in einem anderen Programm als Formel wirken würde. Ein CSV-Export setzt ein Apostroph davor und schreibt sie als harmlosen Text; beim erneuten CSV-Import in OpenGrid wird es wieder entfernt.',
     },
   },
   {

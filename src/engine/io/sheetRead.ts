@@ -18,6 +18,7 @@ import { date1904To1900, parseDateInput } from '../dateFormat';
 import { sheetSizeProblem } from '../limits';
 import { clampRowHeight } from '../rowHeights';
 import { currencyCodeFromExcelFormat, excelFormatToNumFmt, normalizeImportedFormula } from './formats';
+import { FORMULA_PREFIX } from './csv';
 import { ImportError } from './errors';
 import { inspectFormula } from './formulaSafety';
 import type { OdsSheetExtras } from './odsStyles';
@@ -263,6 +264,14 @@ export function readSheet(
       // The file's own styles part knows more than the library hands over; it comes first.
       const style: CellStyle = { ...(styles[key] ?? {}) };
       if (inText && cell && !cell.f) {
+        if (
+          (cell.t === 's' || cell.t === 'str') &&
+          typeof rawVal === 'string' &&
+          rawVal.startsWith("'") &&
+          FORMULA_PREFIX.test(rawVal.slice(1))
+        ) {
+          rawVal = rawVal.slice(1);
+        }
         const rawText = typeof cell.w === 'string' ? cell.w : typeof rawVal === 'string' ? rawVal : '';
         const parsedTextNum = textLocale ? parseTextLocaleValue(rawText, textLocale) : null;
         if (parsedTextNum) {

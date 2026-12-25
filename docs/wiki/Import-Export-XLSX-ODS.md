@@ -23,7 +23,7 @@ A text file needs no delimiter or encoding prompt: the separator and the encodin
 
 ## What travels
 
-Formulas arrive with their results, and with them the formats, the conditional rules and the charts. Frozen rows and columns travel in both formats on export and return on `.ods` import (`.xlsx` freeze panes are written on export, not yet read back on import). On export, formulas travel with their evaluated result, formats and rules stay as they were within OpenGrid's supported kinds, and a cell whose text could act as a command in another program is written as plain text in CSV.
+Formulas arrive with their results, and with them the formats, the conditional rules and the charts. Frozen rows and columns travel in both formats on export and return on both `.xlsx` and `.ods` import. On export, formulas travel with their evaluated result, formats and rules stay as they were within OpenGrid's supported kinds, and a cell whose text could act as a command in another program is written as plain text in CSV.
 
 Charts travel in OpenGrid's own namespace inside `.xlsx` and `.ods`. An Excel-native chart object from a foreign file is not read back, and OpenGrid charts do not appear as chart objects in Excel or Calc. The definition of a pivot table travels the same way, in the `og:pivot` namespace.
 
@@ -38,12 +38,9 @@ Validation rules, comments, hyperlinks and sheet protection that a file brings a
 
 - **Workbook replacement & undo:** A successful import replaces the open workbook without a confirmation prompt and resets the undo history (`Undo` is disabled afterwards). A refused import leaves the open workbook and its undo history unchanged.
 - **Sheet renaming on import:** Sheet names longer than 31 characters, with leading or trailing spaces, or containing `\ / ? * [ ] :` are sanitized on import; defined names that point to the original sheet name are not rewritten automatically and evaluate as `#REF!`.
-- **CSV & delimited text:** Delimited text imports detect separator and encoding automatically, but locale-formatted numbers with decimal commas (such as German `2,50`) and bare date strings are not automatically localized as German numbers or Excel date serials. CSV export writes the active sheet's raw evaluated values (rather than formatted display strings) and prepends an apostrophe to text starting with `=`, `+`, `-`, `@`, tab or carriage return.
+- **CSV & delimited text:** Delimited text imports detect separator and encoding automatically, including German decimal commas, thousands dots, percentages, ISO dates/times, and German `DD.MM.YYYY` text dates (parsed into Excel date serials with date formatting). CSV export writes the active sheet's formatted display text and prepends an apostrophe to string values starting with `=`, `+`, `-`, `@` (with optional leading whitespace), tab, carriage return, or newline; re-importing such a CSV inside OpenGrid removes that leading apostrophe so the cell value round-trips unchanged.
 - **XLSX & ODS round-trip differences:**
-  - Frozen rows and columns return on `.ods` import; `.xlsx` freeze panes are written on export, not yet restored on import.
   - `.ods` export does not write page setup (`pageMargins` / `pageSetup`).
-  - Hidden and very-hidden sheets are shown on import rather than kept hidden.
-  - The `.xlsx` 1904 date system (`date1904`) is not converted on import.
   - Number formats are mapped to OpenGrid's built-in format kinds; custom format strings outside those kinds are simplified, and numbers round-tripped through serialization can be rounded around 11 significant digits.
   - Text cells whose content looks numeric or formula-like, error constants (`#DIV/0!`, `#N/A`, etc.), and `.xlsx` formula cells without a cached value may be re-typed or dropped depending on what the file carries.
   - Certain `.xlsx` data-validation list rules from foreign workbooks may keep literal outer quotes or shift column alignment.
@@ -69,7 +66,7 @@ Validation rules, comments, hyperlinks and sheet protection that a file brings a
 | --- | --- | --- | --- |
 | Print and page setup | A form sets the orientation, the paper, the margins, the scaling and the print area of the active sheet, and then opens the print dialog of the browser. | Ctrl+P, and the printer button in the top bar | `Ctrl+P` |
 | Import a file | The top bar opens .xlsx, .ods, .csv and delimited text. The file is read in this browser and goes no further; nothing is uploaded. A file is read by its bytes, not by its name, and one that is too large or unsafe is refused with a message that names the reason, before the open workbook changes. | Import in the top bar, and Ctrl+K | — |
-| Export as XLSX, ODS or CSV | The top bar writes the workbook as an Excel file or an OpenDocument file, or the active sheet as CSV. Formulas travel with their result, formats and rules stay as they were, and a cell whose text could act as a command in another program is written as plain text. | Export in the top bar | — |
+| Export as XLSX, ODS or CSV | The top bar writes the workbook as an Excel file or an OpenDocument file, or the active sheet as CSV. Formulas travel with their result, formats and rules stay as they were, and a cell whose text could act as a command in another program is prefixed with an apostrophe in CSV (which OpenGrid strips again on re-import). | Export in the top bar | — |
 <!-- opengrid:features:end -->
 
 ## Shown in the walkthrough

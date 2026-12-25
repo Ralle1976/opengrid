@@ -18,7 +18,7 @@ jobs:
       # CI never launches a browser, so `npm ci` must not download Chromium.
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
-      # Full history: the hygiene scan diffs every commit (`git log --all -p`), which a shallow clone hides.
+      # Full history: the hygiene scan diffs published history and HEAD (`git log --remotes HEAD -p`), which a shallow clone hides.
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0

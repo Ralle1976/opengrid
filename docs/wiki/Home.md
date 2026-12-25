@@ -43,7 +43,7 @@ OpenGrid (`v0.3.0`) is a local-first, clean-room spreadsheet workbench built wit
 | **Print** | A print and page-setup dialog (`Ctrl+P`, the print menu, the palette) controlling orientation, paper size, margins, scaling/fit-to-page, and print area with print CSS that puts the sheet — and only the sheet — on the paper |
 | **Two languages** | A `DE \| EN` switch in the top bar: the interface, the formula names and autocomplete, the function guide and the currency follow it. The choice persists across sessions |
 
-Most sheet features survive a reload (when you keep a local copy), an `.xlsx` round trip and an `.ods` round trip; current format and round-trip limits (such as `.xlsx` freeze-pane import, ODS page setup, hidden sheets, and 1904 dates) are listed in [Import and export: XLSX and ODS](Import-Export-XLSX-ODS.md#known-limits). The limits: 10,000 rows, 256 columns and 100,000 cells per sheet, 100 sheets per workbook, 16 MiB per imported file.
+Most sheet features survive a reload (when you keep a local copy), an `.xlsx` round trip and an `.ods` round trip; current format and round-trip limits (such as ODS page setup) are listed in [Import and export: XLSX and ODS](Import-Export-XLSX-ODS.md#known-limits). The limits: 10,000 rows, 256 columns and 100,000 cells per sheet, 100 sheets per workbook, 16 MiB per imported file.
 
 ## Walkthroughs
 
