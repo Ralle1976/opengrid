@@ -86,10 +86,12 @@ describe('what an export says of what it kept out of the file', () => {
     );
   });
 
-  it('speaks of many as many, naming them', () => {
+  it('speaks of many as many, naming the first of them and leaving the rest behind a mark (#61)', () => {
     expect(exportSaid({ keptCells: 2, keptNames: ['Call', 'Feed'] }, t)).toBe(
-      'export.kept {"n":2} export.keptNames {"names":"Call, Feed"}'
+      'export.kept {"n":2} export.keptNames {"n":2,"names":"Call, Feed"}'
     );
+    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    expect(exportSaid({ keptCells: 0, keptNames: names }, t)).toBe('export.keptNames {"n":7,"names":"A, B, C, D, E …"}');
   });
 });
 

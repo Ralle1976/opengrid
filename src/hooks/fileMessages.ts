@@ -38,6 +38,8 @@ export function exportSaid(told: ExportTold, t: FileTexts): string {
   if (told.keptCells === 1) said.push(t('export.keptOne'));
   if (told.keptCells > 1) said.push(t('export.kept', { n: told.keptCells }));
   if (told.keptNames.length === 1) said.push(t('export.keptNamesOne', { names: told.keptNames[0] }));
-  if (told.keptNames.length > 1) said.push(t('export.keptNames', { names: told.keptNames.join(', ') }));
+  if (told.keptNames.length > 1) {
+    said.push(t('export.keptNames', { n: told.keptNames.length, names: firstNames(told.keptNames) }));
+  }
   return said.join(' ');
 }

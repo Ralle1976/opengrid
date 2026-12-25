@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from '../workbookEngine';
+import { DDE } from './formulaGuardFixture';
 import { buildCsvString, parseWorkbookBuffer } from './index';
 import { textBytes, toBuffer } from './testFixtures';
 
@@ -151,5 +152,40 @@ describe('CSV date and time import formatting (#33)', () => {
     expect(deEngine.cellDisplay(0, 2, 1)).toBe('15.03.2024 10:30');
     expect(deEngine.cellDisplay(0, 1, 2)).toBe('14:30');
     deEngine.destroy();
+  });
+});
+
+describe('CSV import takes off the apostrophe the export put before formula-like text (#58)', () => {
+  // Opens what the export wrote.
+  const reopened = (csv: string): WorkbookEngine => {
+    const engine = new WorkbookEngine();
+    engine.loadSheets(parseWorkbookBuffer(toBuffer(textBytes(csv)), 'again.csv'));
+    return engine;
+  };
+
+  it('shows formula-like text after a round trip the way it was typed', () => {
+    const typed = ['+1+1', '-2+3', '@SUM(A1)', '  =cmd', '\t=cmd', '\r=cmd,bad', '+', '-'];
+    const engine = reopened(csvOf(typed));
+    expect(typed.map((_, col) => engine.cellDisplay(0, 0, col))).toEqual(typed);
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe('+1+1');
+    engine.destroy();
+  });
+
+  it('keeps an apostrophe that is part of the text', () => {
+    // A leading apostrophe is the sign of text in the grid, so the first text is typed with two.
+    const engine = reopened(csvOf(["''Twas the night", "it's"]));
+    expect(engine.cellDisplay(0, 0, 0)).toBe("'Twas the night");
+    expect(engine.cellDisplay(0, 0, 1)).toBe("it's");
+    engine.destroy();
+  });
+
+  it('reads a marked field that would call a program like the bare one, and names it in the notice', () => {
+    const table = (note: string) =>
+      parseWorkbookBuffer(toBuffer(textBytes(`Name,Note\nEve,${note}\n`)), 'call.csv')[0];
+    const bare = table(`=${DDE}`);
+    const marked = table(`'=${DDE}`);
+    expect(marked.unsafeCells).toEqual(bare.unsafeCells);
+    expect(marked.unsafeCells).toHaveLength(1);
+    expect(marked.data[1][1]).toBe(bare.data[1][1]);
   });
 });

@@ -34,7 +34,7 @@ export const dataDe: Record<keyof typeof dataEn, string> = {
   'import.reachingName': 'Der Name „{names}“ der Datei wurde nicht übernommen, denn was er vertritt, reicht aus der Mappe heraus. Formeln, die ihn verwenden, zeigen #NAME?.',
   'export.kept': '{n} Zellen halten Formeln, die aus der Mappe reichen; sie wurden als Text geschrieben.',
   'export.keptOne': '1 Zelle hält eine Formel, die aus der Mappe reicht; sie wurde als Text geschrieben.',
-  'export.keptNames': 'Die Namen {names} wurden nicht in die Datei geschrieben, denn was sie vertreten, reicht aus ihr heraus; Formeln, die sie verwenden, zeigen dort #NAME?.',
+  'export.keptNames': '{n} Namen wurden nicht in die Datei geschrieben, denn was sie vertreten, reicht aus ihr heraus: {names}. Formeln, die sie verwenden, zeigen dort #NAME?.',
   'export.keptNamesOne': 'Der Name {names} wurde nicht in die Datei geschrieben, denn was er vertritt, reicht aus ihr heraus; Formeln, die ihn verwenden, zeigen dort #NAME?.',
 
   'names.listAria': 'Definierte Namen',

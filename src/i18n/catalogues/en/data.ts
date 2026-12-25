@@ -32,7 +32,7 @@ export const dataEn = {
   'import.reachingName': 'The name "{names}" of the file was not taken over, for what it stands for reaches out of the workbook. Formulas that use it show #NAME?.',
   'export.kept': '{n} cells hold formulas that reach out of the workbook; they were written as text.',
   'export.keptOne': '1 cell holds a formula that reaches out of the workbook; it was written as text.',
-  'export.keptNames': 'The names {names} were not written into the file, for what they stand for reaches out of it; formulas that use them show #NAME? there.',
+  'export.keptNames': '{n} names were not written into the file, for what they stand for reaches out of it: {names}. Formulas that use them show #NAME? there.',
   'export.keptNamesOne': 'The name {names} was not written into the file, for what it stands for reaches out of it; formulas that use it show #NAME? there.',
 
   'names.listAria': 'Defined names',

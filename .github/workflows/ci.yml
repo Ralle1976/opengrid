@@ -18,7 +18,7 @@ jobs:
       # CI never launches a browser, so `npm ci` must not download Chromium.
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
-      # Full history: the hygiene scan diffs every commit (`git log --all -p`), which a shallow clone hides.
+      # Full history: the hygiene scan diffs every published commit (`git log --remotes --tags HEAD -p`), which a shallow clone hides.
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
@@ -34,7 +34,7 @@ jobs:
         run: npm run docs:check-drift
       # `npm run proof` and `npm run veto` are deliberately not in CI: they need Chromium and
       # wall-clock budgets, so they stay manual release gates.
-      - name: Zero-Leak Hygiene Guard (worktree + full git history)
+      - name: Zero-Leak Hygiene Guard (worktree + pushed git history)
         run: npm run hygiene
       # Every commit carries a Signed-off-by trailer. Merge commits are left out.
       - name: DCO Sign-Off Check

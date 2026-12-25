@@ -4,14 +4,15 @@
  *
  * Verifies desktop (1440x900) and mobile (390x844) layouts, zero console/page errors,
  * live formula rendering, browser-level .xlsx/.ods export -> re-import roundtrips,
- * a refused damaged import, and the CSV formula-injection guard.
+ * a refused damaged import, and the CSV formula-injection guard with its round trip.
  * Also proves the German interface (locale switch, =summe autocomplete) and the
  * first-visit tour (which every other context has suppressed via the harness).
  * The lists of the top bar are shot while they hang open, on a desktop and on phones.
  * A chart of every kind is added, formatted in place, saved as a picture and carried through
  * a file and back again.
  * The defined names are given to cells from the list beside the Name Box, read in a formula,
- * renamed and asked about before a deletion, and carried through a file and back again.
+ * renamed and asked about before a deletion, and carried through a file and back again; the
+ * notice of an export that leaves out names that reach out counts them and names five.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -281,7 +282,7 @@ async function main() {
           chartPicture,
           phoneChartPicture,
           names:
-            'a name defined from the selection, read in a formula, renamed with a comment, asked about before a deletion on desktop and phone; on a desktop the name carried through an XLSX and an ODS file and back',
+            'a name defined from the selection, read in a formula, renamed with a comment, asked about before a deletion on desktop and phone; on a desktop the name carried through an XLSX and an ODS file and back; an export that leaves out seven reaching names counts them and names five, on desktop and phone',
           deLocaleSwitch: 'de and en persisted in localStorage',
           topBar:
             'one row from 320px to 1440px in English and in German, the lists of the language, the exports and the lesser commands shot open on a desktop, a 390px phone and a 320px phone',

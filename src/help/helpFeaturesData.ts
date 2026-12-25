@@ -214,8 +214,8 @@ export const DATA_FEATURES: readonly HelpFeature[] = [
     status: 'live',
     title: { en: 'Export as XLSX, ODS or CSV', de: 'Export als XLSX, ODS oder CSV' },
     summary: {
-      en: 'The top bar writes the workbook as an Excel file or an OpenDocument file, or the active sheet as CSV. Formulas travel with their result, formats and rules stay as they were, and a cell whose text could act as a command in another program is written as plain text.',
-      de: 'Die obere Leiste schreibt die Arbeitsmappe als Excel-Datei oder OpenDocument-Datei, oder das aktive Blatt als CSV. Formeln reisen mit ihrem Ergebnis mit, Formate und Regeln bleiben, wie sie waren, und eine Zelle, deren Text in einem anderen Programm als Befehl wirken könnte, wird als reiner Text geschrieben.',
+      en: 'The top bar writes the workbook as an Excel file or an OpenDocument file, or the active sheet as CSV. Formulas travel with their result, formats and rules stay as they were, and a cell whose text could act as a command in another program is written as plain text, with an apostrophe that the import takes off again.',
+      de: 'Die obere Leiste schreibt die Arbeitsmappe als Excel-Datei oder OpenDocument-Datei, oder das aktive Blatt als CSV. Formeln reisen mit ihrem Ergebnis mit, Formate und Regeln bleiben, wie sie waren, und eine Zelle, deren Text in einem anderen Programm als Befehl wirken könnte, wird als reiner Text geschrieben, mit einem Apostroph, den der Import wieder abnimmt.',
     },
     where: { en: 'Export in the top bar', de: 'Export in der oberen Leiste' },
     commandIds: ['file.export.xlsx', 'file.export.ods', 'file.export.csv'],

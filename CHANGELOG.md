@@ -146,6 +146,33 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ### Fixed
 
+- **A CSV opened again shows formula-like text the way it was typed (#58).** The export puts an
+  apostrophe before text another spreadsheet would run as a formula; the import of a text table
+  takes that apostrophe off again, so `+1+1` no longer comes back as `'+1+1`. An apostrophe that
+  is part of the text stays; one in front of such a sign cannot be told from the mark and goes,
+  as it does in another spreadsheet. A field so marked that would call a program is read like the
+  bare one and named in the notice. The visual proof opens the exported CSV again.
+  (`src/engine/io/csv.ts`, `src/engine/io/sheetRead.ts`, `src/engine/io/csv.test.ts`,
+  `src/help/helpFeaturesData.ts`, `src/help/helpGlossary.ts`,
+  `docs/wiki/Import-Export-XLSX-ODS.md`, `scripts/lib/fileProof.mjs`)
+
+- **The history gates read what is published or about to be (#60).** `npm run hygiene` and
+  `npm run dco` read the remote-tracking refs, the tags, `HEAD` and the commits the `pre-push`
+  hook hands over, no longer every local branch: a branch that was never pushed blocks no push.
+  (`scripts/zero-leak-guard.mjs`, `scripts/dco-check.mjs`, `.githooks/pre-push`,
+  `src/core/historyGates.test.ts`)
+
+- **The export notice names a count (#61).** Of the names left out of a file it names the first
+  five and says how many there are, the way the import notice does. The visual proof defines
+  seven names that reach out of the workbook and reads the notice, on a desktop and on a phone.
+  (`src/hooks/fileMessages.ts`, `scripts/lib/namesProof.mjs`)
+
+- **The wiki states the limits that remain (#59).** `Import-Export-XLSX-ODS.md` and `Home.md`
+  listed fixed behaviour as limits: freeze panes, hidden sheets, 1904 dates, number formats and
+  precision, text and error cells, validation lists, and defined names after a sheet rename.
+  `src/core/wikiLimits.test.ts` keeps each sentence out of the page, beside the test that
+  proves the behaviour. (`docs/wiki/Import-Export-XLSX-ODS.md`)
+
 - **Copies under the auto-filter keep to the shown rows on every path.** A cut of a
   filtered table moves only the rows the filter shows and leaves the hidden row
   standing; the copy the menu takes holds to the shown rows as the keys do. Both are

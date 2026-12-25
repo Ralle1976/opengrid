@@ -17,6 +17,7 @@ import { styleKey } from '../address';
 import { date1904To1900, parseDateInput } from '../dateFormat';
 import { sheetSizeProblem } from '../limits';
 import { clampRowHeight } from '../rowHeights';
+import { unmarkFormulaText } from './csv';
 import { currencyCodeFromExcelFormat, excelFormatToNumFmt, normalizeImportedFormula } from './formats';
 import { ImportError } from './errors';
 import { inspectFormula } from './formulaSafety';
@@ -247,8 +248,11 @@ export function readSheet(
     const row: RawCellValue[] = [];
     for (let c = 0; c < cols; c++) {
       const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      // A text table brings back what the CSV export wrote: an apostrophe before formula-like
+      // text. It comes off the field first, so the field is read like the bare one.
+      const shown = cell ? valueOf(cell) : null;
       const unsafeCountBefore = unsafeCells.length;
-      let rawVal = keptValueOf(cell ? valueOf(cell) : null, r, c, unsafeCells, inOds);
+      let rawVal = keptValueOf(inText ? unmarkFormulaText(shown) : shown, r, c, unsafeCells, inOds);
       const isUnsafeKept = unsafeCells.length > unsafeCountBefore;
       const key = styleKey(r, c);
       // A note hangs on its cell whether or not the cell holds a value; a text document forgets who wrote it.

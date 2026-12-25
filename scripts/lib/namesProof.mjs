@@ -1,8 +1,8 @@
 /**
  * scripts/lib/namesProof.mjs — the defined names in the visual proof: the list beside the Name
  * Box, the form that gives the selected cells a name, a formula that reads the name, the manager
- * with its renaming and its question before a deletion, and the names of a workbook that comes
- * back from its XLSX and its ODS file.
+ * with its renaming and its question before a deletion, the names of a workbook that comes
+ * back from its XLSX and its ODS file, and the notice of an export that leaves names out.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +69,34 @@ export async function openManager(page) {
 export async function closeManager(page) {
   await page.keyboard.press('Escape');
   await page.locator(NAMES_PANEL).waitFor({ state: 'detached' });
+}
+
+// The names an export leaves out, for what they stand for reaches out of the workbook. Seven are
+// more than a notice spells: it counts them and names the first five, in the order the names are
+// listed (#61). The form refuses a name whose letters end in digits, for it would read as a cell.
+const KEPT_OUT_NAMES = ['AudFeed', 'CadFeed', 'ChfFeed', 'EuroFeed', 'GbpFeed', 'JpyFeed', 'UsdFeed'];
+
+/** Defines the names that reach out, exports, and reads what the notice says of them. */
+export async function keptOutNamesNotice(page, shoot, prefix = '') {
+  for (const name of KEPT_OUT_NAMES) {
+    await openNameForm(page);
+    await nameField(page, 'Name').fill(name);
+    await nameField(page, 'Refers to').fill('HYPERLINK("https://example.invalid/go", "go")');
+    await saveNameForm(page);
+  }
+  const download = downloadFromClick(page, () => exportAs(page, 'xlsx'));
+  const notice = page.locator(NOTICE).filter({ hasText: '7 names were not written into the file' });
+  await notice.waitFor({ state: 'visible' });
+  const said = (await notice.textContent()) ?? '';
+  check(
+    said ===
+      '7 names were not written into the file, for what they stand for reaches out of it: AudFeed, CadFeed, ChfFeed, EuroFeed, GbpFeed …. Formulas that use them show #NAME? there.',
+    `The export says "${said}" instead of counting the names it left out and naming five of them`
+  );
+  await shoot(page, `${prefix}export-kept-out-names`, '.og-notice');
+  const cut = await clippedTexts(page, NOTICE);
+  check(cut.length === 0, `The notice of the export cuts off its sentence: ${cut.join('; ')}`);
+  check((await download).name.endsWith('.xlsx'), 'The export handed no XLSX file over');
 }
 
 /**
@@ -158,7 +186,11 @@ export async function namesProof(page, shoot, prefix = '') {
   );
 
   // On a phone the files are not the point here; the names of a file are proven on the desktop.
-  if (prefix) return;
+  // The notice of an export that leaves names out stands at this width too.
+  if (prefix) {
+    await keptOutNamesNotice(page, shoot, prefix);
+    return;
+  }
 
   // The two files go by different names: an import counts as done once the title carries
   // the name of its file, which the title of the workbook read before would say too early.
@@ -183,4 +215,7 @@ export async function namesProof(page, shoot, prefix = '') {
     check(formula === '=SUM(Budget)', `Read back from the ${format} file the formula reads "${formula}" instead of "=SUM(Budget)"`);
     await waitForCellFigure(page, 8, 1, total);
   }
+
+  // An export leaves out the names that reach out of the workbook, and its notice counts them.
+  await keptOutNamesNotice(page, shoot);
 }

@@ -1,6 +1,6 @@
 /**
  * scripts/lib/fileProof.mjs — the file checks of the visual proof: an ODS and an XLSX round trip,
- * a refused damaged import, and the CSV formula-injection guard.
+ * a refused damaged import, and the CSV formula-injection guard with its round trip.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { ARTIFACTS_DIR, check } from './harness.mjs';
 import { zipEntry } from './downloads.mjs';
 import { runCommand } from './palette.mjs';
 import { LEDGER_TOTAL } from './sample.mjs';
+import { cellText } from './shootHelpers.mjs';
 
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 
@@ -26,7 +27,7 @@ async function expectSampleValues(page) {
   await page.waitForSelector('[role="tab"]:has-text("Summary")');
 }
 
-/** `shoot` takes the screenshot of the refused import; the other steps leave no picture. */
+/** `shoot` takes the pictures of the frozen band, the refused import and the CSV opened again; the other steps leave none. */
 export async function fileProof(page, shoot) {
   const odsBtn = page.locator('button[title*="ODS"]');
 
@@ -109,6 +110,15 @@ export async function fileProof(page, shoot) {
     exportedCsv === neutralisedCsv,
     `CSV export does not neutralise formula-like text: ${JSON.stringify(exportedCsv)}`
   );
+  // Opened again, the file shows the text as it was typed: the import takes the apostrophe off (#58)
+  const neutralisedPath = path.join(ARTIFACTS_DIR, 'formula-cells-export.csv');
+  await csvDownload.saveAs(neutralisedPath);
+  await importFile(page, neutralisedPath);
+  for (const [row, text] of [[1, '+1+1'], [2, '@SUM(A1)'], [3, 'hello']]) {
+    const shown = await cellText(page, row, 1);
+    check(shown === text, `A cell opened again from the CSV export shows "${shown}" instead of "${text}"`);
+  }
+  await shoot(page, 'csv-roundtrip');
 
   return {
     odsExportBytes: odsSize,

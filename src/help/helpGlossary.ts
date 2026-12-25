@@ -230,8 +230,8 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     id: 'formula-injection',
     term: { en: 'Formula injection', de: 'Formel-Injektion' },
     text: {
-      en: 'A cell whose text starts with =, +, - or @ and would act as a formula in another program. A CSV export writes it as harmless text.',
-      de: 'Eine Zelle, deren Text mit =, +, - oder @ beginnt und in einem anderen Programm als Formel wirken würde. Ein CSV-Export schreibt sie als harmlosen Text.',
+      en: 'A cell whose text starts with =, +, - or @ and would act as a formula in another program. A CSV export writes an apostrophe before it, which the import takes off again, so the text comes back as it was typed.',
+      de: 'Eine Zelle, deren Text mit =, +, - oder @ beginnt und in einem anderen Programm als Formel wirken würde. Ein CSV-Export schreibt einen Apostroph davor; der Import nimmt ihn wieder ab, damit der Text zurückkommt, wie er getippt wurde.',
     },
   },
   {

@@ -33,8 +33,8 @@ export const GATE_EVIDENCE: Record<string, { evidence: string[]; description: st
     description: 'Rendered proof: desktop and mobile screenshots, no page error or overflow',
   },
   'AT-27': {
-    evidence: ['/scripts/zero-leak-guard.mjs'],
-    description: 'Zero-leak guard tests every rule before it scans',
+    evidence: ['/scripts/zero-leak-guard.mjs', '/src/core/historyGates.test.ts'],
+    description: 'Zero-leak guard tests every rule before it scans, and reads the history that is published',
   },
   'AT-31': {
     evidence: [
@@ -53,7 +53,12 @@ export const GATE_EVIDENCE: Record<string, { evidence: string[]; description: st
     description: 'CI workflow: build, test, drift gate, hygiene and DCO; no deploy, tag or publish',
   },
   'AT-85': {
-    evidence: ['/scripts/dco-check.mjs', '/.github/workflows/ci.yml', '/src/core/dcoCheck.test.ts'],
+    evidence: [
+      '/scripts/dco-check.mjs',
+      '/.github/workflows/ci.yml',
+      '/src/core/dcoCheck.test.ts',
+      '/src/core/historyGates.test.ts',
+    ],
     description: 'DCO sign-off gate: commit-msg hook, pre-push, npm run dco and CI refuse an unsigned commit',
   },
 };

@@ -6,7 +6,9 @@
  *   --staged              Scan staged files + staged diff (Git pre-commit hook)
  *   --commit-msg <file>   Scan commit message before commit is created (Git commit-msg hook)
  *   --worktree            Scan all tracked/non-ignored working tree files (CI / local check)
- *   --history             Scan full Git commit history + commit messages (pre-push / CI)
+ *   --history [<sha>…]    Scan the history that is published or about to be, with its commit
+ *                         messages: remote-tracking refs, tags, HEAD and the named commits
+ *                         (pre-push / CI)
  *
  * Every run first checks that each rule catches its samples and leaves harmless text alone, so an
  * edit cannot make a rule quietly stop matching.
@@ -17,11 +19,15 @@ import { execFileSync } from 'node:child_process';
 
 const rawArgs = process.argv.slice(2);
 const args = new Set();
+// The commits a push is about to publish; the pre-push hook names them on the command line.
+const pushed = [];
 let commitMsgFile = null;
 for (let i = 0; i < rawArgs.length; i++) {
   if (rawArgs[i] === '--commit-msg' && rawArgs[i + 1]) {
     commitMsgFile = rawArgs[++i];
     args.add('--commit-msg');
+  } else if (/^[0-9a-f]{40}$/.test(rawArgs[i])) {
+    pushed.push(rawArgs[i]);
   } else {
     args.add(rawArgs[i]);
   }
@@ -224,20 +230,30 @@ if (args.has('--worktree')) {
 }
 
 if (args.has('--history')) {
-  let hasCommits = false;
+  // What is published or about to be is read: the remote-tracking refs, the tags, the commits a
+  // push named and, when it names a commit, HEAD — which is what CI checks out. A local branch
+  // that was never pushed blocks no push.
+  const scope = ['--remotes', '--tags', ...pushed];
   try {
     git(['rev-parse', '--verify', 'HEAD']);
-    hasCommits = true;
+    scope.push('HEAD');
   } catch {
-    hasCommits = false;
+    // an unborn HEAD names no commit
   }
-  if (hasCommits) {
+  // A repository without a commit has no history to read; Git says so, and that is no finding.
+  let published = 0;
+  try {
+    published = Number(git(['rev-list', '--count', ...scope]).trim() || '0');
+  } catch {
+    published = 0;
+  }
+  if (published > 0) {
     // Check commit messages & trailers
-    const logMsgs = git(['log', '--all', '--format=%H %s%n%b%n---END---']);
+    const logMsgs = git(['log', ...scope, '--format=%H %s%n%b%n---END---']);
     checkContent('history-msg', 'git-log-messages', logMsgs);
 
-    // Check added lines across full history. The guard is left out: it holds samples on purpose.
-    const diffOut = git(['log', '--all', '-p', '--unified=0', '--', '.', ':!scripts/zero-leak-guard.mjs']);
+    // Check the added lines of that history. The guard is left out: it holds samples on purpose.
+    const diffOut = git(['log', ...scope, '-p', '--unified=0', '--', '.', ':!scripts/zero-leak-guard.mjs']);
     let currentCommit = 'unknown';
     let currentFile = 'unknown';
     for (const line of diffOut.split(/\r?\n/)) {
@@ -265,7 +281,12 @@ if (findings.length > 0) {
   if (findings.length > 40) {
     console.error(`  ... and ${findings.length - 40} more.`);
   }
-  console.error('\nFix all findings before committing or pushing. Never bypass this gate.\n');
+  console.error('\nFix all findings before committing or pushing. Never bypass this gate.');
+  if (findings.some((f) => f.scope.startsWith('history'))) {
+    console.error(
+      'The history read is the published one; a remote-tracking ref whose branch is gone on the remote leaves after `git fetch --prune`.\n'
+    );
+  }
   process.exit(1);
 }
 

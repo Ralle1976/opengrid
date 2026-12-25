@@ -58,7 +58,7 @@ Storage on the demo follows the privacy gate below: with the "Keep local copy" s
 
 ### Export
 
-- CSV export neutralises formula injection: text that starts with `=`, `+`, `-`, `@`, tab or carriage return — also after leading spaces — is written with a leading apostrophe. Numbers and booleans are not touched (K6).
+- CSV export neutralises formula injection: text that starts with `=`, `+`, `-`, `@`, tab or carriage return — also after leading spaces — is written with a leading apostrophe. Numbers and booleans are not touched (K6). A CSV import takes that apostrophe off again, so the text comes back as it was typed; a field so marked that would call a program is kept as text and named in the notice, like the bare field (#58).
 - Sheet names are validated on rename and made valid and unique, 31 characters at most, on import and export, so no format's writer receives a name it cannot store (K7, K8).
 - ODS export declares every column once with a style that is defined, and decodes XML entities exactly once (K9, K10, M1).
 

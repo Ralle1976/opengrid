@@ -183,7 +183,7 @@ OpenGrid is a local-first, browser-based spreadsheet workbench built with clean-
 - Chart objects floating directly over the grid cells (charts live in the side rail beside the grid).
 
 ## 5. Verification Gates
-A release candidate passes six commands: `npm run build`, `npm test`, `npm run proof` (rendered desktop and mobile screenshots), `npm run veto` (the buyer objections decided against the production build in a real browser), `npm run hygiene` (zero-leak guard over the worktree and the full history) and `npm run dco` (a `Signed-off-by` trailer on every commit). `ci.yml` runs build, test, hygiene and the DCO check on every push, beside the documentation drift gate; proof and veto need a browser and are run by hand. The release steps and gates are in `docs/RELEASE_CHECKLIST.md`. The G2 wave adds the objections BV-34 to BV-39 for the pivot, the two chart kinds and the two safety gates; the criteria are recorded in `docs/ACCEPTANCE_TESTS.md`.
+A release candidate passes six commands: `npm run build`, `npm test`, `npm run proof` (rendered desktop and mobile screenshots), `npm run veto` (the buyer objections decided against the production build in a real browser), `npm run hygiene` (zero-leak guard over the worktree and the published history) and `npm run dco` (a `Signed-off-by` trailer on every commit). `ci.yml` runs build, test, hygiene and the DCO check on every push, beside the documentation drift gate; proof and veto need a browser and are run by hand. The release steps and gates are in `docs/RELEASE_CHECKLIST.md`. The G2 wave adds the objections BV-34 to BV-39 for the pivot, the two chart kinds and the two safety gates; the criteria are recorded in `docs/ACCEPTANCE_TESTS.md`.
 
 ## 6. Wave G4 — Excel Pro Parity Scope (`v0.4.0`)
 
