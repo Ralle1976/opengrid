@@ -105,7 +105,7 @@ A file beyond a limit is refused with a message that names the limit, and the op
 | Error value | What a formula shows when it cannot be computed, as #DIV/0! for a division by zero or #NAME? for a name it does not know. |
 | Fill handle | The small square at the lower-right corner of a selection. Dragging it copies or continues the content into the neighbouring cells. |
 | Formula | A calculation that starts with =. It may name cells, ranges, functions and other sheets, and shows its result. |
-| Formula injection | A cell whose text starts with =, +, - or @ and would act as a formula in another program. A CSV export writes it as harmless text. |
+| Formula injection | A cell whose text starts with =, +, - or @ and would act as a formula in another program. A CSV export prefixes it with an apostrophe as harmless text, and re-importing that CSV in OpenGrid strips the apostrophe back. |
 | Freeze panes | Rows or columns that stay visible while the sheet scrolls under them. |
 | Function | A named calculation such as SUM or PMT that takes arguments in brackets. OpenGrid speaks both the English and the German names. |
 | Local first | An app that works on this device and needs no server. OpenGrid makes no network request while it runs. |

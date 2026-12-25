@@ -1,7 +1,7 @@
 import type { WorkbookEngine } from '../workbookEngine';
 
 // Text that a spreadsheet would run as a formula (CSV injection: = + - @, tab, carriage return).
-const FORMULA_PREFIX = /^(?:\s*[=+\-@]|[\t\r\n])/;
+export const FORMULA_PREFIX = /^(?:\s*[=+\-@]|[\t\r\n])/;
 const NEEDS_QUOTES = /["\r\n,]/;
 
 function csvField(shown: string, isStringValue: boolean): string {

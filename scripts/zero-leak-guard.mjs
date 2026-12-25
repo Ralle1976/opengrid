@@ -6,7 +6,8 @@
  *   --staged              Scan staged files + staged diff (Git pre-commit hook)
  *   --commit-msg <file>   Scan commit message before commit is created (Git commit-msg hook)
  *   --worktree            Scan all tracked/non-ignored working tree files (CI / local check)
- *   --history             Scan full Git commit history + commit messages (pre-push / CI)
+ *   --history             Scan published Git history + HEAD + commit messages (pre-push / CI)
+ *   --history-ref <ref>   Also include an extra ref/SHA in the --history scan (repeatable)
  *
  * Every run first checks that each rule catches its samples and leaves harmless text alone, so an
  * edit cannot make a rule quietly stop matching.
@@ -17,11 +18,14 @@ import { execFileSync } from 'node:child_process';
 
 const rawArgs = process.argv.slice(2);
 const args = new Set();
+const historyRefs = [];
 let commitMsgFile = null;
 for (let i = 0; i < rawArgs.length; i++) {
   if (rawArgs[i] === '--commit-msg' && rawArgs[i + 1]) {
     commitMsgFile = rawArgs[++i];
     args.add('--commit-msg');
+  } else if (rawArgs[i] === '--history-ref' && rawArgs[i + 1]) {
+    historyRefs.push(rawArgs[++i]);
   } else {
     args.add(rawArgs[i]);
   }
@@ -232,12 +236,16 @@ if (args.has('--history')) {
     hasCommits = false;
   }
   if (hasCommits) {
+    // Scan published remote-tracking history plus HEAD (and any refs being pushed),
+    // rather than --all, so stale unpublished local refs do not block pushes.
+    const historyScope = ['--remotes', 'HEAD', ...historyRefs];
+
     // Check commit messages & trailers
-    const logMsgs = git(['log', '--all', '--format=%H %s%n%b%n---END---']);
+    const logMsgs = git(['log', ...historyScope, '--format=%H %s%n%b%n---END---']);
     checkContent('history-msg', 'git-log-messages', logMsgs);
 
-    // Check added lines across full history. The guard is left out: it holds samples on purpose.
-    const diffOut = git(['log', '--all', '-p', '--unified=0', '--', '.', ':!scripts/zero-leak-guard.mjs']);
+    // Check added lines across reachable history. The guard is left out: it holds samples on purpose.
+    const diffOut = git(['log', ...historyScope, '-p', '--unified=0', '--', '.', ':!scripts/zero-leak-guard.mjs']);
     let currentCommit = 'unknown';
     let currentFile = 'unknown';
     for (const line of diffOut.split(/\r?\n/)) {

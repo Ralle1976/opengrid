@@ -109,6 +109,14 @@ export async function fileProof(page, shoot) {
     exportedCsv === neutralisedCsv,
     `CSV export does not neutralise formula-like text: ${JSON.stringify(exportedCsv)}`
   );
+  // Re-importing the neutralised CSV inside OpenGrid restores the original text without the guard apostrophe.
+  const roundtripCsvPath = path.join(ARTIFACTS_DIR, 'formula-cells-roundtrip.csv');
+  fs.writeFileSync(roundtripCsvPath, exportedCsv);
+  await importFile(page, roundtripCsvPath);
+  const b2 = (await page.locator('[role="gridcell"][data-row="1"][data-col="1"]').textContent()) ?? '';
+  check(b2 === '+1+1', `CSV round-trip altered B2: expected "+1+1", got ${JSON.stringify(b2)}`);
+  const b3 = (await page.locator('[role="gridcell"][data-row="2"][data-col="1"]').textContent()) ?? '';
+  check(b3 === '@SUM(A1)', `CSV round-trip altered B3: expected "@SUM(A1)", got ${JSON.stringify(b3)}`);
 
   return {
     odsExportBytes: odsSize,

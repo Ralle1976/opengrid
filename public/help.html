@@ -713,7 +713,7 @@
 <span class="badge">Video</span>
 </summary>
 <div class="feature-body">
-<p>The top bar writes the workbook as an Excel file or an OpenDocument file, or the active sheet as CSV. Formulas travel with their result, formats and rules stay as they were, and a cell whose text could act as a command in another program is written as plain text.</p>
+<p>The top bar writes the workbook as an Excel file or an OpenDocument file, or the active sheet as CSV. Formulas travel with their result, formats and rules stay as they were, and a cell whose text could act as a command in another program is prefixed with an apostrophe in CSV (which OpenGrid strips again on re-import).</p>
 <p class="where"><span class="label">Where</span>Export in the top bar</p>
 <p class="links"><a href="#video-offline-export">Watch the video</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Import-Export-XLSX-ODS" target="_blank" rel="noopener noreferrer">In the wiki: Import and export: XLSX and ODS</a></p>
 </div>
@@ -950,7 +950,7 @@
 <div class="term" id="term-csv"><dt>CSV</dt><dd>A table as plain text, one row per line, the columns apart by a separator. It holds values only: no formats, no formulas.</dd></div>
 <div class="term" id="term-local-first"><dt>Local first</dt><dd>An app that works on this device and needs no server. OpenGrid makes no network request while it runs.</dd></div>
 <div class="term" id="term-session"><dt>Session and local copy</dt><dd>What the browser keeps of the open workbook. With Keep local copy on, the workbook returns at the next start; Delete all removes it.</dd></div>
-<div class="term" id="term-formula-injection"><dt>Formula injection</dt><dd>A cell whose text starts with =, +, - or @ and would act as a formula in another program. A CSV export writes it as harmless text.</dd></div>
+<div class="term" id="term-formula-injection"><dt>Formula injection</dt><dd>A cell whose text starts with =, +, - or @ and would act as a formula in another program. A CSV export prefixes it with an apostrophe as harmless text, and re-importing that CSV in OpenGrid strips the apostrophe back.</dd></div>
 <div class="term" id="term-command-palette"><dt>Command palette</dt><dd>The list of every command, opened with Ctrl+K. A part of the name finds the command.</dd></div>
 </dl>
 </section>

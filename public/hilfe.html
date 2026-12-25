@@ -713,7 +713,7 @@
 <span class="badge">Video</span>
 </summary>
 <div class="feature-body">
-<p>Die obere Leiste schreibt die Arbeitsmappe als Excel-Datei oder OpenDocument-Datei, oder das aktive Blatt als CSV. Formeln reisen mit ihrem Ergebnis mit, Formate und Regeln bleiben, wie sie waren, und eine Zelle, deren Text in einem anderen Programm als Befehl wirken könnte, wird als reiner Text geschrieben.</p>
+<p>Die obere Leiste schreibt die Arbeitsmappe als Excel-Datei oder OpenDocument-Datei, oder das aktive Blatt als CSV. Formeln reisen mit ihrem Ergebnis mit, Formate und Regeln bleiben, wie sie waren, und eine Zelle, deren Text in einem anderen Programm als Befehl wirken könnte, erhält in CSV ein führendes Apostroph (das OpenGrid beim erneuten Import wieder entfernt).</p>
 <p class="where"><span class="label">Wo</span>Export in der oberen Leiste</p>
 <p class="links"><a href="#video-offline-export">Video ansehen</a><span class="dot" aria-hidden="true">·</span><a href="https://github.com/Ralle1976/opengrid/wiki/Import-Export-XLSX-ODS" target="_blank" rel="noopener noreferrer">Im Wiki: Import und Export: XLSX und ODS</a></p>
 </div>
@@ -950,7 +950,7 @@
 <div class="term" id="term-csv"><dt>CSV</dt><dd>Eine Tabelle als reiner Text, eine Zeile pro Linie, die Spalten durch ein Trennzeichen getrennt. Sie enthält nur Werte: keine Formate, keine Formeln.</dd></div>
 <div class="term" id="term-local-first"><dt>Lokal zuerst</dt><dd>Eine App, die auf diesem Gerät arbeitet und keinen Server braucht. OpenGrid stellt keine Netzwerkanfrage, während sie läuft.</dd></div>
 <div class="term" id="term-session"><dt>Sitzung und lokale Kopie</dt><dd>Das, was der Browser von der offenen Arbeitsmappe behält. Mit Lokale Kopie behalten kommt die Arbeitsmappe beim nächsten Start zurück; Alles löschen entfernt sie.</dd></div>
-<div class="term" id="term-formula-injection"><dt>Formel-Injektion</dt><dd>Eine Zelle, deren Text mit =, +, - oder @ beginnt und in einem anderen Programm als Formel wirken würde. Ein CSV-Export schreibt sie als harmlosen Text.</dd></div>
+<div class="term" id="term-formula-injection"><dt>Formel-Injektion</dt><dd>Eine Zelle, deren Text mit =, +, - oder @ beginnt und in einem anderen Programm als Formel wirken würde. Ein CSV-Export setzt ein Apostroph davor und schreibt sie als harmlosen Text; beim erneuten CSV-Import in OpenGrid wird es wieder entfernt.</dd></div>
 <div class="term" id="term-command-palette"><dt>Befehlspalette</dt><dd>Die Liste aller Befehle, geöffnet mit Ctrl+K. Ein Teil des Namens findet den Befehl.</dd></div>
 </dl>
 </section>

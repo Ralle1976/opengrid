@@ -91,6 +91,16 @@ describe('what an export says of what it kept out of the file', () => {
       'export.kept {"n":2} export.keptNames {"names":"Call, Feed"}'
     );
   });
+
+  it('caps the listed export names at five and marks the rest like import does (#61)', () => {
+    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    expect(exportSaid({ keptCells: 0, keptNames: names.slice(0, 5) }, t)).toBe(
+      'export.keptNames {"names":"A, B, C, D, E"}'
+    );
+    expect(exportSaid({ keptCells: 0, keptNames: names }, t)).toBe(
+      'export.keptNames {"names":"A, B, C, D, E …"}'
+    );
+  });
 });
 
 /** The words of a catalogue, with what was put into them. */

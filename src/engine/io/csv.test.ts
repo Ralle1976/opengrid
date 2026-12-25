@@ -53,6 +53,57 @@ describe('CSV export formula injection guard (K6)', () => {
     engine.destroy();
     expect(csv).toBe('3/15/2023,3:00 PM,15.7%,"$1,234.50","-$1,234.50"\n');
   });
+
+  it('strips the export apostrophe on CSV re-import so formula-like text round-trips unchanged (#58)', () => {
+    const csv = "Name,Note\nEve,+1+1\nAdam,@SUM(A1)\nDash,-2+3\nEq,'=cmd\nSum,'=1+1\nLead,  =cmd\nTab,\t=cmd\nQuote,'hello\nPlus,+\nMinus,-\nPlain,hello\n";
+    const first = parseWorkbookBuffer(toBuffer(textBytes(csv)), 'qa-io-injection.csv');
+    const engine1 = new WorkbookEngine('en');
+    engine1.loadSheets(first);
+    const exported = buildCsvString(engine1, 0);
+    engine1.destroy();
+
+    expect(exported).toBe(
+      "Name,Note\nEve,'+1+1\nAdam,'@SUM(A1)\nDash,'-2+3\nEq,'=cmd\nSum,'=1+1\nLead,'  =cmd\nTab,'\t=cmd\nQuote,'hello\nPlus,'+\nMinus,'-\nPlain,hello\n"
+    );
+
+    const second = parseWorkbookBuffer(toBuffer(textBytes(exported)), 'qa-io-injection.csv');
+    const engine2 = new WorkbookEngine('en');
+    engine2.loadSheets(second);
+    expect(engine2.cellDisplay(0, 1, 1)).toBe('+1+1');
+    expect(engine2.cellDisplay(0, 2, 1)).toBe('@SUM(A1)');
+    expect(engine2.cellDisplay(0, 3, 1)).toBe('-2+3');
+    expect(engine2.cellDisplay(0, 4, 1)).toBe('=cmd');
+    expect(engine2.cellDisplay(0, 5, 1)).toBe('=1+1');
+    expect(engine2.cellDisplay(0, 6, 1)).toBe('  =cmd');
+    expect(engine2.cellDisplay(0, 7, 1)).toBe('\t=cmd');
+    expect(engine2.cellDisplay(0, 8, 1)).toBe("'hello");
+    expect(engine2.cellDisplay(0, 9, 1)).toBe('+');
+    expect(engine2.cellDisplay(0, 10, 1)).toBe('-');
+    expect(engine2.cellDisplay(0, 11, 1)).toBe('hello');
+    expect(buildCsvString(engine2, 0)).toBe(exported);
+    engine2.destroy();
+  });
+
+  it('round-trips quoted carriage-return formula-like text and numeric negatives without drift (#58)', () => {
+    const engine1 = new WorkbookEngine('en');
+    engine1.initEmpty('Sheet1');
+    engine1.setCellInput(0, 0, 0, 'text');
+    engine1.setCellInput(0, 0, 1, 'num');
+    engine1.setCellInput(0, 1, 0, "'\r=cmd");
+    engine1.setCellInput(0, 1, 1, '-5');
+    const exported = buildCsvString(engine1, 0);
+    engine1.destroy();
+
+    expect(exported).toBe("text,num\n\"'\r=cmd\",-5\n");
+
+    const parsed = parseWorkbookBuffer(toBuffer(textBytes(exported)), 'cr.csv');
+    const engine2 = new WorkbookEngine('en');
+    engine2.loadSheets(parsed);
+    expect(engine2.cellDisplay(0, 1, 0)).toBe('\r=cmd');
+    expect(engine2.getEvaluatedValue(0, 1, 1)).toBe(-5);
+    expect(buildCsvString(engine2, 0)).toBe(exported);
+    engine2.destroy();
+  });
 });
 
 describe('CSV date and time import formatting (#33)', () => {
