@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import commitMsgHook from '../../.githooks/commit-msg?raw';
 import preCommitHook from '../../.githooks/pre-commit?raw';
 import prePushHook from '../../.githooks/pre-push?raw';
-import ciWorkflow from '../../.github/workflows/ci.yml?raw';
 import dcoCheck from '../../scripts/dco-check.mjs?raw';
 import guard from '../../scripts/zero-leak-guard.mjs?raw';
 
@@ -169,6 +168,45 @@ describe('DCO sign-off gate (the armed hooks of this repository in a temporary c
     expect(git('ls-remote', remote).stdout.trim()).toBe('');
   });
 
+  it('leaves a local branch that was never pushed out of the history (#69)', () => {
+    bringTheGate();
+    baseline(first);
+    git('checkout', '-q', '-b', 'wip');
+    slippedCommit('wip: neither signed nor pushed');
+    git('checkout', '-q', 'main');
+    const check = dco('--history');
+    expect(check.status, report(check)).toBe(0);
+    const push = git('push', remote, 'main');
+    expect(push.status, report(push)).toBe(0);
+  });
+
+  it('reads the ref a push is about to publish, though it is on no remote yet (#69)', () => {
+    bringTheGate();
+    baseline(first);
+    git('checkout', '-q', '-b', 'feature');
+    const slipped = slippedCommit('fix: slipped on a branch');
+    git('checkout', '-q', 'main');
+    expect(dco('--history').status).toBe(0);
+    const push = git('push', remote, 'feature');
+    expect(push.status).not.toBe(0);
+    expect(report(push)).toContain('[DCO] BLOCKED');
+    expect(report(push)).toContain(slipped.slice(0, 7));
+    expect(git('ls-remote', remote).stdout.trim()).toBe('');
+  });
+
+  it('reads an unsigned commit that reached a remote, on whatever branch it is', () => {
+    bringTheGate();
+    baseline(first);
+    git('remote', 'add', 'origin', remote);
+    git('checkout', '-q', '-b', 'feature');
+    slippedCommit('fix: slipped on a branch');
+    git('push', '-q', '--no-verify', '-u', 'origin', 'feature');
+    git('checkout', '-q', 'main');
+    const check = dco('--history');
+    expect(check.status).not.toBe(0);
+    expect(check.stderr).toContain('[DCO] BLOCKED');
+  });
+
   it('does not let the baseline cover a commit made after the gate', () => {
     bringTheGate();
     const slipped = slippedCommit('fix: slipped through');
@@ -255,9 +293,4 @@ describe('DCO sign-off gate (the armed hooks of this repository in a temporary c
     }
   });
 
-  it('runs the gate in CI', () => {
-    // A comment may name the step; only a line of the workflow runs it.
-    const lines = ciWorkflow.split('\n').map((line) => line.replace(/#.*$/, '').trim());
-    expect(lines).toContain('run: npm run dco');
-  });
 });

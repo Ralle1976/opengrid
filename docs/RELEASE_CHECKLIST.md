@@ -15,6 +15,7 @@ tagged and published.
 | G6 | Dependencies | `npm audit` | Zero known high/critical vulnerabilities |
 | G7 | Lockfile | `npm ci` | Installs deterministically without modifying `package-lock.json` |
 | G8 | DCO | `npm run dco` | `[DCO] PASS (self-test, --history, … commits, … in baseline)` |
+| G9 | Wiki | `npm run docs:check-wiki` | `[wiki] PASS (the published wiki and origin/main say the same, … pages)` |
 
 ## 2. Pre-Tag Checks
 
@@ -23,6 +24,7 @@ tagged and published.
 - [ ] Every commit carries a DCO sign-off: `npm run dco` passes, and `scripts/dco-baseline.txt` names only commits that are still in the history
 - [ ] `docs/ACCEPTANCE_TESTS.md` traceability (`src/core/acceptanceCoverage.test.ts`) is green
 - [ ] `THIRD_PARTY_NOTICES.md` matches `package-lock.json` (`src/core/thirdPartyNotices.test.ts`)
+- [ ] The published wiki says what `main` says: `npm run docs:publish-wiki` moved the pages of a merge that changed `docs/wiki`, and `npm run docs:check-wiki` passes
 
 ## 3. Known Limits
 

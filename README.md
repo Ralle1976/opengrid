@@ -114,12 +114,13 @@ npm test        # Vitest unit & workbench UI tests
 npm run build   # TypeScript strict check + Vite production bundle
 npm run proof   # Playwright desktop + mobile screenshots, .xlsx/.ods roundtrip, refused import, CSV guard, filter, rules, every way of a sort, and the cut that waits and moves
 npm run veto    # Buyer veto: seventeen objections in a real browser, against the production build (after npm run build)
-npm run hygiene # Zero-leak guard over worktree and full history; it tests its own rules first
-npm run dco     # DCO sign-off: every commit on a branch, a tag, a remote or a detached HEAD carries a Signed-off-by trailer; merge commits are left out
+npm run hygiene # Zero-leak guard over the worktree, the published history, HEAD and the refs being pushed; it tests its own rules first
+npm run dco     # DCO sign-off: every commit on a remote, on HEAD and on the refs being pushed carries a Signed-off-by trailer; merge commits are left out
 npm run docs:check-drift # The app, the manual, the wiki and the walkthroughs say the same; it fails when a page shows what the app no longer does
+npm run docs:check-wiki  # The published wiki says what origin/main says; after a merge that changed a page: npm run docs:publish-wiki
 ```
 
-The help centre, the manual pages beside the app (`hilfe.html` / `help.html`), the wiki and the walkthroughs are built from the sources of the app. `npm run docs:build` writes them, `npm run docs:check-drift` holds them to the app: every walkthrough, every feature of the waves G2 to G4, every wiki page, every link of the manual and every file the manual loads.
+The help centre, the manual pages beside the app (`hilfe.html` / `help.html`), the wiki and the walkthroughs are built from the sources of the app. `npm run docs:build` writes them, `npm run docs:check-drift` holds them to the app: every walkthrough, every feature of the waves G2 to G4, every wiki page, every link of the manual and every file the manual loads. The pages of `docs/wiki` are the wiki: `npm run docs:publish-wiki` moves them into the GitHub wiki in a signed commit, and `npm run docs:check-wiki` fails while the published wiki says something else than `origin/main`.
 
 ## Documentation & Clean-Room Artifacts
 

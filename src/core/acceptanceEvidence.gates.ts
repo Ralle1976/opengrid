@@ -2,7 +2,9 @@
  * The evidence of the release gates of docs/ACCEPTANCE_TESTS.md: AT-25 to AT-28, AT-31 and
  * AT-85. The parts are joined in acceptanceEvidence.ts.
  */
-export const GATE_EVIDENCE: Record<string, { evidence: string[]; description: string }> = {
+import type { AcceptanceEntry } from './acceptanceEvidence';
+
+export const GATE_EVIDENCE: Record<string, AcceptanceEntry> = {
   'AT-25': {
     evidence: [
       '/scripts/buyer-veto.mjs',
@@ -49,8 +51,12 @@ export const GATE_EVIDENCE: Record<string, { evidence: string[]; description: st
     description: 'Freeze panes (row, column, up to selection) and column auto-fit',
   },
   'AT-28': {
-    evidence: ['/.github/workflows/ci.yml'],
-    description: 'CI workflow: build, test, drift gate, hygiene and DCO; no deploy, tag or publish',
+    evidence: ['/.github/workflows/ci.yml', '/scripts/wiki-sync.mjs', '/src/core/wikiSync.test.ts'],
+    markers: {
+      '/src/core/wikiSync.test.ts': ['(#65)'],
+      '/scripts/wiki-sync.mjs': ['npm run docs:publish-wiki'],
+    },
+    description: 'CI workflow: build, test, drift gate, wiki check, hygiene and DCO; no deploy, tag or publish',
   },
   'AT-85': {
     evidence: ['/scripts/dco-check.mjs', '/.github/workflows/ci.yml', '/src/core/dcoCheck.test.ts'],

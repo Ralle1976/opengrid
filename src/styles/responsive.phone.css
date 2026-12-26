@@ -323,6 +323,19 @@
     min-height: 44px;
     min-width: 44px;
   }
+
+  /* The banner's dismiss button keeps its 24px box and the banner its low height: the invisible
+     margin around the button is what a finger hits. It hangs on the box inside the button's
+     1px edge, so 11px around it are the 10px outside the box: 44px for a finger. */
+  .og-notice-dismiss {
+    position: relative;
+  }
+
+  .og-notice-dismiss::before {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
 }
 
 /* Narrow 320px phones keep all 8 top-bar actions on a single row with zero overflow. */

@@ -32,9 +32,13 @@ jobs:
       # The help centre, the manual, the wiki and the walkthroughs must still say what the app says.
       - name: Documentation Drift Gate
         run: npm run docs:check-drift
+      # The wiki is a repository of its own and is moved by hand after a merge: it must say
+      # what origin/main says. Nothing here moves it.
+      - name: Wiki Sync Gate
+        run: npm run docs:check-wiki
       # `npm run proof` and `npm run veto` are deliberately not in CI: they need Chromium and
       # wall-clock budgets, so they stay manual release gates.
-      - name: Zero-Leak Hygiene Guard (worktree + full git history)
+      - name: Zero-Leak Hygiene Guard (worktree, history on the remotes, HEAD)
         run: npm run hygiene
       # Every commit carries a Signed-off-by trailer. Merge commits are left out.
       - name: DCO Sign-Off Check

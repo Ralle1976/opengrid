@@ -12,6 +12,7 @@
  * a file and back again.
  * The defined names are given to cells from the list beside the Name Box, read in a formula,
  * renamed and asked about before a deletion, and carried through a file and back again.
+ * The notice at its longest is measured on a desktop, a tablet and a phone both ways round.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,6 +43,7 @@ import { pivotProof } from './lib/pivotProof.mjs';
 import { currencyProof } from './lib/currencyProof.mjs';
 import { localeProof } from './lib/localeProof.mjs';
 import { namesProof } from './lib/namesProof.mjs';
+import { noticeProof } from './lib/noticeProof.mjs';
 import { printProof } from './lib/printProof.mjs';
 import { conditionalG3Proof } from './lib/conditionalG3Proof.mjs';
 import { loadSample as loadLedger } from './lib/topBar.mjs';
@@ -268,6 +270,9 @@ async function main() {
     // ---------- The help center, the manual beside it, and what a finger finds there ----------
     await helpCenterProof(browser, server, shoot, errors);
 
+    // ---------- The notice at its longest: desktop, tablet and phone both ways ----------
+    const noticeSaid = await noticeProof(browser, server, shoot, errors);
+
     console.log(
       JSON.stringify(
         {
@@ -293,6 +298,7 @@ async function main() {
             'a total beside a moved block reads the landing and keeps its value, the source stands empty, and a cut over a larger selection is refused with the source standing',
           pivot: pivotSaid,
           phonePivot: phonePivotSaid,
+          notice: noticeSaid,
           tourSkip: 'tour shown, Skip marks opengrid:tourSeen=1',
           screenshots,
         },

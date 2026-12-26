@@ -2,7 +2,9 @@
  * The evidence of AT-29 to AT-42 of docs/ACCEPTANCE_TESTS.md: the features the waves added to
  * the sheet. The parts are joined in acceptanceEvidence.ts.
  */
-export const FEATURE_EVIDENCE: Record<string, { evidence: string[]; description: string }> = {
+import type { AcceptanceEntry } from './acceptanceEvidence';
+
+export const FEATURE_EVIDENCE: Record<string, AcceptanceEntry> = {
   'AT-29': {
     evidence: [
       '/src/engine/sort.ts',
@@ -138,8 +140,15 @@ export const FEATURE_EVIDENCE: Record<string, { evidence: string[]; description:
       '/src/components/NoticeBanner.test.tsx',
       '/src/App.sort.test.tsx',
       '/scripts/lib/sortProof.mjs',
+      '/src/hooks/fileMessages.ts',
+      '/src/hooks/fileMessages.test.ts',
+      '/scripts/lib/noticeProof.mjs',
     ],
-    description: 'Notices: a refused change stays as an alert, work that was done is a status that moves nothing and goes away',
+    markers: {
+      '/src/hooks/fileMessages.test.ts': ['(#66)'],
+      '/scripts/lib/noticeProof.mjs': ['TALLEST', 'elementFromPoint', 'touchscreen.tap'],
+    },
+    description: 'Notices: a refused change stays as an alert, work that was done is a status that moves nothing and goes away, and a long one stays inside its banner',
   },
   'AT-39': {
     evidence: [
