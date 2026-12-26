@@ -6,6 +6,22 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Fixed — QA Audit Batch 8 (#63–#70)
+
+- **CSV round trip of one column (`AT-05`, `AT-19`):** a text cell that holds a tab, a semicolon or a pipe is quoted on export, so a sheet of one column no longer splits on re-import (#63).
+- **German thousands dot in text files (`AT-18`):** `10.000` in a file that is German throughout is read as ten thousand; a file that holds an English number keeps `1.234` as a decimal (#64).
+- **Notices (`AT-38`):** a list of names in a notice stops at five names and 200 characters, a long notice scrolls inside a banner of bounded height, and the dismiss button has a 44 px hit area on phones and touch screens (#66, #67).
+- **Wiki page "Import and export":** the known limits name what still holds, and the CSV guard is described as it writes (#68).
+
+### Added — Wiki Sync Gate
+
+- **Published wiki kept to the repository (`AT-28`):** `npm run docs:check-wiki` fails while a page of the GitHub wiki differs from `docs/wiki` on `origin/main`; `npm run docs:publish-wiki` moves the pages in a signed commit, and only from a ref that is on a remote. CI runs the check (#65).
+- **The wiki of the repository, once:** GitHub creates a wiki when its first page is saved in the browser, and by nothing else — not even a token with every right. While the repository has no wiki, the check says so and names that one step (`https://github.com/Ralle1976/opengrid/wiki/_new`, page `Home`) instead of failing a gate that nobody could repair; from then on it holds the published wiki to the repository.
+
+### Changed — History Scope of the Gates
+
+- **DCO check and zero-leak guard (`AT-27`, `AT-85`):** the `pre-push` hook, `npm run dco` and `npm run hygiene` read every commit a remote holds, `HEAD` and the refs a push is about to publish, no longer every local branch; a branch that was never pushed is read when it is pushed (#69, #70).
+
 ### Added — DCO Gate
 
 - **DCO Sign-Off Gate (`AT-85`):** `scripts/dco-check.mjs` refuses a commit message without a `Signed-off-by` trailer (armed `commit-msg` hook) and a history with an unsigned commit (`pre-push` hook, `npm run dco`, CI). Merge commits are left out, and so are a stash and a note; the two commits made before the gate existed are listed in `scripts/dco-baseline.txt`, which never covers a commit made after it. Resolves the DCO gap reported in #1.

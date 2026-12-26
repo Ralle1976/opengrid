@@ -101,6 +101,32 @@ describe('what an export says of what it kept out of the file', () => {
       'export.keptNames {"names":"A, B, C, D, E …"}'
     );
   });
+
+  it('bounds the listed names by their length as well, and stops before the name that crosses the line (#66)', () => {
+    const long = (letter: string) => letter.repeat(60);
+    // Three names of sixty letters pass; the fourth would cross the budget and waits behind the mark.
+    const names = ['A', 'B', 'C', 'D'].map(long);
+    expect(exportSaid({ keptCells: 0, keptNames: names }, t)).toBe(
+      `export.keptNames {"names":"${long('A')}, ${long('B')}, ${long('C')} …"}`
+    );
+    expect(importSaid({ ...BOOK, unreadNames: names }, t)).toBe(
+      `names.unread {"n":4,"names":"${long('A')}, ${long('B')}, ${long('C')} …"}`
+    );
+    // A first name longer than the budget is not cut away: it stands alone, and the sheet below keeps its room.
+    const alone = 'Z'.repeat(250);
+    expect(exportSaid({ keptCells: 0, keptNames: [alone, 'Short'] }, t)).toBe(
+      `export.keptNames {"names":"${alone} …"}`
+    );
+  });
+
+  it('names one of five names of two hundred and fifty letters, and leaves the rest behind the mark (#66)', () => {
+    const long = 'L'.repeat(250);
+    const names = [long, long, long, long, long];
+    expect(exportSaid({ keptCells: 0, keptNames: names }, t)).toBe(`export.keptNames {"names":"${long} …"}`);
+    expect(importSaid({ ...BOOK, reachingNames: names }, t)).toBe(
+      `import.reachingNames {"n":5,"names":"${long} …"}`
+    );
+  });
 });
 
 /** The words of a catalogue, with what was put into them. */

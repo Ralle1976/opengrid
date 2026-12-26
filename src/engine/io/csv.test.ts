@@ -15,7 +15,7 @@ function csvOf(inputs: string[]): string {
 describe('CSV export formula injection guard (K6)', () => {
   it('prefixes text that a spreadsheet would evaluate as a formula', () => {
     expect(csvOf(['+1+1', '-2+3', '@SUM(A1)', '  =cmd', '\t=cmd', '+', '-'])).toBe(
-      "'+1+1,'-2+3,'@SUM(A1),'  =cmd,'\t=cmd,'+,'-\n"
+      "'+1+1,'-2+3,'@SUM(A1),'  =cmd,\"'\t=cmd\",'+,'-\n"
     );
   });
 
@@ -63,7 +63,7 @@ describe('CSV export formula injection guard (K6)', () => {
     engine1.destroy();
 
     expect(exported).toBe(
-      "Name,Note\nEve,'+1+1\nAdam,'@SUM(A1)\nDash,'-2+3\nEq,'=cmd\nSum,'=1+1\nLead,'  =cmd\nTab,'\t=cmd\nQuote,'hello\nPlus,'+\nMinus,'-\nPlain,hello\n"
+      "Name,Note\nEve,'+1+1\nAdam,'@SUM(A1)\nDash,'-2+3\nEq,'=cmd\nSum,'=1+1\nLead,'  =cmd\nTab,\"'\t=cmd\"\nQuote,'hello\nPlus,'+\nMinus,'-\nPlain,hello\n"
     );
 
     const second = parseWorkbookBuffer(toBuffer(textBytes(exported)), 'qa-io-injection.csv');
@@ -80,6 +80,26 @@ describe('CSV export formula injection guard (K6)', () => {
     expect(engine2.cellDisplay(0, 9, 1)).toBe('+');
     expect(engine2.cellDisplay(0, 10, 1)).toBe('-');
     expect(engine2.cellDisplay(0, 11, 1)).toBe('hello');
+    expect(buildCsvString(engine2, 0)).toBe(exported);
+    engine2.destroy();
+  });
+
+  it('quotes every separator candidate, so a file of one column stays one column on re-import (#63)', () => {
+    // Unquoted, a lone tab or semicolon outweighs the comma that separates no field here: the
+    // reader takes it for the separator, splits the cell, and runs the rest as a formula.
+    const engine1 = new WorkbookEngine('en');
+    engine1.initEmpty('Sheet1');
+    engine1.setCellInput(0, 0, 0, 'Note');
+    engine1.setCellInput(0, 1, 0, '\t=cmd');
+    engine1.setCellInput(0, 2, 0, 'a;b');
+    engine1.setCellInput(0, 3, 0, 'x|y');
+    const exported = buildCsvString(engine1, 0);
+    engine1.destroy();
+    expect(exported).toBe('Note\n"\'\t=cmd"\n"a;b"\n"x|y"\n');
+
+    const engine2 = new WorkbookEngine('en');
+    engine2.loadSheets(parseWorkbookBuffer(toBuffer(textBytes(exported)), 'one-column.csv'));
+    expect([1, 2, 3].map((row) => engine2.cellDisplay(0, row, 0))).toEqual(['\t=cmd', 'a;b', 'x|y']);
     expect(buildCsvString(engine2, 0)).toBe(exported);
     engine2.destroy();
   });
@@ -140,7 +160,9 @@ describe('CSV date and time import formatting (#33)', () => {
       'Groß;1.234,50;12,00\n' +
       'Million;1.234.567,89;-1.234,50\n' +
       'Quote;15,7%;1,5e2\n' +
-      'Gramm;1,234;1\n';
+      'Gramm;1,234;1\n' +
+      'Kasse;10.000;1\n' +
+      'Konto;12.345;1\n';
     const parsed = parseWorkbookBuffer(toBuffer(textBytes(csv)), 'semi_de.csv');
 
     for (const locale of ['en', 'de'] as const) {
@@ -157,9 +179,26 @@ describe('CSV date and time import formatting (#33)', () => {
       expect(engine.getSheets()[0].styles['6:1']?.numFmt).toBe('percent');
       expect(engine.getEvaluatedValue(0, 6, 2)).toBe(150);
       expect(engine.getEvaluatedValue(0, 7, 1)).toBe(1.234);
+      // One group of thousands: in a file that is German throughout it is a group, not three decimals (#64).
+      expect(engine.getEvaluatedValue(0, 8, 1)).toBe(10000);
+      expect(engine.getEvaluatedValue(0, 9, 1)).toBe(12345);
 
-      engine.setCellInput(0, 8, 1, '=SUM(B2:B4)');
-      expect(engine.getEvaluatedValue(0, 8, 1)).toBeCloseTo(4.65, 6);
+      engine.setCellInput(0, 10, 1, '=SUM(B2:B4)');
+      expect(engine.getEvaluatedValue(0, 10, 1)).toBeCloseTo(4.65, 6);
+      engine.destroy();
+    }
+  });
+
+  it('keeps a single group of three digits after a dot as decimals where the file gives English signals (#64)', () => {
+    const csv = 'Item,Price,Rate\nCheese,"1,234.50",1.234\nBread,10.000,2.5\nSolo,12.345,0.95\n';
+    const parsed = parseWorkbookBuffer(toBuffer(textBytes(csv)), 'one_group_en.csv');
+
+    for (const locale of ['en', 'de'] as const) {
+      const engine = new WorkbookEngine(locale);
+      engine.loadSheets(parsed);
+      expect(engine.getEvaluatedValue(0, 1, 2)).toBe(1.234);
+      expect(engine.getEvaluatedValue(0, 2, 1)).toBe(10);
+      expect(engine.getEvaluatedValue(0, 3, 1)).toBe(12.345);
       engine.destroy();
     }
   });

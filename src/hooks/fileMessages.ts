@@ -4,11 +4,23 @@ import type { ExportTold, ImportedWorkbook } from './useWorkbookIo';
 /** Turns the keys of the interface into its words. */
 export type FileTexts = (key: keyof Messages, vars?: Record<string, string | number>) => string;
 
-// A banner that lists every name of a long file says nothing anymore; the first few stand for the rest.
+// A banner that lists every name of a long file says nothing anymore; the first few stand for the
+// rest, and few as they are, long ones cover the sheet as well: the list stops before the name
+// that would cross the line of characters a banner may hold.
 const NAMED_IN_NOTICE = 5;
+const NAMED_CHARS = 200;
 
-const firstNames = (names: string[]): string =>
-  `${names.slice(0, NAMED_IN_NOTICE).join(', ')}${names.length > NAMED_IN_NOTICE ? ' …' : ''}`;
+const firstNames = (names: string[]): string => {
+  const shown: string[] = [];
+  let length = 0;
+  for (const name of names.slice(0, NAMED_IN_NOTICE)) {
+    // The first name stands whatever its length: left out, the notice would not say which name.
+    if (shown.length > 0 && length + 2 + name.length > NAMED_CHARS) break;
+    shown.push(name);
+    length += shown.length > 1 ? name.length + 2 : name.length;
+  }
+  return `${shown.join(', ')}${names.length > shown.length ? ' …' : ''}`;
+};
 
 /**
  * What an opened file left out, in one notice and in the order it was left out: the counted

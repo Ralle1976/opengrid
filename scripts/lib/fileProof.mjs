@@ -118,6 +118,34 @@ export async function fileProof(page, shoot) {
   const b3 = (await page.locator('[role="gridcell"][data-row="2"][data-col="1"]').textContent()) ?? '';
   check(b3 === '@SUM(A1)', `CSV round-trip altered B3: expected "@SUM(A1)", got ${JSON.stringify(b3)}`);
 
+  // A file of one column keeps its column on the way back: a field that holds a separator
+  // candidate is quoted, or the reader would take it for the separator (#63)
+  const oneColumnPath = path.join(ARTIFACTS_DIR, 'one-column.csv');
+  fs.writeFileSync(oneColumnPath, 'Note\n"\t=cmd"\n"a;b"\n"x|y"\n');
+  await importFile(page, oneColumnPath);
+  const [oneColumnDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('button[title="Export active sheet as CSV"]').click(),
+  ]);
+  const oneColumnCsv = fs.readFileSync(await oneColumnDownload.path(), 'utf8');
+  const quotedCsv = 'Note\n"\'\t=cmd"\n"a;b"\n"x|y"\n';
+  check(
+    oneColumnCsv === quotedCsv,
+    `CSV export leaves a separator candidate unquoted: ${JSON.stringify(oneColumnCsv)}`
+  );
+  const oneColumnBackPath = path.join(ARTIFACTS_DIR, 'one-column-roundtrip.csv');
+  fs.writeFileSync(oneColumnBackPath, oneColumnCsv);
+  await importFile(page, oneColumnBackPath);
+  const back = [];
+  for (const row of [1, 2, 3]) {
+    back.push((await page.locator(`[role="gridcell"][data-row="${row}"][data-col="0"]`).textContent()) ?? '');
+  }
+  check(back.join('|') === '\t=cmd|a;b|x|y', `One-column CSV did not round-trip: ${JSON.stringify(back)}`);
+  // Unquoted, the reader split the first cell here and ran the rest as a formula.
+  const splitCell = page.locator('[role="gridcell"][data-row="1"][data-col="1"]');
+  const splitText = (await splitCell.count()) > 0 ? ((await splitCell.textContent()) ?? '') : '';
+  check(splitText === '', `One-column CSV came back split into a second column: ${JSON.stringify(splitText)}`);
+
   return {
     odsExportBytes: odsSize,
     xlsxExportBytes: xlsxBytes.length,

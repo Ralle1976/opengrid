@@ -22,6 +22,7 @@ import { FORMULA_PREFIX } from './csv';
 import { ImportError } from './errors';
 import { inspectFormula } from './formulaSafety';
 import type { OdsSheetExtras } from './odsStyles';
+import { DMY_TEXT_DATE, detectTextLocale, parseTextLocaleValue } from './textLocale';
 import { fillColorFromXlsxStyle } from './xlsxStyle';
 import { decodeXmlEntities } from './xml';
 
@@ -52,8 +53,6 @@ export interface FileSheetExtras {
   hidden?: 'hidden' | 'veryHidden';
 }
 
-const DMY_TEXT_DATE = /^\d{1,2}\.\d{1,2}\.\d{4}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?)?$/;
-
 const ERROR_TEXT_BY_CODE: Record<number, string> = {
   0x00: '#NULL!',
   0x07: '#DIV/0!',
@@ -63,69 +62,6 @@ const ERROR_TEXT_BY_CODE: Record<number, string> = {
   0x24: '#NUM!',
   0x2a: '#N/A',
 };
-
-const US_THOUSANDS_INT = /^-?\d{1,3}(?:,\d{3})+$/;
-const US_THOUSANDS_MULTI = /^-?\d{1,3}(?:,\d{3}){2,}$/;
-const US_THOUSANDS_DEC = /^-?\d{1,3}(?:,\d{3})+\.\d+(?:[eE][+-]?\d+)?$/;
-const EN_DECIMAL_HINT = /^-?\d+\.(?:\d{1,2}|\d{4,})(?:[eE][+-]?\d+)?$/;
-const EN_PERCENT_HINT = /^-?\d+(?:\.\d+)?\s*%$/;
-const DE_DECIMAL_NUMBER = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+(?:[eE][+-]?\d+)?$/;
-const DE_LEADING_DECIMAL = /^-?,\d+(?:[eE][+-]?\d+)?$/;
-const DE_THOUSANDS_INT = /^-?\d{1,3}(?:\.\d{3}){2,}$/;
-const DE_PERCENT_NUMBER = /^-?(?:(?:\d{1,3}(?:\.\d{3})+|\d+),\d+|,\d+)\s*%$/;
-
-function detectTextLocale(sheet: XLSX.WorkSheet): { preferDeNumbers: boolean; hasEnNumbers: boolean } {
-  let hasDeSignal = false;
-  let hasEnSignal = false;
-  for (const address of Object.keys(sheet)) {
-    if (address.startsWith('!')) continue;
-    const cell = sheet[address];
-    if (!cell || cell.f) continue;
-    const raw = (typeof cell.w === 'string' ? cell.w : typeof cell.v === 'string' ? cell.v : '').trim();
-    if (!raw) continue;
-    if (
-      DMY_TEXT_DATE.test(raw) ||
-      DE_THOUSANDS_INT.test(raw) ||
-      DE_LEADING_DECIMAL.test(raw) ||
-      (DE_DECIMAL_NUMBER.test(raw) && !US_THOUSANDS_INT.test(raw)) ||
-      DE_PERCENT_NUMBER.test(raw)
-    ) {
-      hasDeSignal = true;
-    } else if (
-      US_THOUSANDS_DEC.test(raw) ||
-      US_THOUSANDS_MULTI.test(raw) ||
-      EN_DECIMAL_HINT.test(raw) ||
-      EN_PERCENT_HINT.test(raw)
-    ) {
-      hasEnSignal = true;
-    }
-  }
-  return { preferDeNumbers: hasDeSignal && !hasEnSignal, hasEnNumbers: hasEnSignal };
-}
-
-function parseTextLocaleValue(
-  rawText: string,
-  locale: { preferDeNumbers: boolean; hasEnNumbers: boolean }
-): { value: number; numFmt?: 'percent' } | null {
-  const trimmed = rawText.trim();
-  if (!trimmed) return null;
-  if (DE_PERCENT_NUMBER.test(trimmed)) {
-    const body = trimmed.replace(/\s*%$/, '');
-    if (US_THOUSANDS_INT.test(body) && !locale.preferDeNumbers) return null;
-    const num = Number(body.replace(/\./g, '').replace(',', '.')) / 100;
-    return Number.isFinite(num) ? { value: num, numFmt: 'percent' } : null;
-  }
-  if (DE_DECIMAL_NUMBER.test(trimmed) || DE_LEADING_DECIMAL.test(trimmed)) {
-    if (US_THOUSANDS_INT.test(trimmed) && !locale.preferDeNumbers) return null;
-    const num = Number(trimmed.replace(/\./g, '').replace(',', '.'));
-    return Number.isFinite(num) ? { value: num } : null;
-  }
-  if (DE_THOUSANDS_INT.test(trimmed) && !locale.hasEnNumbers) {
-    const num = Number(trimmed.replace(/\./g, ''));
-    return Number.isFinite(num) ? { value: num } : null;
-  }
-  return null;
-}
 
 function textDateTimeFmt(serial: number, rawText?: string): 'date' | 'datetime' | 'time' {
   if (Math.trunc(serial) === 0) return 'time';

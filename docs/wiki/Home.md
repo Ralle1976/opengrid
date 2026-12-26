@@ -1,7 +1,8 @@
 <!--
-  The wiki of OpenGrid. The pages live in docs/wiki and are published by hand; the way is in
-  CONTRIBUTING.md. Two rules for a link: another wiki page is `Page-Name.md`, and a file of the
-  repository is its address on GitHub, because the published wiki is a repository of its own.
+  The wiki of OpenGrid. The pages live in docs/wiki and are moved into the wiki with
+  `npm run docs:publish-wiki`; the way is in CONTRIBUTING.md. Two rules for a link: another wiki
+  page is `Page-Name.md`, and a file of the repository is its address on GitHub, because the
+  published wiki is a repository of its own.
   Between an `opengrid:…:start` and an `opengrid:…:end` comment nothing is written by hand:
   scripts/build-wiki-pages.mjs fills it from the sources of the app.
 -->

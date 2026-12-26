@@ -18,5 +18,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Run zero-leak guard across worktree and full git history
+      - name: Run zero-leak guard across worktree, published history and HEAD
         run: node scripts/zero-leak-guard.mjs --worktree --history

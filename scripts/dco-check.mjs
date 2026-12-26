@@ -9,8 +9,10 @@
  *
  * Modes:
  *   --commit-msg <file>   The message about to be committed (Git commit-msg hook)
- *   --history             Every commit on a branch, a tag, a remote or HEAD
+ *   --history             Every commit a remote holds, HEAD, and the refs named below: the
+ *                         history a reader can reach, and the one a push is about to publish
  *                         (Git pre-push hook, CI, `npm run dco`)
+ *   --history-ref <ref>   A ref a push is about to publish that is on no remote yet (repeatable)
  *
  * A merge commit joins commits that are checked and is left alone. The commits made before the
  * gate existed are listed in scripts/dco-baseline.txt and pass; a commit made after it is signed,
@@ -21,8 +23,10 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const BASELINE_FILE = fileURLToPath(new URL('dco-baseline.txt', import.meta.url));
-// The refs that carry work. A stash, a note or a replacement is none of them.
-const SCOPE = ['--branches', '--tags', '--remotes'];
+// The history a reader can reach, as the zero-leak guard reads it. A local branch that was never
+// pushed, a stash, a note or a replacement is the developer's own, and is none of them.
+const SCOPE = ['--remotes'];
+const historyRefs = [];
 // A commit is four fields, and no field holds a NUL: a trailer cannot forge the separator.
 const LOG_FORMAT = '%H%x00%P%x00%s%x00%(trailers:unfold)';
 // `Name <mail@host>` on a line of its own; a bare key or a name without an address is none.
@@ -103,9 +107,9 @@ function selfTest() {
 function scope() {
   try {
     git(['rev-parse', '-q', '--verify', 'HEAD']);
-    return [...SCOPE, 'HEAD'];
+    return [...SCOPE, ...historyRefs, 'HEAD'];
   } catch {
-    return SCOPE; // an unborn HEAD names no commit
+    return [...SCOPE, ...historyRefs]; // an unborn HEAD names no commit
   }
 }
 
@@ -117,7 +121,7 @@ function listedCommits() {
 
 // The commits that brought this gate into the history: a listed commit must be older than each.
 const gateCommits = () =>
-  git(['log', ...SCOPE, '--diff-filter=A', '--format=%H', '--', ':/scripts/dco-check.mjs'])
+  git(['log', ...scope(), '--diff-filter=A', '--format=%H', '--', ':/scripts/dco-check.mjs'])
     .split('\n')
     .filter(Boolean);
 
@@ -187,13 +191,18 @@ function checkHistory() {
 
 selfTest();
 try {
-  const [mode, file] = process.argv.slice(2);
+  const args = [];
+  for (let i = 2; i < process.argv.length; i++) {
+    if (process.argv[i] === '--history-ref' && process.argv[i + 1]) historyRefs.push(process.argv[++i]);
+    else args.push(process.argv[i]);
+  }
+  const [mode, file] = args;
   if (mode === '--commit-msg' && file) {
     checkMessage(file);
   } else if (mode === undefined || mode === '--history') {
     checkHistory();
   } else {
-    console.error('usage: node scripts/dco-check.mjs (--commit-msg <file> | --history)');
+    console.error('usage: node scripts/dco-check.mjs (--commit-msg <file> | --history [--history-ref <ref>…])');
     process.exit(2);
   }
 } catch (error) {

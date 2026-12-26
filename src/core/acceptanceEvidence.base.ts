@@ -2,7 +2,9 @@
  * The evidence of AT-01 to AT-24 of docs/ACCEPTANCE_TESTS.md: the formula engine, the files,
  * the chrome, the hygiene and the data safety. The parts are joined in acceptanceEvidence.ts.
  */
-export const BASE_EVIDENCE: Record<string, { evidence: string[]; description: string }> = {
+import type { AcceptanceEntry } from './acceptanceEvidence';
+
+export const BASE_EVIDENCE: Record<string, AcceptanceEntry> = {
   'AT-01': {
     evidence: ['/src/engine/workbookEngine.test.ts'],
     description: 'Basic Arithmetic & Aggregation (=SUM(A1:A3))',
@@ -87,12 +89,21 @@ export const BASE_EVIDENCE: Record<string, { evidence: string[]; description: st
       '/src/engine/io/textShape.test.ts',
       '/src/engine/io/legacyFormats.test.ts',
       '/src/App.integrity.test.tsx',
+      '/src/engine/io/textLocale.ts',
+      '/src/engine/io/textLocale.test.ts',
     ],
-    description: 'Delimited text is read by its bytes; SYLK, DIF, RTF and SocialCalc are refused',
+    markers: {
+      '/src/engine/io/textLocale.test.ts': ['(#64)'],
+    },
+    description: 'Delimited text is read by its bytes and in the language it writes in; SYLK, DIF, RTF and SocialCalc are refused',
   },
   'AT-19': {
-    evidence: ['/src/engine/io/csv.test.ts', '/src/engine/io/csv.ts'],
-    description: 'CSV export neutralises text that a spreadsheet would run as a formula (K6)',
+    evidence: ['/src/engine/io/csv.test.ts', '/src/engine/io/csv.ts', '/scripts/lib/fileProof.mjs'],
+    markers: {
+      '/src/engine/io/csv.test.ts': ['(#63)'],
+      '/scripts/lib/fileProof.mjs': ['One-column CSV came back split into a second column'],
+    },
+    description: 'CSV export neutralises text that a spreadsheet would run as a formula (K6), and quotes a field that holds a separator candidate',
   },
   'AT-20': {
     evidence: ['/src/engine/io/export.test.ts', '/src/engine/io/xml.test.ts'],

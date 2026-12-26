@@ -80,11 +80,22 @@ describe('Acceptance Tests Traceability (docs/ACCEPTANCE_TESTS.md)', () => {
       .split('\n')
       .map((line) => line.replace(/\s#.*$/, ''))
       .join('\n');
-    for (const step of ['npm ci', 'npm run build', 'npm test', 'npm run docs:check-drift', 'npm run hygiene', 'npm run dco']) {
+    for (const step of [
+      'npm ci',
+      'npm run build',
+      'npm test',
+      'npm run docs:check-drift',
+      'npm run docs:check-wiki',
+      'npm run hygiene',
+      'npm run dco',
+    ]) {
       expect(instructions, `CI workflow lacks "${step}"`).toContain(step);
     }
     expect(instructions).not.toMatch(/deploy|publish|release|secrets\./i);
     expect(instructions).not.toMatch(/^\s*tags?:/m);
+    // The sign-off gate runs as a step of its own: a comment that names it does not run it.
+    const steps = workflow.split('\n').map((line) => line.replace(/#.*$/, '').trim());
+    expect(steps).toContain('run: npm run dco');
   });
 
   it('AT-14: performs zero external network calls in runtime source code', () => {

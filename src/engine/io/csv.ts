@@ -2,7 +2,9 @@ import type { WorkbookEngine } from '../workbookEngine';
 
 // Text that a spreadsheet would run as a formula (CSV injection: = + - @, tab, carriage return).
 export const FORMULA_PREFIX = /^(?:\s*[=+\-@]|[\t\r\n])/;
-const NEEDS_QUOTES = /["\r\n,]/;
+// The reader guesses the separator from the characters outside quotes, so a field that holds any
+// of the candidates is quoted: alone in a column, a tab or a semicolon would outweigh the comma.
+const NEEDS_QUOTES = /["\r\n,\t;|]/;
 
 function csvField(shown: string, isStringValue: boolean): string {
   if (shown === '') return '';

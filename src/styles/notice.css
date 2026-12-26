@@ -1,10 +1,14 @@
-/* Notice: says what was done or why something was refused; a refusal stays until it is dismissed */
+/* Notice: says what was done or why something was refused; a refusal stays until it is dismissed.
+   What it has to say is bounded: on a short screen the sheet keeps its room, and the words beyond
+   scroll inside the banner while the way to dismiss it stays where it is. */
 .og-notice {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   padding: 8px 10px;
   flex-shrink: 0;
+  max-height: min(160px, 25vh);
+  max-height: min(160px, 25dvh);
   color: var(--og-danger);
   background: var(--og-danger-soft);
   border-bottom: 1px solid var(--og-danger);
@@ -36,7 +40,11 @@
 
 .og-notice-text {
   flex: 1;
+  /* Stretches to the bounded height of the banner, so that the words scroll inside it. */
+  align-self: stretch;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
   overflow-wrap: anywhere;
 }
 
