@@ -6,6 +6,12 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Fixed — QA Audit Batch 9 (#72, #73)
+
+- **Numbers of a text file (`AT-18`):** a percentage without a decimal separator, `19%`, is written alike in English and German and gives no signal; it no longer makes a German file read as an English one, so `10.000` and `1.234.567` beside it are thousands again (#72). A comma that may close a group of three decides nothing in a percentage either, as in a number: `1,234%` beside `10.000` no longer makes an English file German.
+- **Wiki gate on Windows (`AT-28`):** `npm run docs:check-wiki` and `npm run docs:publish-wiki` tell a wiki that is not there from one that cannot be reached on Windows too, where Git takes a path with a drive letter for a URL and says other words of it; `npm test` passes on Windows again (#73).
+- **Wiki gate in CI (`AT-28`):** `CI` has been red since the gate came in: the clone of the wiki asked GitHub without the credential of the job, and GitHub answers a wiki that is not there with a request for credentials, not with "not found". The workflow hands the clone the credential through the credential helper of the GitHub CLI, so a wiki that is not there is named in CI too and the gate passes (found with #73).
+
 ### Fixed — QA Audit Batch 8 (#63–#70)
 
 - **CSV round trip of one column (`AT-05`, `AT-19`):** a text cell that holds a tab, a semicolon or a pipe is quoted on export, so a sheet of one column no longer splits on re-import (#63).

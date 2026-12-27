@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseTextLocaleValue } from './textLocale';
+import { utils, type WorkSheet } from 'xlsx';
+import { detectTextLocale, parseTextLocaleValue } from './textLocale';
 
 describe('the numbers of a text file in the language of the file', () => {
   it('reads one group of thousands as a group only where the file is German throughout (#64)', () => {
@@ -15,5 +16,29 @@ describe('the numbers of a text file in the language of the file', () => {
     // Two groups need no signal from the rest of the file, only the absence of an English number.
     expect(parseTextLocaleValue('1.234.567', silent)).toEqual({ value: 1234567 });
     expect(parseTextLocaleValue('1.234.567', english)).toBeNull();
+  });
+});
+
+describe('the language a text file gives by its numbers', () => {
+  const silent = { preferDeNumbers: false, hasEnNumbers: false };
+  const german = { preferDeNumbers: true, hasEnNumbers: false };
+  const english = { preferDeNumbers: false, hasEnNumbers: true };
+  // A row of a text file as the library hands it over: every field its text.
+  const row = (cells: string[]): WorkSheet => utils.aoa_to_sheet([cells]);
+
+  it('lets a percentage without a decimal separator decide nothing, for both languages write it alike (#72)', () => {
+    expect(detectTextLocale(row(['19%']))).toEqual(silent);
+    expect(detectTextLocale(row(['100%', '-3%']))).toEqual(silent);
+    // What can mean only the one still decides: a date, and a dot or a comma in a percentage.
+    expect(detectTextLocale(row(['01.05.2026', '10.000', '19%']))).toEqual(german);
+    expect(detectTextLocale(row(['19.5%']))).toEqual(english);
+    expect(detectTextLocale(row(['19,5%']))).toEqual(german);
+  });
+
+  it('lets a comma that may close a group of three decide nothing in a percentage, as in a number', () => {
+    expect(detectTextLocale(row(['1,234%']))).toEqual(silent);
+    expect(detectTextLocale(row(['1,234']))).toEqual(silent);
+    expect(detectTextLocale(row(['12,34%']))).toEqual(german);
+    expect(detectTextLocale(row(['1.234,5%']))).toEqual(german);
   });
 });
