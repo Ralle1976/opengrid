@@ -91,12 +91,14 @@ function gaps(repo, wiki, ref) {
 
 /**
  * The wiki of the repository is not there yet: Git says "not found" of a remote that was never
- * created and "does not exist" of a path that is not there. Any other answer — a network that
- * does not answer, a token that is refused — is a failure of the gate, not a missing wiki.
+ * created, "does not exist" of a path that is not there, and "does not appear to be a git
+ * repository" of a location it takes for a URL — as it takes a path with a colon, which the drive
+ * letter of a Windows path has. Any other answer — a network that does not answer, a token that is
+ * refused — is a failure of the gate, not a missing wiki.
  */
 function wikiMissing(error) {
   const said = String(error.stderr || error.message);
-  return /not found|does not exist/i.test(said);
+  return /not found|does not exist|does not appear to be a git repository/i.test(said);
 }
 
 /**

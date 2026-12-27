@@ -12,7 +12,8 @@ const US_THOUSANDS_INT = /^-?\d{1,3}(?:,\d{3})+$/;
 const US_THOUSANDS_MULTI = /^-?\d{1,3}(?:,\d{3}){2,}$/;
 const US_THOUSANDS_DEC = /^-?\d{1,3}(?:,\d{3})+\.\d+(?:[eE][+-]?\d+)?$/;
 const EN_DECIMAL_HINT = /^-?\d+\.(?:\d{1,2}|\d{4,})(?:[eE][+-]?\d+)?$/;
-const EN_PERCENT_HINT = /^-?\d+(?:\.\d+)?\s*%$/;
+// A percentage says English by its dot; `19%` is written alike in both languages and says nothing.
+const EN_PERCENT_HINT = /^-?\d+\.\d+\s*%$/;
 const DE_DECIMAL_NUMBER = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+(?:[eE][+-]?\d+)?$/;
 const DE_LEADING_DECIMAL = /^-?,\d+(?:[eE][+-]?\d+)?$/;
 const DE_THOUSANDS_INT = /^-?\d{1,3}(?:\.\d{3}){2,}$/;
@@ -25,6 +26,14 @@ export interface TextLocale {
   preferDeNumbers: boolean;
   hasEnNumbers: boolean;
 }
+
+/**
+ * A number that says German by its comma. A comma that may close a group of three, `1,234`, is
+ * read either way and says nothing — in a percentage as in any number.
+ */
+const deCommaNumber = (raw: string) =>
+  (DE_DECIMAL_NUMBER.test(raw) || DE_PERCENT_NUMBER.test(raw)) &&
+  !US_THOUSANDS_INT.test(raw.replace(/\s*%$/, ''));
 
 export function detectTextLocale(sheet: WorkSheet): TextLocale {
   let hasDeSignal = false;
@@ -39,8 +48,7 @@ export function detectTextLocale(sheet: WorkSheet): TextLocale {
       DMY_TEXT_DATE.test(raw) ||
       DE_THOUSANDS_INT.test(raw) ||
       DE_LEADING_DECIMAL.test(raw) ||
-      (DE_DECIMAL_NUMBER.test(raw) && !US_THOUSANDS_INT.test(raw)) ||
-      DE_PERCENT_NUMBER.test(raw)
+      deCommaNumber(raw)
     ) {
       hasDeSignal = true;
     } else if (

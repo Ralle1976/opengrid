@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import wikiSync from '../../scripts/wiki-sync.mjs?raw';
 
@@ -162,5 +163,19 @@ describe('the published wiki against the pages under docs/wiki', () => {
     expect(publish.status).toBe(1);
     expect(report(publish)).toContain('[wiki] BLOCKED — the wiki of the repository does not exist yet');
     expect(report(publish)).toContain('https://github.com/Ralle1976/opengrid/wiki/_new');
+  });
+
+  it('names the missing wiki as well where Git takes the location for a URL, as it does a Windows path (#73)', () => {
+    // A Windows path carries a colon in its drive letter, and Git reads a location with a colon as
+    // a URL: of a folder that is not there it then says "does not appear to be a git repository",
+    // not "does not exist". A file URL puts Git in that position on every platform.
+    wiki = pathToFileURL(`${code}-nothing.git`).href;
+    const check = sync('--check');
+    expect(check.status, report(check)).toBe(0);
+    expect(report(check)).toContain('[wiki] NOTE — the wiki of the repository has no pages yet');
+
+    const publish = sync('--publish');
+    expect(publish.status, report(publish)).toBe(1);
+    expect(report(publish)).toContain('[wiki] BLOCKED — the wiki of the repository does not exist yet');
   });
 });

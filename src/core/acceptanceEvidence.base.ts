@@ -91,9 +91,11 @@ export const BASE_EVIDENCE: Record<string, AcceptanceEntry> = {
       '/src/App.integrity.test.tsx',
       '/src/engine/io/textLocale.ts',
       '/src/engine/io/textLocale.test.ts',
+      '/src/engine/io/csv.locale.test.ts',
     ],
     markers: {
-      '/src/engine/io/textLocale.test.ts': ['(#64)'],
+      '/src/engine/io/textLocale.test.ts': ['(#64)', '(#72)'],
+      '/src/engine/io/csv.locale.test.ts': ['(#72)'],
     },
     description: 'Delimited text is read by its bytes and in the language it writes in; SYLK, DIF, RTF and SocialCalc are refused',
   },

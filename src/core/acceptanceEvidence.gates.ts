@@ -53,7 +53,8 @@ export const GATE_EVIDENCE: Record<string, AcceptanceEntry> = {
   'AT-28': {
     evidence: ['/.github/workflows/ci.yml', '/scripts/wiki-sync.mjs', '/src/core/wikiSync.test.ts'],
     markers: {
-      '/src/core/wikiSync.test.ts': ['(#65)'],
+      '/.github/workflows/ci.yml': ['credential.https://github.com.helper'],
+      '/src/core/wikiSync.test.ts': ['(#65)', '(#73)'],
       '/scripts/wiki-sync.mjs': ['npm run docs:publish-wiki'],
     },
     description: 'CI workflow: build, test, drift gate, wiki check, hygiene and DCO; no deploy, tag or publish',
