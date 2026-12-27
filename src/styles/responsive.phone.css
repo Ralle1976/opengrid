@@ -202,6 +202,37 @@
     white-space: nowrap;
   }
 
+  /* Klickbarer Close-Button neben dem Esc-Hint (Touch-Ziel >= 44px). */
+  .og-command-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin-left: 8px;
+    border: none;
+    background: transparent;
+    color: var(--og-text-secondary);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .og-command-close:hover {
+    background: var(--og-header-hover);
+    color: var(--og-text);
+  }
+
+  .og-command-close:focus-visible {
+    outline: 2px solid var(--og-accent);
+    outline-offset: 2px;
+  }
+
   /* Floating, the bar would span the whole grid and sit on top of the match it points at. */
   .og-grid-area {
     flex-direction: column;
@@ -335,6 +366,75 @@
     content: '';
     position: absolute;
     inset: -11px;
+  }
+}
+
+/* Coarse-pointer devices (tablets, phone-landscape, touch laptops) keep
+   44x44px touch targets even when the viewport is wider than 640px. */
+@media (pointer: coarse) {
+  .og-topbar-actions .og-btn {
+    height: 44px;
+    min-width: 44px;
+  }
+
+  .og-ribbon-tab {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .og-ribbon-collapse-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .og-toolbar .og-btn,
+  .og-toolbar .og-select {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .og-toolbar .og-btn-icon {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .og-color-btn > .og-btn-icon {
+    min-width: 48px;
+    height: 44px;
+  }
+
+  .og-swatch {
+    width: 44px;
+    height: 44px;
+  }
+
+  .og-sheet-tab {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .og-sheet-add {
+    width: 44px;
+    height: 44px;
+  }
+
+  .og-sheet-pivot-refresh {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .og-name-list .og-menu-btn {
+    width: 44px;
+  }
+
+  .og-formula-action-btn {
+    width: 44px;
+  }
+
+  .og-fx-button {
+    width: 44px;
   }
 }
 

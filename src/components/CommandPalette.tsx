@@ -106,6 +106,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           onChange={(e) => setQuery(e.target.value)}
         />
         <span className="og-kbd">Esc</span>
+        <button type="button" className="og-command-close" onClick={onClose} aria-label={t('palette.closeAria')}>
+          ×
+        </button>
       </div>
 
       <ul

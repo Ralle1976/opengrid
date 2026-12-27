@@ -125,6 +125,7 @@ export const workbenchDe: Record<keyof typeof workbenchEn, string> = {
   'palette.placeholder': 'Befehl oder Aktion eingeben...',
   'palette.listAria': 'Verfügbare Befehle',
   'palette.empty': 'Keine passenden Befehle',
+  'palette.closeAria': 'Palette schließen',
 
   'cmd.palette.toggle': 'Befehlspalette öffnen',
   'cmd.file.import': 'Arbeitsmappe oder Texttabelle importieren (.xlsx, .ods, .csv, .tsv)',

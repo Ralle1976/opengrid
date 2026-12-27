@@ -123,6 +123,7 @@ export const workbenchEn = {
   'palette.placeholder': 'Type a command or action...',
   'palette.listAria': 'Available commands',
   'palette.empty': 'No matching commands',
+  'palette.closeAria': 'Close palette',
 
   'cmd.palette.toggle': 'Open Command Palette',
   'cmd.file.import': 'Import Workbook or Text Table (.xlsx, .ods, .csv, .tsv)',
