@@ -69,6 +69,16 @@ function textDateTimeFmt(serial: number, rawText?: string): 'date' | 'datetime' 
   return 'date';
 }
 
+function percentFormatCode(value: number): string | undefined {
+  if (!Number.isFinite(value)) return undefined;
+  const pct = Number((value * 100).toPrecision(12));
+  const text = String(pct);
+  const dot = text.indexOf('.');
+  if (dot < 0 || text.includes('e')) return undefined;
+  const decs = text.length - dot - 1;
+  return decs > 1 ? `0.${'0'.repeat(decs)}%` : undefined;
+}
+
 function valueOf(cell: XLSX.CellObject): RawCellValue {
   if (cell.f) {
     const formula = normalizeImportedFormula(cell.f);
@@ -220,7 +230,7 @@ export function readSheet(
             style.numFmt = textDateTimeFmt(rawVal, cell.w);
           } else if (inferred && !style.numFmt) {
             style.numFmt = inferred;
-          } else if (!inferred && !style.numFmt && rawText.trim().endsWith('%')) {
+          } else if (!style.numFmt && rawText.trim().endsWith('%')) {
             style.numFmt = 'percent';
           }
         } else if (cell.t === 's' && typeof rawVal === 'string' && DMY_TEXT_DATE.test(rawVal.trim())) {
@@ -230,6 +240,10 @@ export function readSheet(
             rawVal = serial;
             if (!style.numFmt) style.numFmt = textDateTimeFmt(serial, text);
           }
+        }
+        if (style.numFmt === 'percent' && !style.formatCode && typeof rawVal === 'number') {
+          const fmtCode = percentFormatCode(rawVal);
+          if (fmtCode) style.formatCode = fmtCode;
         }
       } else {
         if (!inOds && !style.formatCode && typeof cell?.z === 'string' && cell.z && cell.z !== 'General') {

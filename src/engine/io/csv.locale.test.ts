@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from '../workbookEngine';
-import { parseWorkbookBuffer } from './index';
+import { buildCsvString, parseWorkbookBuffer } from './index';
 import { textBytes, toBuffer } from './testFixtures';
 
 // A text file says what language its numbers are written in; the language of the workbench does not
@@ -77,6 +77,47 @@ describe('numbers of a text file beside percentages (#72)', () => {
       expect(engine.getSheets()[0].styles['1:2']?.numFmt).toBe('percent');
       expect(engine.getEvaluatedValue(0, 2, 2)).toBeCloseTo(0.195, 10);
       expect(engine.getSheets()[0].styles['2:2']?.numFmt).toBe('percent');
+      engine.destroy();
+    }
+  });
+
+  it('keeps 0.875% and 1.125% consistently English beside a German date (#79)', () => {
+    for (const engine of importBoth('01.05.2026;0.875%;1.125%\n', 'en_pct_3dec.csv')) {
+      expect(engine.getEvaluatedValue(0, 0, 1)).toBeCloseTo(0.00875, 10);
+      expect(engine.getEvaluatedValue(0, 0, 2)).toBeCloseTo(0.01125, 10);
+      expect(engine.getSheets()[0].styles['0:1']?.numFmt).toBe('percent');
+      expect(engine.getSheets()[0].styles['0:2']?.numFmt).toBe('percent');
+      engine.destroy();
+    }
+  });
+
+  it('does not tag text containing a percent sign as numFmt percent', () => {
+    for (const engine of importBoth('Note\nRabatt 5%\n', 'text_pct.csv')) {
+      expect(engine.getEvaluatedValue(0, 1, 0)).toBe('Rabatt 5%');
+      expect(engine.getSheets()[0].styles['1:0']?.numFmt).toBeUndefined();
+      engine.destroy();
+    }
+  });
+
+  it('round-trips 19,5% and 1.2345% through display and CSV export without precision loss', () => {
+    for (const engine of importBoth('Datum;Steuer\n01.05.2026;19,5%\n', 'roundtrip_de_pct.csv')) {
+      const exported = buildCsvString(engine, 0);
+      const reimported = new WorkbookEngine('en');
+      reimported.loadSheets(parseWorkbookBuffer(toBuffer(textBytes(exported)), 'roundtrip_de_pct.csv'));
+      expect(reimported.getEvaluatedValue(0, 1, 1)).toBeCloseTo(0.195, 10);
+      expect(reimported.getSheets()[0].styles['1:1']?.numFmt).toBe('percent');
+      reimported.destroy();
+      engine.destroy();
+    }
+
+    for (const engine of importBoth('Rate\n1.2345%\n', 'roundtrip_en_pct.csv')) {
+      expect(engine.cellDisplay(0, 1, 0)).toBe('1.2345%');
+      const exported = buildCsvString(engine, 0);
+      const reimported = new WorkbookEngine('en');
+      reimported.loadSheets(parseWorkbookBuffer(toBuffer(textBytes(exported)), 'roundtrip_en_pct.csv'));
+      expect(reimported.getEvaluatedValue(0, 1, 0)).toBeCloseTo(0.012345, 10);
+      expect(reimported.getSheets()[0].styles['1:0']?.numFmt).toBe('percent');
+      reimported.destroy();
       engine.destroy();
     }
   });

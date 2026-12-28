@@ -57,4 +57,25 @@ describe('the language a text file gives by its numbers', () => {
     expect(parseTextLocaleValue('0.500%', german)).toBeNull();
     expect(parseTextLocaleValue('1.234.567%', silent)).toEqual({ value: 12345.67, numFmt: 'percent' });
   });
+
+  it('recognises leading-zero and 4+-digit English percentages with 3 decimals (#79)', () => {
+    expect(detectTextLocale(row(['0.875%']))).toEqual(english);
+    expect(detectTextLocale(row(['-0.875%']))).toEqual(english);
+    expect(detectTextLocale(row(['1234.567%']))).toEqual(english);
+
+    const mixed = detectTextLocale(row(['01.05.2026', '0.875%', '1.125%']));
+    expect(mixed).toEqual(english);
+    expect(parseTextLocaleValue('0.875%', mixed)).toBeNull();
+    expect(parseTextLocaleValue('1.125%', mixed)).toBeNull();
+  });
+
+  it('strips trailing percent in linear time on long whitespace strings (AT-16)', () => {
+    const paddedText = `a${' '.repeat(50_000)}b`;
+    const paddedPct = `a${' '.repeat(50_000)}%`;
+    const t0 = performance.now();
+    expect(detectTextLocale(row([paddedText, paddedPct]))).toEqual(silent);
+    expect(parseTextLocaleValue(paddedText, german)).toBeNull();
+    expect(parseTextLocaleValue(paddedPct, german)).toBeNull();
+    expect(performance.now() - t0).toBeLessThan(200);
+  });
 });
