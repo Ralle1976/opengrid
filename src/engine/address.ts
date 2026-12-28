@@ -155,6 +155,24 @@ const PERCENT_FMT: Record<FormulaLocale, Intl.NumberFormat> = {
   en: new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }),
 };
 
+const SIMPLE_PERCENT_CODE = /^0(?:\.(0+))?%$/;
+const PERCENT_CODE_FORMATTERS = new Map<string, Intl.NumberFormat>();
+
+function percentCodeFormatter(locale: FormulaLocale, decimals: number): Intl.NumberFormat {
+  const key = `${locale}:${decimals}`;
+  let formatter = PERCENT_CODE_FORMATTERS.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(INTL_LOCALE[locale], {
+      style: 'percent',
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+      useGrouping: false,
+    });
+    PERCENT_CODE_FORMATTERS.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function isFormulaErrorValue(val: unknown): boolean {
   return (
     typeof val === 'object' &&
@@ -203,6 +221,14 @@ export function formatEvaluatedValue(
   }
 
   if (typeof val === 'number' && Number.isFinite(val)) {
+    const simplePct = numFmt === 'percent' && formatCode ? SIMPLE_PERCENT_CODE.exec(formatCode) : null;
+    if (simplePct) {
+      return {
+        display: percentCodeFormatter(locale, simplePct[1]?.length ?? 0).format(val),
+        isError: false,
+        isNumeric: true,
+      };
+    }
     if (formatCode && formatCode !== 'General' && !isCanonicalFormatCode(formatCode, numFmt, currencyCode, decimals)) {
       const formatted = formatExcelCode(formatCode, val);
       if (formatted !== null) {

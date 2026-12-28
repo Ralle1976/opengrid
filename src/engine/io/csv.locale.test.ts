@@ -110,8 +110,12 @@ describe('numbers of a text file beside percentages (#72)', () => {
       engine.destroy();
     }
 
-    for (const engine of importBoth('Rate\n1.2345%\n', 'roundtrip_en_pct.csv')) {
-      expect(engine.cellDisplay(0, 1, 0)).toBe('1.2345%');
+    const [enEngine, deEngine] = importBoth('Rate\n1.2345%\n', 'roundtrip_en_pct.csv');
+    for (const [engine, expectedDisplay] of [
+      [enEngine, '1.2345%'],
+      [deEngine, '1,2345\u00a0%'],
+    ] as const) {
+      expect(engine.cellDisplay(0, 1, 0)).toBe(expectedDisplay);
       const exported = buildCsvString(engine, 0);
       const reimported = new WorkbookEngine('en');
       reimported.loadSheets(parseWorkbookBuffer(toBuffer(textBytes(exported)), 'roundtrip_en_pct.csv'));
@@ -119,6 +123,32 @@ describe('numbers of a text file beside percentages (#72)', () => {
       expect(reimported.getSheets()[0].styles['1:0']?.numFmt).toBe('percent');
       reimported.destroy();
       engine.destroy();
+    }
+  });
+
+  it('round-trips 01.05.2026;1,125% and 01.05.2026;19,25% across both DE and EN UI locales without a 1000x factor error', () => {
+    const cases = [
+      { csv: 'Datum;Steuer\n01.05.2026;1,125%\n', expected: 0.01125, filename: 'roundtrip_1125.csv' },
+      { csv: 'Datum;Steuer\n01.05.2026;19,25%\n', expected: 0.1925, filename: 'roundtrip_1925.csv' },
+    ] as const;
+
+    for (const { csv, expected, filename } of cases) {
+      for (const exportLocale of ['de', 'en'] as const) {
+        const engine = new WorkbookEngine(exportLocale);
+        engine.loadSheets(parseWorkbookBuffer(toBuffer(textBytes(csv)), filename));
+        expect(engine.getEvaluatedValue(0, 1, 1)).toBeCloseTo(expected, 10);
+        expect(engine.getSheets()[0].styles['1:1']?.numFmt).toBe('percent');
+
+        const exported = buildCsvString(engine, 0);
+        for (const reimportLocale of ['de', 'en'] as const) {
+          const reimported = new WorkbookEngine(reimportLocale);
+          reimported.loadSheets(parseWorkbookBuffer(toBuffer(textBytes(exported)), filename));
+          expect(reimported.getEvaluatedValue(0, 1, 1)).toBeCloseTo(expected, 10);
+          expect(reimported.getSheets()[0].styles['1:1']?.numFmt).toBe('percent');
+          reimported.destroy();
+        }
+        engine.destroy();
+      }
     }
   });
 });
