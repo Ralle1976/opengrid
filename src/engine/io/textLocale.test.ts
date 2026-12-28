@@ -41,4 +41,20 @@ describe('the language a text file gives by its numbers', () => {
     expect(detectTextLocale(row(['12,34%']))).toEqual(german);
     expect(detectTextLocale(row(['1.234,5%']))).toEqual(german);
   });
+
+  it('lets a dot that may close a group of three decide nothing in a percentage, as in a number (#79)', () => {
+    expect(detectTextLocale(row(['1.234%']))).toEqual(silent);
+    expect(detectTextLocale(row(['12.345%']))).toEqual(silent);
+    expect(detectTextLocale(row(['01.05.2026', '10.000', '1.234%']))).toEqual(german);
+    expect(detectTextLocale(row(['12.34%']))).toEqual(english);
+    expect(detectTextLocale(row(['1,234.5%']))).toEqual(english);
+    expect(detectTextLocale(row(['1.234.567%']))).toEqual(german);
+
+    expect(parseTextLocaleValue('1.234%', german)).toEqual({ value: 12.34, numFmt: 'percent' });
+    expect(parseTextLocaleValue('-12.345%', german)).toEqual({ value: -123.45, numFmt: 'percent' });
+    expect(parseTextLocaleValue('1.234%', english)).toBeNull();
+    expect(parseTextLocaleValue('1.234%', silent)).toBeNull();
+    expect(parseTextLocaleValue('0.500%', german)).toBeNull();
+    expect(parseTextLocaleValue('1.234.567%', silent)).toEqual({ value: 12345.67, numFmt: 'percent' });
+  });
 });

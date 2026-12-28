@@ -152,7 +152,7 @@ describe('the published wiki against the pages under docs/wiki', () => {
   it('names the one step that makes the wiki, while the repository has no wiki yet (#65)', () => {
     // GitHub creates the wiki of a repository when its first page is saved in the browser, and by
     // nothing else: until then the check says so and passes, and the publish refuses to guess.
-    wiki = `${code}-nothing.git`;
+    wiki = `${path.basename(code)}-nothing.git`;
     const check = sync('--check');
     expect(check.status).toBe(0);
     expect(report(check)).toContain('[wiki] NOTE — the wiki of the repository has no pages yet');
@@ -165,17 +165,17 @@ describe('the published wiki against the pages under docs/wiki', () => {
     expect(report(publish)).toContain('https://github.com/Ralle1976/opengrid/wiki/_new');
   });
 
-  it('names the missing wiki as well where Git takes the location for a URL, as it does a Windows path (#73)', () => {
-    // A Windows path carries a colon in its drive letter, and Git reads a location with a colon as
-    // a URL: of a folder that is not there it then says "does not appear to be a git repository",
-    // not "does not exist". A file URL puts Git in that position on every platform.
+  it('fails the gate instead of passing when the wiki URL is not a repository (#80)', () => {
+    // A location that is not a repository (e.g. a broken file URL or an uninitialized directory)
+    // is a clone failure, not a missing GitHub wiki — the gate must fail with exit 2.
     wiki = pathToFileURL(`${code}-nothing.git`).href;
     const check = sync('--check');
-    expect(check.status, report(check)).toBe(0);
-    expect(report(check)).toContain('[wiki] NOTE — the wiki of the repository has no pages yet');
+    expect(check.status, report(check)).toBe(2);
+    expect(report(check)).toContain('[wiki] FAILED');
+    expect(report(check)).not.toContain('has no pages yet');
 
     const publish = sync('--publish');
-    expect(publish.status, report(publish)).toBe(1);
-    expect(report(publish)).toContain('[wiki] BLOCKED — the wiki of the repository does not exist yet');
+    expect(publish.status, report(publish)).toBe(2);
+    expect(report(publish)).toContain('[wiki] FAILED');
   });
 });

@@ -220,6 +220,8 @@ export function readSheet(
             style.numFmt = textDateTimeFmt(rawVal, cell.w);
           } else if (inferred && !style.numFmt) {
             style.numFmt = inferred;
+          } else if (!inferred && !style.numFmt && rawText.trim().endsWith('%')) {
+            style.numFmt = 'percent';
           }
         } else if (cell.t === 's' && typeof rawVal === 'string' && DMY_TEXT_DATE.test(rawVal.trim())) {
           const serial = parseDateInput(rawVal, 'de');

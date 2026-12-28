@@ -54,4 +54,30 @@ describe('numbers of a text file beside percentages (#72)', () => {
       engine.destroy();
     }
   });
+
+  it('lets a dot that may close a group of three decide nothing in a percentage (#79)', () => {
+    for (const engine of importBoth('Datum;Betrag;Steuer\n01.05.2026;10.000;1.234%\n', 'dot_group_de.csv')) {
+      expect(engine.getEvaluatedValue(0, 1, 1)).toBe(10000);
+      expect(engine.getEvaluatedValue(0, 1, 2)).toBeCloseTo(12.34, 8);
+      expect(engine.getSheets()[0].styles['1:2']?.numFmt).toBe('percent');
+      engine.destroy();
+    }
+
+    for (const engine of importBoth('Item,Price,Rate\nBread,10.000,1.234%\n', 'dot_group_en.csv')) {
+      expect(engine.getEvaluatedValue(0, 1, 1)).toBe(10);
+      expect(engine.getEvaluatedValue(0, 1, 2)).toBeCloseTo(0.01234, 8);
+      expect(engine.getSheets()[0].styles['1:2']?.numFmt).toBe('percent');
+      engine.destroy();
+    }
+  });
+
+  it('keeps the percent format on every imported percentage (#81)', () => {
+    for (const engine of importBoth('Datum;Betrag;Steuer\n01.05.2026;10.000;19%\n01.06.2026;1.234;19,5%\n', 'vat_fmt.csv')) {
+      expect(engine.getEvaluatedValue(0, 1, 2)).toBeCloseTo(0.19, 10);
+      expect(engine.getSheets()[0].styles['1:2']?.numFmt).toBe('percent');
+      expect(engine.getEvaluatedValue(0, 2, 2)).toBeCloseTo(0.195, 10);
+      expect(engine.getSheets()[0].styles['2:2']?.numFmt).toBe('percent');
+      engine.destroy();
+    }
+  });
 });
