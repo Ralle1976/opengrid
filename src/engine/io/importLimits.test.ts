@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_COLUMNS, MAX_ROWS } from '../limits';
+import { MAX_CELLS, MAX_COLUMNS, MAX_ROWS } from '../limits';
 import { parseWorkbookBuffer } from './index';
 import { parseOdsHidden } from './odsFeaturesRead';
 import { parseOdsValidations } from './odsValidationRead';
@@ -175,5 +175,70 @@ describe('import limits (K1)', () => {
     expect(vals).toHaveLength(1);
     expect(vals?.[0]).toMatchObject({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 });
     expect(vals?.[0].maxCol).toBeLessThan(MAX_COLUMNS);
+  });
+
+  it('keeps all whole-column ODS validation rules across large row repeats without silent truncation (#84)', () => {
+    const count = 15;
+    const defs = Array.from(
+      { length: count },
+      (_, i) =>
+        `<table:content-validation table:name="v${i + 1}" table:condition="of:cell-content-is-in-list(&quot;opt${i + 1}&quot;)"/>`
+    ).join('');
+    const cells = Array.from(
+      { length: count },
+      (_, i) => `<table:table-cell table:content-validation-name="v${i + 1}"/>`
+    ).join('');
+    const rowBand = `<table:table-row table:number-rows-repeated="1048576">${cells}</table:table-row>`;
+
+    const xml =
+      `<table:content-validations>${defs}</table:content-validations>` +
+      `<table:table table:name="Data">${rowBand}</table:table>`;
+    const parsed = parseOdsValidations(xml).get('Data');
+    expect(parsed).toHaveLength(count);
+    expect(parsed?.[0]).toMatchObject({ minRow: 0, maxRow: MAX_ROWS - 1, minCol: 0, maxCol: 0 });
+    expect(parsed?.[count - 1]).toMatchObject({
+      minRow: 0,
+      maxRow: MAX_ROWS - 1,
+      minCol: count - 1,
+      maxCol: count - 1,
+    });
+
+    const ods = patchZipEntry(workbookBytes('ods', [['Data', [['ok']]]]), 'content.xml', (doc) =>
+      doc
+        .replace('<table:table ', `<table:content-validations>${defs}</table:content-validations><table:table `)
+        .replace('</table:table>', `${rowBand}</table:table>`)
+    );
+    const [sheet] = parseWorkbookBuffer(toBuffer(ods), 'whole-col-validations.ods');
+    expect(sheet.validations).toHaveLength(count);
+    expect(sheet.validations?.[count - 1]).toMatchObject({
+      minRow: 1,
+      maxRow: MAX_ROWS - 1,
+      minCol: count - 1,
+      maxCol: count - 1,
+    });
+  });
+
+  it('throws an ImportError limit instead of silently dropping rules when distinct ODS validation bands exceed MAX_CELLS (#84)', () => {
+    const colsPerRow = 100;
+    const rowCount = Math.floor(MAX_CELLS / colsPerRow) + 1;
+    const cells = '<table:table-cell table:content-validation-name="v1"/>'.repeat(colsPerRow);
+    const rows = `<table:table-row>${cells}</table:table-row>`.repeat(rowCount);
+    const xml =
+      '<table:content-validations><table:content-validation table:name="v1" table:condition="of:cell-content-is-in-list(&quot;a&quot;)"/></table:content-validations>' +
+      `<table:table table:name="Data">${rows}</table:table>`;
+
+    expect(() => parseOdsValidations(xml)).toThrow(/cells/i);
+
+    const ods = patchZipEntry(workbookBytes('ods', [['Data', [['ok']]]]), 'content.xml', (doc) =>
+      doc
+        .replace(
+          '<table:table ',
+          '<table:content-validations><table:content-validation table:name="v1" table:condition="of:cell-content-is-in-list(&quot;a&quot;)"/></table:content-validations><table:table '
+        )
+        .replace('</table:table>', `${rows}</table:table>`)
+    );
+    const error = importError(ods, 'many-validation-bands.ods');
+    expect(error).toMatchObject({ name: 'ImportError', code: 'limit' });
+    expect(error.message).toMatch(/cells/i);
   });
 });

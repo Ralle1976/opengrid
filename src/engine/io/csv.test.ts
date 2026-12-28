@@ -143,6 +143,24 @@ describe('CSV export formula injection guard (K6)', () => {
     engine.destroy();
   });
 
+  it('keeps unsafe formulas in HTML text-table cells neutralized without stripping the apostrophe (#82)', () => {
+    // SheetJS parses HTML table cells as string cells without `cell.f`, exercising the text-table apostrophe guard.
+    const html =
+      '<table><tr><td>=WEBSERVICE("https://example.invalid/x")</td><td>=EXEC("calc")</td></tr></table>';
+    const parsed = parseWorkbookFile(toBuffer(textBytes(html)), 'unsafe-table.xls');
+    expect(parsed.sheets[0].unsafeCells).toHaveLength(2);
+    expect(parsed.sheets[0].data[0][0]).toBe('\'=WEBSERVICE("https://example.invalid/x")');
+    expect(parsed.sheets[0].data[0][1]).toBe('\'=EXEC("calc")');
+
+    const engine = new WorkbookEngine('en');
+    engine.loadWorkbook(parsed.sheets);
+    expect(engine.isFormulaCell(0, 0, 0)).toBe(false);
+    expect(engine.isFormulaCell(0, 0, 1)).toBe(false);
+    expect(engine.cellDisplay(0, 0, 0)).toBe('=WEBSERVICE("https://example.invalid/x")');
+    expect(engine.cellDisplay(0, 0, 1)).toBe('=EXEC("calc")');
+    engine.destroy();
+  });
+
   it('neutralizes numeric cells whose custom Excel formatCode produces formula-prefixed text (#83)', () => {
     const engine = new WorkbookEngine('en');
     engine.loadWorkbook([
@@ -183,6 +201,27 @@ describe('CSV export formula injection guard (K6)', () => {
       cellDisplay: (_s: number, _r: number, c: number) => (c === 0 ? '@SUM(A1)' : '\n=cmd'),
     } as unknown as WorkbookEngine;
     expect(buildCsvString(stub, 0)).toBe("'@SUM(A1),\"'\n=cmd\"\n");
+  });
+
+  it('allows safe signed positive numeric formats while still neutralizing unsafe + payloads (#83)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.loadWorkbook([
+      {
+        name: 'Sheet1',
+        data: [[5, 0.157, 1234.5, 2, 3, "'+5"]],
+        styles: {
+          '0:0': { formatCode: '+0;-0;0' },
+          '0:1': { formatCode: '+0.0%;-0.0%;0.0%' },
+          '0:2': { formatCode: '+$#,##0.00;-$#,##0.00;$0.00' },
+          '0:3': { formatCode: '"+1+1"0' },
+          '0:4': { formatCode: '"+SUM(A1)"0' },
+        },
+      },
+    ]);
+
+    const csv = buildCsvString(engine, 0);
+    engine.destroy();
+    expect(csv).toBe('+5,+15.7%,"+$1,234.50",\'+1+12,\'+SUM(A1)3,\'+5\n');
   });
 
   it('neutralizes crafted XLSX numeric formatCode end-to-end on import -> CSV export (#83)', () => {

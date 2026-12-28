@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from './workbookEngine';
-import { buildCsvString, buildOdsBytes, buildXlsxBytes } from './io';
+import { buildCsvString, buildOdsBytes, buildXlsxBytes, parseWorkbookBuffer } from './io';
 import { createOdsCellStyler } from './io/odsCellStyle';
-import { readZipEntry } from './io/testFixtures';
+import { readZipEntry, toBuffer } from './io/testFixtures';
 import { alignmentXml } from './io/xlsxStyleParts';
-import { restoreSnapshot } from '../hooks/sessionRestore';
+import { restoreSnapshot, snapshotOfWorkbook } from '../hooks/sessionRestore';
 import type { WorkbookSnapshot } from '../core/sessionStore';
 import type { CellStyle } from '../types/grid';
 
@@ -265,5 +265,47 @@ describe('stored session style and colWidth sanitization (#87)', () => {
     const autoStyles: string[] = [];
     const styler = createOdsCellStyler(autoStyles, { code: 'USD', symbol: '$', excelFormat: '$#,##0.00' });
     expect(styler(forged)).toBeUndefined();
+  });
+
+  it('preserves styled empty template rows and wide column widths up to grid limits across reload and export (#87)', () => {
+    const styles: Record<string, CellStyle> = {};
+    for (let row = 0; row <= 200; row++) styles[`${row}:0`] = { fillColor: 'FFEEAA' };
+
+    const engine = new WorkbookEngine('en');
+    engine.loadWorkbook([
+      {
+        name: 'Template',
+        data: [['Header']],
+        styles: { ...styles, '10000:0': { fillColor: '112233' }, '0:256': { fillColor: '112233' } },
+        colWidths: { 30: 222, 256: 180 },
+      },
+    ]);
+
+    const snapshot = snapshotOfWorkbook(engine, {
+      activeSheetIndex: 0,
+      activeCell: { row: 0, col: 0 },
+      selection: { start: { row: 0, col: 0 }, end: { row: 0, col: 0 } },
+    });
+    engine.destroy();
+
+    const reloaded = new WorkbookEngine('en');
+    const view = restoreSnapshot(reloaded, snapshot);
+    expect(Object.keys(view.sheets[0].styles)).toHaveLength(201);
+    expect(view.sheets[0].styles['200:0']).toEqual({ fillColor: 'FFEEAA' });
+    expect(view.sheets[0].styles['10000:0']).toBeUndefined();
+    expect(view.sheets[0].styles['0:256']).toBeUndefined();
+    expect(view.sheets[0].colWidths).toEqual({ 30: 222 });
+
+    const xlsxSheets = parseWorkbookBuffer(toBuffer(buildXlsxBytes(reloaded, ['Template'])), 'template.xlsx');
+    const odsSheets = parseWorkbookBuffer(toBuffer(buildOdsBytes(reloaded, ['Template'])), 'template.ods');
+    reloaded.destroy();
+
+    expect(Object.keys(xlsxSheets[0].styles ?? {})).toHaveLength(201);
+    expect(xlsxSheets[0].styles?.['200:0']?.fillColor).toBe('FFEEAA');
+    expect(xlsxSheets[0].colWidths?.[30]).toBe(222);
+
+    expect(Object.keys(odsSheets[0].styles ?? {})).toHaveLength(201);
+    expect(odsSheets[0].styles?.['200:0']?.fillColor).toBe('FFEEAA');
+    expect(odsSheets[0].colWidths?.[30]).toBe(222);
   });
 });

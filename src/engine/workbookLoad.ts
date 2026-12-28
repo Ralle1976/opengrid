@@ -133,7 +133,7 @@ export function sanitizeColWidths(raw: unknown, cols: number): Record<number, nu
   return next;
 }
 
-/** Validates cell styles field by field against strict allowlists and sheet bounds. */
+/** Validates cell styles field by field against strict allowlists and grid bounds. */
 export function sanitizeStyles(
   raw: unknown,
   sheet: { rows: number; cols: number }
@@ -244,9 +244,9 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
       name: added,
       rows,
       cols: columns,
-      colWidths: sanitizeColWidths(sheetData.colWidths, columns),
+      colWidths: sanitizeColWidths(sheetData.colWidths, MAX_COLUMNS),
       rowHeights: sanitizeRowHeights(sheetData.rowHeights, rows),
-      styles: sanitizeStyles(sheetData.styles, { rows, cols: columns }),
+      styles: sanitizeStyles(sheetData.styles, { rows: MAX_ROWS, cols: MAX_COLUMNS }),
       frozenRows: freeze.rows,
       frozenCols: freeze.cols,
       merges: sanitizeMerges(sheetData.merges, { rows, cols: columns, frozenRows: freeze.rows, frozenCols: freeze.cols }),

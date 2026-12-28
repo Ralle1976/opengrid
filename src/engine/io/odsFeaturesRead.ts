@@ -4,6 +4,7 @@ import type { SheetChart } from '../../types/chart';
 import type { PivotDefinition } from '../../types/pivot';
 import type { ValidationRule } from '../../types/validation';
 import { parseChartsXml } from './chartXml';
+import { ImportError } from './errors';
 import { parseOdsAutoFilter } from './odsFilterRead';
 import { parseOdsConditionalFormats } from './odsRulesRead';
 import { parseOdsProtection } from './odsProtection';
@@ -117,7 +118,8 @@ export function parseOdsFeatures(
     for (const table of contentXml.matchAll(/<table:table\b([^>]*)>/g)) {
       if (parseOdsProtection(table[1])) protected_.set(getXmlAttr(table[1], 'table:name') ?? '', true);
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof ImportError) throw error;
     // A package that cannot be read simply has none.
   }
   return { filter, rules, charts, hiddenRows, hiddenCols, pivots, validations, protected: protected_ };

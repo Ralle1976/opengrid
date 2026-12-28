@@ -1,5 +1,6 @@
 import type { ValidationRule } from '../../types/validation';
 import { MAX_CELLS, MAX_COLUMNS, MAX_ROWS } from '../limits';
+import { ImportError } from './errors';
 import { parseOdsCondition } from './validationOdsFormat';
 import { decodeXmlEntities, getXmlAttr, parseOdfRepeat } from './xml';
 
@@ -13,7 +14,8 @@ import { decodeXmlEntities, getXmlAttr, parseOdfRepeat } from './xml';
 
 type RuleFields = Omit<ValidationRule, 'minRow' | 'maxRow' | 'minCol' | 'maxCol'>;
 interface Run {
-  row: number;
+  minRow: number;
+  maxRow: number;
   from: number;
   to: number;
 }
@@ -53,8 +55,8 @@ function definitionFields(attrs: string, body: string): RuleFields | null {
   };
 }
 
-/** The cells of a table that carry one of the names, as a run of columns per row. */
-function markedRuns(body: string): Map<string, Run[]> {
+/** The cells of a table that carry one of the names, kept as row bands so repeated rows stay compact. */
+function markedRuns(body: string, sheetName: string): Map<string, Run[]> {
   const runs = new Map<string, Run[]>();
   let row = 0;
   let totalRuns = 0;
@@ -75,13 +77,15 @@ function markedRuns(body: string): Map<string, Run[]> {
         );
         const name = getXmlAttr(cell[1], 'table:content-validation-name');
         if (name) {
-          // A cell the row repeats stands once in every row of the band.
-          const list = runs.get(name) ?? [];
-          for (let at = row; at < row + repeat; at++) {
-            if (totalRuns >= MAX_CELLS) return runs;
-            list.push({ row: at, from: col, to: col + count - 1 });
-            totalRuns++;
+          if (totalRuns >= MAX_CELLS) {
+            throw new ImportError(
+              'limit',
+              `Sheet "${sheetName}" has more than the ${MAX_CELLS} cells supported per sheet. The open workbook was not changed.`
+            );
           }
+          const list = runs.get(name) ?? [];
+          list.push({ minRow: row, maxRow: row + repeat - 1, from: col, to: col + count - 1 });
+          totalRuns++;
           runs.set(name, list);
         }
         col += count;
@@ -92,14 +96,17 @@ function markedRuns(body: string): Map<string, Run[]> {
   return runs;
 }
 
-/** The runs of one name joined into rectangles: rows of equal columns become one block. */
+/** The runs of one name joined into rectangles: bands of equal columns become one block. */
 function rectanglesOf(runs: Run[]): Pick<ValidationRule, 'minRow' | 'maxRow' | 'minCol' | 'maxCol'>[] {
   const rects: Pick<ValidationRule, 'minRow' | 'maxRow' | 'minCol' | 'maxCol'>[] = [];
-  const sorted = [...runs].sort((a, b) => a.from - b.from || a.to - b.to || a.row - b.row);
+  const sorted = [...runs].sort((a, b) => a.from - b.from || a.to - b.to || a.minRow - b.minRow);
   for (const run of sorted) {
     const last = rects[rects.length - 1];
-    if (last && last.minCol === run.from && last.maxCol === run.to && last.maxRow === run.row - 1) last.maxRow = run.row;
-    else rects.push({ minRow: run.row, maxRow: run.row, minCol: run.from, maxCol: run.to });
+    if (last && last.minCol === run.from && last.maxCol === run.to && last.maxRow >= run.minRow - 1) {
+      last.maxRow = Math.max(last.maxRow, run.maxRow);
+    } else {
+      rects.push({ minRow: run.minRow, maxRow: run.maxRow, minCol: run.from, maxCol: run.to });
+    }
   }
   return rects;
 }
@@ -123,7 +130,7 @@ export function parseOdsValidations(contentXml: string): Map<string, ValidationR
   for (const table of contentXml.matchAll(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g)) {
     const sheet = getXmlAttr(table[1], 'table:name');
     if (!sheet) continue;
-    const runs = markedRuns(table[2]);
+    const runs = markedRuns(table[2], sheet);
     const rules: ValidationRule[] = [];
     for (const [name, fields] of definitions) {
       for (const rect of rectanglesOf(runs.get(name) ?? [])) rules.push({ ...rect, ...fields });
