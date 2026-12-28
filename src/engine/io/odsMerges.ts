@@ -64,20 +64,23 @@ function rebuildTableBody(tBody: string, merges: MergeRect[]): string {
     }
   }
 
-  const rowRe = /<table:table-row\b([^>]*)>([\s\S]*?)<\/table:table-row>/g;
+  const maxMergeRow = Math.max(-1, ...rowsByIndex.keys());
+  const rowRe = /<table:table-row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g;
   let rowIdx = 0;
-  const rebuilt = tBody.replace(rowRe, (rowFull: string, rAttrs: string, rBody: string) => {
+  const rebuilt = tBody.replace(rowRe, (rowFull: string, rAttrs: string, rBody?: string) => {
     const rRepeat = Number(getXmlAttr(rAttrs, 'table:number-rows-repeated') ?? '1') || 1;
-    const rects = rowsByIndex.get(rowIdx);
     const r = rowIdx;
     rowIdx += rRepeat;
-    if (!rects) return rowFull;
-    if (rRepeat === 1) return rebuildRow(rAttrs, rBody, r, rects);
+    const scanEnd = Math.min(r + rRepeat, maxMergeRow + 1);
+    let touches = false;
+    for (let rr = r; rr < scanEnd && !touches; rr++) touches = rowsByIndex.has(rr);
+    if (!touches) return rowFull;
+    if (rRepeat === 1) return rebuildRow(rAttrs, rBody ?? '', r, rowsByIndex.get(r)!);
     // Inside a repeated band the touched rows become explicit and the rest stays one band:
     // splitting only what carries a block keeps the column alignment of the rows after it.
     let out = '';
     let at = r;
-    for (let rr = r; rr < r + rRepeat; rr++) {
+    for (let rr = r; rr < scanEnd; rr++) {
       const bandRects = rowsByIndex.get(rr);
       if (!bandRects) continue;
       if (rr > at) out += `<table:table-row table:number-rows-repeated="${rr - at}"/>`;
@@ -92,7 +95,14 @@ function rebuildTableBody(tBody: string, merges: MergeRect[]): string {
   // A block that reaches past the file's last row still needs its covered rows in the file.
   const missing = [...rowsByIndex.keys()].filter((r) => r >= rowIdx).sort((a, b) => a - b);
   if (missing.length === 0) return rebuilt;
-  return `${rebuilt}${missing.map((r) => synthesizedRow(r, rowsByIndex.get(r)!)).join('')}`;
+  let tail = '';
+  let at = rowIdx;
+  for (const r of missing) {
+    if (r > at) tail += `<table:table-row table:number-rows-repeated="${r - at}"/>`;
+    tail += synthesizedRow(r, rowsByIndex.get(r)!);
+    at = r + 1;
+  }
+  return `${rebuilt}${tail}`;
 }
 
 /** A row the value writer left out: filler up to the block, then the anchor or its covered band. */
@@ -160,7 +170,8 @@ function rebuildRow(rAttrs: string, rBody: string, r: number, rects: MergeRect[]
   const parts: string[] = [];
   for (let c = 0; c <= lastNeeded; c++) {
     if (covered.has(c)) {
-      parts.push('<table:covered-table-cell/>');
+      const style = getXmlAttr(slots.get(c) ?? '', 'table:style-name');
+      parts.push(style ? `<table:covered-table-cell table:style-name="${style}"/>` : '<table:covered-table-cell/>');
     } else if (anchors.has(c)) {
       const rect = anchors.get(c)!;
       const w = rect.maxCol - rect.minCol + 1;

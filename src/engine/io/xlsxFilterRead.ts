@@ -46,7 +46,7 @@ export function parseXlsxAutoFilter(sheetXml: string): AutoFilter | undefined {
     const colId = Number(getXmlAttr(match[1], 'colId') ?? '0');
     const col = bounds.minCol + (Number.isFinite(colId) ? colId : 0);
     // A custom filter narrows by its conditions; an unknown comparison leaves the column open.
-    const custom = /<customFilters\b([^>]*)(?:\/>|>([\s\S]*?)<\/customFilters>)/.exec(body);
+    const custom = /<customFilters\b([^>]*?)(?:\/>|>([\s\S]*?)<\/customFilters>)/.exec(body);
     if (custom) {
       const criteria = parseCustomFilters(custom[1], custom[2] ?? '');
       if (criteria) columns.push({ col, values: [], criteria });

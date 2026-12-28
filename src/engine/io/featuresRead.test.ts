@@ -266,4 +266,31 @@ describe('the features in files other programs wrote', () => {
     expect(engine.getEvaluatedValue(1, 1, 1)).toBe(45);
     engine.destroy();
   });
+
+  it('handles self-closing sibling XML elements without greedy attribute swallowing (#92)', () => {
+    const odsDataBar =
+      '<calcext:conditional-formats>' +
+      '<calcext:conditional-format calcext:target-range-address="Data.A1:Data.A4">' +
+      '<calcext:data-bar calcext:positive-color="#1f6fb2"/>' +
+      '<calcext:data-bar calcext:positive-color="#ff0000"><calcext:formatting-entry calcext:type="minimum"/></calcext:data-bar>' +
+      '</calcext:conditional-format>' +
+      '</calcext:conditional-formats>';
+    const barRules = parseOdsConditionalFormats(odsDataBar, '').get('Data');
+    expect(barRules).toHaveLength(1);
+    expect(barRules?.[0]).toMatchObject({ kind: 'dataBar', barColor: '1F6FB2' });
+
+    const xlsxFilter =
+      '<autoFilter ref="A1:B5">' +
+      '<filterColumn colId="0"><customFilters/><filters><filter val="alpha"/></filters></filterColumn>' +
+      '<filterColumn colId="1"><customFilters><customFilter operator="greaterThan" val="10"/></customFilters></filterColumn>' +
+      '</autoFilter>';
+    const filter = parseXlsxAutoFilter(xlsxFilter);
+    expect(filter?.columns).toEqual([
+      {
+        col: 1,
+        values: [],
+        criteria: { join: 'and', conditions: [{ op: 'greaterThan', value: '10' }] },
+      },
+    ]);
+  });
 });

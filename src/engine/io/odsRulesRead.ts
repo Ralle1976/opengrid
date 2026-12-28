@@ -154,7 +154,7 @@ export function parseOdsConditionalFormats(
       }
       continue;
     }
-    const dataBar = /<calcext:data-bar\b([^>]*)(?:\/>|>[\s\S]*?<\/calcext:data-bar>)/.exec(body);
+    const dataBar = /<calcext:data-bar\b([^>]*?)(?:\/>|>[\s\S]*?<\/calcext:data-bar>)/.exec(body);
     if (dataBar) {
       const barColor = rgbFromOdfColor(
         getXmlAttr(dataBar[1], 'calcext:positive-color') ?? getXmlAttr(dataBar[1], 'calcext:color')

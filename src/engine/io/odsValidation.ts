@@ -27,6 +27,13 @@ interface MarkPlan {
 const ROW_RE = /<table:table-row\b([^>]*?)\/>|<table:table-row\b([^>]*)>([\s\S]*?)<\/table:table-row>/g;
 const CELL_RE = /<table:(table-cell|covered-table-cell)\b([^>]*?)(\/>|>[\s\S]*?<\/table:\1>)/g;
 const REPEAT = /\s*table:number-columns-repeated="[^"]*"/g;
+const ROW_REPEAT = /\s*table:number-rows-repeated="[^"]*"/g;
+
+interface RowTemplate {
+  attrs: string;
+  cells: string;
+  selfClosing: boolean;
+}
 
 const repeatOf = (attrs: string): number =>
   Number(getXmlAttr(attrs, 'table:number-columns-repeated') ?? '1') || 1;
@@ -34,7 +41,7 @@ const repeatOf = (attrs: string): number =>
 /** The marks of a sheet's rules. Where rules overlap, the first of them holds the cell, as the grid reads it. */
 function planMarks(rules: readonly ValidationRule[], nameOf: (index: number) => string): MarkPlan {
   const lastCol = Math.max(-1, ...rules.map((rule) => rule.maxCol));
-  const lastRow = Math.min(MAX_ROWS - 1, ...rules.map((rule) => rule.maxRow));
+  const lastRow = Math.min(MAX_ROWS - 1, Math.max(-1, ...rules.map((rule) => rule.maxRow)));
   const rows = new Map<number, (string | undefined)[]>();
   let marked = 0;
   for (let row = 0; row <= lastRow; row++) {
@@ -76,8 +83,14 @@ const markAttr = (name: string | undefined): string =>
   name === undefined ? '' : ` table:content-validation-name="${name}"`;
 const repeatAttr = (length: number): string =>
   length > 1 ? ` table:number-columns-repeated="${length}"` : '';
-const emptyRow = (length: number): string =>
-  `<table:table-row${length > 1 ? ` table:number-rows-repeated="${length}"` : ''}/>`;
+const plainRow = (length: number, template: RowTemplate | null): string => {
+  const repeat = length > 1 ? ` table:number-rows-repeated="${length}"` : '';
+  if (!template || (template.selfClosing && template.attrs === '')) {
+    return `<table:table-row${repeat}/>`;
+  }
+  if (template.selfClosing) return `<table:table-row${template.attrs}${repeat}/>`;
+  return `<table:table-row${template.attrs}${repeat}>${template.cells}</table:table-row>`;
+};
 
 /** One row with the marks of its cells; a row the file holds keeps every cell it had. */
 function markRow(attrs: string, names: readonly (string | undefined)[], cells: string): string {
@@ -90,7 +103,7 @@ function markRow(attrs: string, names: readonly (string | undefined)[], cells: s
     col = emitRun(parts, col, repeat, names, (name, length) =>
       name === undefined && length === repeat
         ? whole
-        : `<table:${kind}${bare}${markAttr(name)}${repeatAttr(length)}${open}>`
+        : `<table:${kind}${bare}${markAttr(name)}${repeatAttr(length)}${open}`
     );
   }
   // What the row does not reach is filled up to the last column a rule names.
@@ -99,18 +112,21 @@ function markRow(attrs: string, names: readonly (string | undefined)[], cells: s
 }
 
 /** The rows from one up to another: those a rule reaches are written out and marked, the rest stay one band. */
-function bandRows(plan: MarkPlan, from: number, to: number, first: { attrs: string; cells: string } | null): string {
+function bandRows(plan: MarkPlan, from: number, to: number, template: RowTemplate | null): string {
   let out = '';
   let at = from;
-  for (let row = from; row < to; row++) {
+  const rowAttrs = template?.attrs ?? '';
+  const rowCells = template?.cells ?? '';
+  const stop = Math.min(to, plan.lastRow + 1);
+  for (let row = from; row < stop; row++) {
     const names = plan.rows.get(row);
     if (!names) continue;
-    if (row > at) out += emptyRow(row - at);
+    if (row > at) out += plainRow(row - at, template);
     // The row the file already holds keeps its cells; one written for a rule starts out empty.
-    out += row === from && first ? markRow(first.attrs, names, first.cells) : markRow('', names, '');
+    out += markRow(rowAttrs, names, rowCells);
     at = row + 1;
   }
-  if (to > at) out += emptyRow(to - at);
+  if (to > at) out += plainRow(to - at, template);
   return out;
 }
 
@@ -124,11 +140,18 @@ function markTableBody(body: string, plan: MarkPlan): string {
     last = match.index + match[0].length;
     const attrs = match[1] ?? match[2];
     const repeat = Number(getXmlAttr(attrs, 'table:number-rows-repeated') ?? '1') || 1;
-    const end = Math.min(row + repeat, plan.lastRow + 1);
+    const scanEnd = Math.min(row + repeat, plan.lastRow + 1);
     let reaches = false;
-    for (let at = row; at < end && !reaches; at++) reaches = plan.rows.has(at);
+    for (let at = row; at < scanEnd && !reaches; at++) reaches = plan.rows.has(at);
     if (!reaches) parts.push(match[0]);
-    else parts.push(bandRows(plan, row, end, repeat === 1 && match[2] !== undefined ? { attrs: match[2], cells: match[3] } : null));
+    else {
+      const template: RowTemplate = {
+        attrs: attrs.replace(ROW_REPEAT, ''),
+        cells: match[3] ?? '',
+        selfClosing: match[2] === undefined,
+      };
+      parts.push(bandRows(plan, row, row + repeat, template));
+    }
     row += repeat;
   }
 
@@ -154,9 +177,8 @@ function definitionXml(rule: ValidationRule, name: string, context: OdsRuleConte
     (rule.prompt || rule.promptTitle
       ? `<table:help-message table:display="true"${title(rule.promptTitle)}>${rule.prompt ? paragraph(rule.prompt) : ''}</table:help-message>`
       : '') +
-    (rule.error || rule.errorTitle
-      ? `<table:error-message table:display="true" table:message-type="${alert}"${title(rule.errorTitle)}>${rule.error ? paragraph(rule.error) : ''}</table:error-message>`
-      : '') +
+    `<table:error-message table:display="true" table:message-type="${alert}"${title(rule.errorTitle)}` +
+    (rule.error ? `>${paragraph(rule.error)}</table:error-message>` : '/>') +
     '</table:content-validation>'
   );
 }

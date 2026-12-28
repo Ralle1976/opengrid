@@ -7,6 +7,7 @@ import { setHiddenIndices } from './hidden';
 import { clampFreeze, freezeModeOf, type FreezeMode, type FreezeState } from './freezePanes';
 import { copyMeta } from './history';
 import { DEFAULT_COL_WIDTH, MAX_COL_WIDTH, MIN_COL_WIDTH } from './gridDefaults';
+import { MAX_COLUMNS, MAX_ROWS } from './limits';
 import { clampRowHeight } from './rowHeights';
 import { addMerge, removeMerges } from './merges';
 import { SheetExtras } from './sheetExtras';
@@ -313,7 +314,7 @@ export class SheetBook {
     if (!sheet) return;
     sheet.filter = sanitizeFilter(sheet.filter, sheet);
     sheet.conditionalFormats = sanitizeConditionalRules(sheet.conditionalFormats, sheet);
-    const rules = sanitizeRules(sheet.validations, sheet);
+    const rules = sanitizeRules(sheet.validations, { rows: MAX_ROWS, cols: MAX_COLUMNS });
     sheet.validations = rules.length > 0 ? rules : undefined;
   }
 }

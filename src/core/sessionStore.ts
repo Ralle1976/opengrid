@@ -63,6 +63,10 @@ export interface SheetSnapshot {
   hyperlinks?: Record<string, CellHyperlink>;
   /** The lock of the sheet; absent where the sheet is open. */
   protection?: SheetProtection;
+  /** Sheet visibility; absent means visible. */
+  hidden?: 'hidden' | 'veryHidden';
+  /** Cell keys ("row:col") stored as explicit text literals (leading apostrophe in the engine). */
+  textCells?: string[];
 }
 
 export interface WorkbookSnapshot {

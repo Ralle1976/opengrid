@@ -45,12 +45,13 @@ function definitionFields(attrs: string, body: string): RuleFields | null {
   const help = messageOf(body, 'help-message');
   const error = messageOf(body, 'error-message');
   const style = getXmlAttr(alert, 'table:message-type');
+  const alertShown = alert !== '' && getXmlAttr(alert, 'table:display') !== 'false';
   return {
     ...parsed,
     ...(getXmlAttr(attrs, 'table:allow-empty-cell') === 'true' ? { allowBlank: true } : {}),
     ...(getXmlAttr(attrs, 'table:display-list') === 'none' ? { hideDropdown: true } : {}),
     ...(help ? { ...(help.title ? { promptTitle: help.title } : {}), ...(help.text ? { prompt: help.text } : {}) } : {}),
-    errorStyle: !error || style === 'warning' ? 'warning' : style === 'information' ? 'info' : 'stop',
+    errorStyle: !alertShown || style === 'warning' ? 'warning' : style === 'information' ? 'info' : 'stop',
     ...(error ? { ...(error.title ? { errorTitle: error.title } : {}), ...(error.text ? { error: error.text } : {}) } : {}),
   };
 }

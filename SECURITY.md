@@ -66,6 +66,7 @@ Storage on the demo follows the privacy gate below: with the "Keep local copy" s
 ### Session data
 
 - The workbook is stored only in the browser's own storage, and only after the first change. Nothing is written before the user changes something, so a stored workbook that cannot be opened is not overwritten by merely looking at the sample one.
+- Saved snapshots preserve explicit text-literal cells (`textCells`), and `fillWorkbook` screens cell formulas through `inspectFormula` on restore so C2-neutralized formulas and literal `'=...'` text cannot re-arm across browser reloads.
 
 ### Dependencies
 

@@ -102,7 +102,7 @@ function parseBorders(stylesXml: string): CellStyle[] {
     const style: CellStyle = {};
     const edges: CellBorders = {};
     for (const name of ['top', 'right', 'bottom', 'left'] as const) {
-      const edge = new RegExp(`<${name}\\b([^>]*)(?:/>|>([\\s\\S]*?)</${name}>)`).exec(body);
+      const edge = new RegExp(`<${name}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${name}>)`).exec(body);
       if (!edge) continue;
       // An edge without a style draws nothing, however it is coloured.
       if (!getXmlAttr(edge[1], 'style')) continue;

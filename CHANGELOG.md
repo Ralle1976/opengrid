@@ -6,6 +6,13 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Fixed — QA Audit Batch 10 (#90–#93)
+
+- **Kept session reload text-literal & C2 formula guard (`C2`):** `snapshotOfWorkbook` persists explicit text-literal cells (`textCells`) extracted via `extractTextCellsOf`, and `fillWorkbook` adds defense-in-depth `inspectFormula` neutralization so C2-neutralized unsafe formulas and user-entered literal `'=...'` text stay text across browser reloads and subsequent exports (#90).
+- **ODS validation export & round-trip (`AT-74`):** fixed `planMarks` to span up to `Math.max` of rule `maxRow` values, preserved trailing rows and attributes of repeated row bands in `markTableBody`, removed the stray trailing `>` in `markRow`, and emitted `<table:error-message table:display="true" .../>` with matching reader detection in `odsValidationRead.ts` so default `stop`/`info` alerts round-trip without downgrading to `warning` (#91).
+- **ODS style & XML sibling parsers (`AT-05`):** made self-closing attribute captures non-greedy (`([^>]*?)`) in `odsStyles.ts` (`cellRe` with matching `\1` close tag), `odsRulesRead.ts` (`data-bar`), `xlsxFilterRead.ts` (`customFilters`), `xlsxStylesRead.ts` (border edges), and `odsMerges.ts` (repeated self-closing rows + late-merge gaps + covered-cell styles) so empty self-closing elements no longer swallow or shift later styles (#92).
+- **Template bounds & whole-column validations on load/reload (`K1` / `AT-74`):** split `workbookSanitize.ts` out of `workbookLoad.ts`, bounded `sanitizeRules` (load & `SheetBook.sanitize`) to `MAX_ROWS`/`MAX_COLUMNS` so whole-column ODS/XLSX validations survive without bloating sparse sheets, and expanded loaded grid dimensions from valid template metadata (`styles`, `colWidths`, `rowHeights`, `merges`, `comments`, `hyperlinks`, `conditionalFormats`, `filter`, `charts`, `pageSetup`) while dropping completely out-of-bounds merges (#93).
+
 ### Fixed — Security Audit Batch (#82–#89)
 
 - **CSV unsafe formula guard (`G2-12` / `C2`):** delimited text import keeps the neutralizing leading apostrophe added for unsafe formulas (`isUnsafeKept`) instead of stripping it as a round-trip export prefix, and `fillWorkbook` adds defense-in-depth prefixing for any cell listed in `unsafeCells` (#82).

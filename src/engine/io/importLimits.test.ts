@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { ORIGIN, restoreSnapshot, snapshotOfWorkbook } from '../../hooks/sessionRestore';
 import { MAX_CELLS, MAX_COLUMNS, MAX_ROWS } from '../limits';
+import { WorkbookEngine } from '../workbookEngine';
 import { parseWorkbookBuffer } from './index';
 import { parseOdsHidden } from './odsFeaturesRead';
 import { parseOdsValidations } from './odsValidationRead';
@@ -216,6 +218,30 @@ describe('import limits (K1)', () => {
       minCol: count - 1,
       maxCol: count - 1,
     });
+
+    // Loading into the engine and reloading a saved session preserves all 15 whole-column bands (#93).
+    const engine = new WorkbookEngine('en');
+    const loaded = engine.loadWorkbook([sheet]);
+    expect(loaded.sheets[0].rows).toBe(50);
+    expect(loaded.sheets[0].validations).toHaveLength(count);
+    expect(loaded.sheets[0].validations?.[0]).toMatchObject({ minRow: 1, maxRow: MAX_ROWS - 1, minCol: 0 });
+    expect(loaded.sheets[0].validations?.[count - 1]).toMatchObject({
+      minRow: 1,
+      maxRow: MAX_ROWS - 1,
+      minCol: count - 1,
+    });
+
+    const snap = snapshotOfWorkbook(engine, {
+      activeSheetIndex: 0,
+      activeCell: ORIGIN,
+      selection: { start: ORIGIN, end: ORIGIN },
+    });
+    engine.destroy();
+    const reloaded = new WorkbookEngine('en');
+    const view = restoreSnapshot(reloaded, snap);
+    expect(view.sheets[0].validations).toHaveLength(count);
+    expect(view.sheets[0].validations?.[count - 1].maxRow).toBe(MAX_ROWS - 1);
+    reloaded.destroy();
   });
 
   it('throws an ImportError limit instead of silently dropping rules when distinct ODS validation bands exceed MAX_CELLS (#84)', () => {

@@ -178,31 +178,35 @@ function namesOf(engine: WorkbookEngine): ParsedDefinedName[] | undefined {
 /** Everything the session store needs to bring the workbook back later. */
 export function snapshotOfWorkbook(engine: WorkbookEngine, cursor: WorkbookCursor): WorkbookSnapshot {
   return {
-    sheets: engine.getSheets().map((sheet, index) => ({
-      name: sheet.name,
-      data: engine.extractSheetMatrix(index, true),
-      colWidths: { ...sheet.colWidths },
-      rowHeights: sheet.rowHeights ? { ...sheet.rowHeights } : undefined,
-      styles: { ...sheet.styles },
-      frozenRows: sheet.frozenRows,
-      frozenCols: sheet.frozenCols,
-      merges: sheet.merges.map((m) => ({ ...m })),
-      filter: sheet.filter
-        ? { ...sheet.filter, columns: sheet.filter.columns.map((c) => ({ ...c, values: [...c.values] })) }
-        : undefined,
-      hiddenRows: sheet.hiddenRows ? [...sheet.hiddenRows] : undefined,
-      hiddenCols: sheet.hiddenCols ? [...sheet.hiddenCols] : undefined,
-      conditionalFormats: sheet.conditionalFormats?.map((rule) => ({ ...rule })),
-      charts: sheet.charts?.map(copyChart),
-      pageSetup: sheet.pageSetup ? { ...sheet.pageSetup, area: sheet.pageSetup.area && { ...sheet.pageSetup.area } } : undefined,
-      // Without it the copy would bring the table of a pivot back as plain values, with no refresh to offer.
-      pivot: sheet.pivot ? copyPivot(sheet.pivot) : undefined,
-      validations: sheet.validations?.map((rule) => ({ ...rule })),
-      comments: sheet.comments ? { ...sheet.comments } : undefined,
-      hyperlinks: sheet.hyperlinks ? { ...sheet.hyperlinks } : undefined,
-      protection: sheet.protection ? { ...sheet.protection } : undefined,
-      ...(sheet.hidden ? { hidden: sheet.hidden } : {}),
-    })),
+    sheets: engine.getSheets().map((sheet, index) => {
+      const textCells = engine.extractTextCells(index);
+      return {
+        name: sheet.name,
+        data: engine.extractSheetMatrix(index, true),
+        colWidths: { ...sheet.colWidths },
+        rowHeights: sheet.rowHeights ? { ...sheet.rowHeights } : undefined,
+        styles: { ...sheet.styles },
+        frozenRows: sheet.frozenRows,
+        frozenCols: sheet.frozenCols,
+        merges: sheet.merges.map((m) => ({ ...m })),
+        filter: sheet.filter
+          ? { ...sheet.filter, columns: sheet.filter.columns.map((c) => ({ ...c, values: [...c.values] })) }
+          : undefined,
+        hiddenRows: sheet.hiddenRows ? [...sheet.hiddenRows] : undefined,
+        hiddenCols: sheet.hiddenCols ? [...sheet.hiddenCols] : undefined,
+        conditionalFormats: sheet.conditionalFormats?.map((rule) => ({ ...rule })),
+        charts: sheet.charts?.map(copyChart),
+        pageSetup: sheet.pageSetup ? { ...sheet.pageSetup, area: sheet.pageSetup.area && { ...sheet.pageSetup.area } } : undefined,
+        // Without it the copy would bring the table of a pivot back as plain values, with no refresh to offer.
+        pivot: sheet.pivot ? copyPivot(sheet.pivot) : undefined,
+        validations: sheet.validations?.map((rule) => ({ ...rule })),
+        comments: sheet.comments ? { ...sheet.comments } : undefined,
+        hyperlinks: sheet.hyperlinks ? { ...sheet.hyperlinks } : undefined,
+        protection: sheet.protection ? { ...sheet.protection } : undefined,
+        ...(sheet.hidden ? { hidden: sheet.hidden } : {}),
+        ...(textCells.length > 0 ? { textCells } : {}),
+      };
+    }),
     definedNames: namesOf(engine),
     activeSheetIndex: cursor.activeSheetIndex,
     activeCell: cursor.activeCell,

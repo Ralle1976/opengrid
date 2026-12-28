@@ -171,6 +171,7 @@ export function sanitizeMerges(
     ) {
       continue;
     }
+    if (minRow >= sheet.rows || minCol >= sheet.cols) continue;
     const rect: MergeRect = {
       minRow: Math.min(minRow, sheet.rows - 1),
       maxRow: Math.min(maxRow, sheet.rows - 1),

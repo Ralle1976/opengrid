@@ -137,7 +137,7 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
           const code = dataStyleToCode.get(dataStyleName);
           if (code && style.numFmt === 'currency') style.currencyCode = code;
         }
-        const textProps = body.match(/<style:text-properties\b([^>]*)\/?>/);
+        const textProps = body.match(/<style:text-properties\b([^>]*?)\/?>/);
         if (textProps) {
           if (getXmlAttr(textProps[1], 'fo:font-weight') === 'bold') style.bold = true;
           if (getXmlAttr(textProps[1], 'fo:font-style') === 'italic') style.italic = true;
@@ -150,7 +150,7 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
           // LibreOffice keeps the wrap switch in the text properties, next to the colour.
           if (getXmlAttr(textProps[1], 'fo:wrap-option') === 'wrap') style.wrap = true;
         }
-        const paraProps = body.match(/<style:paragraph-properties\b([^>]*)\/?>/);
+        const paraProps = body.match(/<style:paragraph-properties\b([^>]*?)\/?>/);
         if (paraProps) {
           const align = getXmlAttr(paraProps[1], 'fo:text-align');
           if (align === 'start' || align === 'left') style.align = 'left';
@@ -159,7 +159,7 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
           const valign = getXmlAttr(paraProps[1], 'style:vertical-align');
           if (valign === 'top' || valign === 'middle' || valign === 'bottom') style.valign = valign;
         }
-        const cellProps = body.match(/<style:table-cell-properties\b([^>]*)\/?>/);
+        const cellProps = body.match(/<style:table-cell-properties\b([^>]*?)\/?>/);
         if (cellProps) {
           style.fillColor = rgbFromOdfColor(getXmlAttr(cellProps[1], 'fo:background-color'));
           // A cell the style leaves open takes a value on a protected sheet; every other stays locked.
@@ -236,11 +236,11 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
         const rowCellStyles: Array<{ col: number; style: CellStyle }> = [];
         let cellCol = 0;
         const rowSpans: MergeRect[] = [];
-        const cellRe = /<table:(?:table-cell|covered-table-cell)\b([^>]*)(?:\/>|>[\s\S]*?<\/table:(?:table-cell|covered-table-cell)>)/g;
+        const cellRe = /<table:(table-cell|covered-table-cell)\b([^>]*?)(?:\/>|>[\s\S]*?<\/table:\1>)/g;
         let cMatch: RegExpExecArray | null;
         while ((cMatch = cellRe.exec(rowBody)) !== null) {
           if (cellCol >= MAX_COLUMNS) break;
-          const cAttrs = cMatch[1];
+          const cAttrs = cMatch[2];
           const cRepeat = parseOdfRepeat(getXmlAttr(cAttrs, 'table:number-columns-repeated'));
           if (cRepeat > 512) {
             cellCol += cRepeat;

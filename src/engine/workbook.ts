@@ -32,6 +32,7 @@ import {
   contentSizeOf,
   displayInputOf,
   extractSheetMatrixOf,
+  extractTextCellsOf,
   rawInputOf,
   rowTextSamplesOf,
 } from './workbookRead';
@@ -306,6 +307,10 @@ export class Workbook extends WorkbookCore {
 
   public extractSheetMatrix(sheetIndex: number, includeFormulas = true): RawCellValue[][] {
     return extractSheetMatrixOf(this.hf, this.book.live(), sheetIndex, includeFormulas);
+  }
+
+  public extractTextCells(sheetIndex: number): string[] {
+    return extractTextCellsOf(this.hf, this.book.live(), sheetIndex);
   }
 
   /** Traces precedents and dependents for a cell across all sheets. */

@@ -187,3 +187,26 @@ export function extractSheetMatrixOf(
   }
   return matrix;
 }
+
+/**
+ * Cell keys ("row:col") stored as explicit text literals (leading apostrophe in the
+ * formula engine), such as neutralized unsafe formulas or literal `'=...'` text.
+ */
+export function extractTextCellsOf(
+  hf: HyperFormula,
+  sheets: SheetMeta[],
+  sheetIndex: number
+): string[] {
+  const sheetId = sheetIdOf(hf, sheets, sheetIndex);
+  const { height, width } = hf.getSheetDimensions(sheetId);
+  const keys: string[] = [];
+  for (let r = 0; r < height; r++) {
+    for (let c = 0; c < width; c++) {
+      const raw = hf.getCellSerialized({ sheet: sheetId, row: r, col: c });
+      if (typeof raw === 'string' && raw.startsWith("'") && raw.length > 1) {
+        keys.push(styleKey(r, c));
+      }
+    }
+  }
+  return keys;
+}
