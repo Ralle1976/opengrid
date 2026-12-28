@@ -6,6 +6,17 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Fixed — Security Audit Batch (#82–#89)
+
+- **CSV unsafe formula guard (`G2-12` / `C2`):** delimited text import keeps the neutralizing leading apostrophe added for unsafe formulas (`isUnsafeKept`) instead of stripping it as a round-trip export prefix, and `fillWorkbook` adds defense-in-depth prefixing for any cell listed in `unsafeCells` (#82).
+- **CSV export numeric `formatCode` guard (`K6`):** `buildCsvString` neutralizes formula-prefixed display strings (`=`, `+`, `@`, tab, CR, LF, or non-numeric `-…`) even on numeric cells carrying a custom Excel `formatCode`, while preserving standard negative numbers, currencies, percentages and scientific notation (#83).
+- **ODS repeat bounds (`K1`):** `parseOdsContentXml`, `parseOdsValidations` and `parseOdsHidden` normalize ODF repeat counts to positive integers (`>= 1`), stop at `MAX_ROWS` / `MAX_COLUMNS`, and reject style-repeat expansions exceeding `MAX_CELLS` with `ImportError('limit')` (#84).
+- **Data validation C2 screening (`C2`):** validation `formula1`/`formula2` expressions pass through `inspectFormula` on XLSX import, ODS import, session sanitization (`sanitizeRules`), and XLSX/ODS export (#85).
+- **Tier-2 IndexedDB deletion fallback (`AT-14`):** `idbDatabaseNames` returns `null` when `indexedDB.databases()` is unsupported or throws, and `idbDeleteEntry` opens an existing database without creating an empty one so `clear()` / `discardStoredIfNotKept()` still removes stored workbook entries (#86).
+- **Stored session style & column-width sanitization:** `fillWorkbook` validates `styles` and `colWidths` field by field against strict allowlists and sheet bounds, backed by XML-writer allowlists in `xlsxStyleParts.ts`, `odsCellStyle.ts` and `odsInject.ts` (#87).
+- **Dev dependency audit (`GHSA-wp8c-jm64-5g84`):** upgraded `jsdom` to `^28.1.0` (`parse5 >= 8.1.1`) so `npm audit --audit-level=low` reports 0 vulnerabilities, and synchronized `SECURITY.md` (#88).
+- **ODS named-range XML escaping:** `odsNames.ts` escapes `table:base-cell-address` and `table:cell-range-address` with `escapeXmlText`, keeping `content.xml` well-formed when sheet names contain `&`, `"`, `<` or `>` (#89).
+
 ### Fixed — QA Audit Batch 9 (#72, #73)
 
 - **Numbers of a text file (`AT-18`):** a percentage without a decimal separator, `19%`, is written alike in English and German and gives no signal; it no longer makes a German file read as an English one, so `10.000` and `1.234.567` beside it are thousands again (#72). A comma that may close a group of three decides nothing in a percentage either, as in a number: `1,234%` beside `10.000` no longer makes an English file German.

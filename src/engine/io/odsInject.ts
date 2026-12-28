@@ -57,11 +57,15 @@ export function injectOdsStylesAndColWidths(
       if (!meta) return full;
 
       let colDecls = '';
-      if (Object.keys(meta.colWidths).length > 0) {
-        const maxCol = Math.max(...Object.keys(meta.colWidths).map(Number));
+      const validColIndices = Object.keys(meta.colWidths)
+        .filter((k) => /^\d+$/.test(k))
+        .map(Number)
+        .filter((c) => Number.isInteger(c) && c >= 0);
+      if (validColIndices.length > 0) {
+        const maxCol = Math.max(...validColIndices);
         for (let c = 0; c <= maxCol; c++) {
           const px = meta.colWidths[c];
-          if (px) {
+          if (typeof px === 'number' && Number.isFinite(px) && px > 0) {
             const colStyleName = `co_og_${sheetIdx}_${c}`;
             const pt = (px * 0.75).toFixed(2);
             autoStyles.push(

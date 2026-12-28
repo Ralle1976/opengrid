@@ -201,6 +201,7 @@ export function readSheet(
       const style: CellStyle = { ...(styles[key] ?? {}) };
       if (inText && cell && !cell.f) {
         if (
+          !isUnsafeKept &&
           (cell.t === 's' || cell.t === 'str') &&
           typeof rawVal === 'string' &&
           rawVal.startsWith("'") &&

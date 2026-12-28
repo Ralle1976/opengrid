@@ -4,6 +4,13 @@ export function getXmlAttr(attrs: string, name: string): string | undefined {
   return m ? decodeXmlEntities(m[2]) : undefined;
 }
 
+/** Positive integer repeat count from an ODF `number-*-repeated` attribute; invalid or non-positive values default to 1. */
+export function parseOdfRepeat(value: string | undefined): number {
+  if (value === undefined) return 1;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+}
+
 /**
  * Encodes a text so it can stand in an XML attribute or an element. A cell of the sheet
  * is written into the file by hand, so its characters have to be escaped - otherwise a

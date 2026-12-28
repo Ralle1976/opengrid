@@ -9,7 +9,7 @@ import { parseOdsConditionalFormats } from './odsRulesRead';
 import { parseOdsProtection } from './odsProtection';
 import { parseOdsValidations } from './odsValidationRead';
 import { parsePivotXml } from './pivotXml';
-import { getXmlAttr } from './xml';
+import { getXmlAttr, parseOdfRepeat } from './xml';
 import { MAX_COLUMNS, MAX_ROWS } from '../limits';
 
 export { parseOdsAutoFilter } from './odsFilterRead';
@@ -41,7 +41,8 @@ export function parseOdsHidden(
     for (const row of match[2].matchAll(
       /<table:table-row\b([^>]*?)(?:\/>|>[\s\S]*?<\/table:table-row>)/g
     )) {
-      const count = Number(getXmlAttr(row[1], 'table:number-rows-repeated') ?? '1') || 1;
+      if (rowCursor >= MAX_ROWS) break;
+      const count = parseOdfRepeat(getXmlAttr(row[1], 'table:number-rows-repeated'));
       const visibility = getXmlAttr(row[1], 'table:visibility');
       if (visibility === 'filter' || visibility === 'collapse') {
         const end = Math.min(rowCursor + count, MAX_ROWS);
@@ -53,7 +54,8 @@ export function parseOdsHidden(
     for (const col of match[2].matchAll(
       /<table:table-column\b([^>]*?)(?:\/>|>[\s\S]*?<\/table:table-column>)/g
     )) {
-      const count = Number(getXmlAttr(col[1], 'table:number-columns-repeated') ?? '1') || 1;
+      if (colCursor >= MAX_COLUMNS) break;
+      const count = parseOdfRepeat(getXmlAttr(col[1], 'table:number-columns-repeated'));
       const visibility = getXmlAttr(col[1], 'table:visibility');
       if (visibility === 'collapse') {
         const end = Math.min(colCursor + count, MAX_COLUMNS);

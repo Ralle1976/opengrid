@@ -2,7 +2,9 @@ import type { ValidationOperator, ValidationRule, ValidationType } from '../../t
 import { colLabelToIndex, formatCellRef } from '../address';
 import type { WorkbookEngine } from '../workbookEngine';
 import type { FormulaLocale } from '../formulaLocale';
+import { isSafeValidationRule } from '../validation';
 import { fileSheets } from './fileNames';
+import { inspectFormula } from './formulaSafety';
 import { boundFromFile, boundToFile, listFromFile, listToFile } from './validationFormat';
 import { rewritePackage } from './xlsxFeatures';
 import { decodeXmlEntities, escapeXmlText, getXmlAttr } from './xml';
@@ -25,6 +27,7 @@ const OPERATOR_XML: Record<ValidationOperator, string> = {
 };
 
 const TYPES: readonly ValidationType[] = ['list', 'whole', 'decimal', 'date', 'textLength'];
+const QUOTED_LIST = /^"(?:[^"]|"")*"(?:\s*,\s*"(?:[^"]|"")*")*$/;
 
 const decodeEntry = (content: ArrayBuffer | Uint8Array): string =>
   new TextDecoder().decode(content instanceof Uint8Array ? content : new Uint8Array(content));
@@ -35,6 +38,7 @@ export function dataValidationXml(
   locale: FormulaLocale,
   renames: ReadonlyMap<string, string>
 ): string {
+  if (!isSafeValidationRule(rule)) return '';
   const word = (name: string, value: string | undefined): string =>
     value ? `${name}="${escapeXmlText(value)}"` : '';
   // The format spells its gentlest alert "information".
@@ -116,13 +120,14 @@ export function injectXlsxValidations(
   sheetNames?: string[]
 ): Uint8Array<ArrayBuffer> {
   const sheets = engine.getSheets();
-  if (!sheets.some((sheet) => (sheet.validations ?? []).length > 0)) return bytes;
+  const safePerSheet = sheets.map((sheet) => (sheet.validations ?? []).filter((rule) => isSafeValidationRule(rule)));
+  if (!safePerSheet.some((rules) => rules.length > 0)) return bytes;
   const { renames } = fileSheets(sheetNames ?? sheets.map((sheet) => sheet.name));
   const locale = engine.getLocale();
   return rewritePackage(bytes, (part, write) => {
     let written = 0;
-    sheets.forEach((sheet, index) => {
-      const rules = sheet.validations ?? [];
+    sheets.forEach((_sheet, index) => {
+      const rules = safePerSheet[index];
       if (rules.length === 0) return;
       const block = `<dataValidations count="${rules.length}">${rules
         .map((rule) => dataValidationXml(rule, locale, renames))
@@ -181,6 +186,13 @@ export function parseXlsxValidations(sheetXml: string): ValidationRule[] {
     const list = type === 'list';
     const operator = list ? undefined : (getXmlAttr(attrs, 'operator') as ValidationOperator);
     const twoSided = operator === 'between' || operator === 'notBetween';
+    // Screen formula expressions against C2 before taking over a validation rule from a file.
+    if (list) {
+      if (!QUOTED_LIST.test(first.trim()) && !inspectFormula(first).safe) continue;
+    } else {
+      if (!inspectFormula(first).safe) continue;
+      if (twoSided && second.trim() && !inspectFormula(second).safe) continue;
+    }
     const shown = (name: string): boolean => ['1', 'true'].includes(getXmlAttr(attrs, name) ?? '');
     // The switch of the format counts the other way round: set, it hides the arrow.
     const spelled = getXmlAttr(attrs, 'errorStyle');

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from './workbookEngine';
-import { buildCsvString } from './io';
+import { buildCsvString, buildOdsBytes, buildXlsxBytes } from './io';
+import { createOdsCellStyler } from './io/odsCellStyle';
+import { readZipEntry } from './io/testFixtures';
+import { alignmentXml } from './io/xlsxStyleParts';
+import { restoreSnapshot } from '../hooks/sessionRestore';
+import type { WorkbookSnapshot } from '../core/sessionStore';
+import type { CellStyle } from '../types/grid';
 
 const namesOf = (engine: WorkbookEngine) => engine.getSheets().map((sheet) => sheet.name);
 
@@ -188,5 +194,76 @@ describe('sheet dimensions follow the data (K5)', () => {
     expect(engine.extractSheetMatrix(0)).toHaveLength(50);
     expect(engine.extractSheetMatrix(0)[49]).toHaveLength(16);
     engine.destroy();
+  });
+});
+
+describe('stored session style and colWidth sanitization (#87)', () => {
+  const assertWellFormedXml = (xml: string): void => {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    expect(doc.querySelector('parsererror')?.textContent ?? null).toBeNull();
+  };
+
+  it('sanitizes tampered styles and colWidths on restoreSnapshot so XLSX and ODS exports remain well-formed', () => {
+    const engine = new WorkbookEngine('en');
+    const tampered = {
+      sheets: [
+        {
+          name: 'Data',
+          data: [['hello', 42]],
+          colWidths: {
+            0: '100" evil="1',
+            1: Number.NaN,
+            2: -50,
+            3: 180,
+            999: 120,
+            bad: 100,
+          },
+          styles: {
+            '0:0': {
+              align: 'right" evil="1',
+              valign: 'top" injected="2',
+              numFmt: 'bogus" x="3',
+              fontColor: 'ZZZ"><x/>',
+              fillColor: '#112233',
+              currencyCode: 'US"><bad/>',
+              formatCode: '0.00\u0000bad',
+              bold: true,
+              borders: { top: 'not-hex', bottom: 'aabbcc' },
+            },
+            '99999:0': { bold: true },
+            'bad:key': { italic: true },
+          },
+        },
+      ],
+      activeSheetIndex: 0,
+      activeCell: { row: 0, col: 0 },
+      selection: { start: { row: 0, col: 0 }, end: { row: 0, col: 0 } },
+    } as unknown as WorkbookSnapshot;
+
+    const view = restoreSnapshot(engine, tampered);
+    expect(view.sheets[0].colWidths).toEqual({ 3: 180 });
+    expect(view.sheets[0].styles).toEqual({
+      '0:0': { bold: true, fillColor: '112233', borders: { bottom: 'AABBCC' } },
+    });
+
+    const xlsx = buildXlsxBytes(engine, ['Data']);
+    const ods = buildOdsBytes(engine, ['Data']);
+    engine.destroy();
+
+    const xlsxStyles = readZipEntry(xlsx, 'xl/styles.xml');
+    const odsContent = readZipEntry(ods, 'content.xml');
+    assertWellFormedXml(xlsxStyles);
+    assertWellFormedXml(odsContent);
+    expect(xlsxStyles).not.toContain('evil=');
+    expect(xlsxStyles).not.toContain('injected=');
+    expect(odsContent).not.toContain('NaNpt');
+    expect(odsContent).not.toContain('injected=');
+
+    // Direct XML writer defense-in-depth rejects invalid alignment/valign values.
+    const forged = { align: 'left" x="1', valign: 'top" y="2' } as unknown as CellStyle;
+    expect(alignmentXml(forged)).toBeNull();
+    const autoStyles: string[] = [];
+    const styler = createOdsCellStyler(autoStyles, { code: 'USD', symbol: '$', excelFormat: '$#,##0.00' });
+    expect(styler(forged)).toBeUndefined();
   });
 });

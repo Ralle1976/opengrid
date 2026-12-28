@@ -182,4 +182,35 @@ describe('XLSX data validation import (#26, #27)', () => {
       formula2: '5',
     });
   });
+
+  it('rejects unsafe DDE, network, macro, and external-link validation formulas on XLSX import and export (#85)', () => {
+    const xml =
+      '<worksheet><dataValidations count="6">' +
+      '<dataValidation type="list" sqref="A1"><formula1>WEBSERVICE("https://example.invalid/a")</formula1></dataValidation>' +
+      '<dataValidation type="list" sqref="A2"><formula1>DDE("cmd","/C calc","A0")</formula1></dataValidation>' +
+      '<dataValidation type="list" sqref="A3"><formula1>[1]Sheet1!$A$1:$A$3</formula1></dataValidation>' +
+      '<dataValidation type="whole" operator="between" sqref="A4"><formula1>1</formula1><formula2>EXEC("calc")</formula2></dataValidation>' +
+      '<dataValidation type="decimal" operator="greaterThan" sqref="A5"><formula1>cmd|\' /C calc\'!A0</formula1></dataValidation>' +
+      '<dataValidation type="whole" operator="between" sqref="A6"><formula1>1</formula1><formula2>10</formula2></dataValidation>' +
+      '</dataValidations></worksheet>';
+
+    const rules = parseXlsxValidations(xml);
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toMatchObject({ minRow: 5, maxRow: 5, minCol: 0, maxCol: 0, formula1: '1', formula2: '10' });
+
+    expect(
+      dataValidationXml(
+        { minRow: 0, maxRow: 0, minCol: 0, maxCol: 0, type: 'list', formula1: '=WEBSERVICE("https://example.invalid")' },
+        'en',
+        new Map()
+      )
+    ).toBe('');
+    expect(
+      dataValidationXml(
+        { minRow: 0, maxRow: 0, minCol: 0, maxCol: 0, type: 'whole', operator: 'between', formula1: '1', formula2: '=[1]Sheet1!A1' },
+        'en',
+        new Map()
+      )
+    ).toBe('');
+  });
 });

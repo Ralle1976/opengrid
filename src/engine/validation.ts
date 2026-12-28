@@ -7,6 +7,7 @@ import type { ValidationOperator, ValidationRule, ValidationType } from '../type
 import { parseRangeText } from './address';
 import { parseDateInput } from './dateFormat';
 import type { FormulaLocale } from './formulaLocale';
+import { inspectFormula, type FormulaTravel } from './io/formulaSafety';
 import { shiftConditionalRules } from './conditionalFormatRules';
 import { rewriteSheetReferences } from './sheetNames';
 
@@ -43,6 +44,34 @@ export interface RuleReader {
 // the rule's own sheet. A quote inside a quoted name is written twice.
 const NAMED_RANGE = /^(?:'((?:[^']|'')+)'|([^'!]*))!(.+)$/;
 const NUMBER_TEXT = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+const QUOTED_LIST_LITERAL = /^"(?:[^"]|"")*"(?:\s*,\s*"(?:[^"]|"")*")*$/;
+
+/** Whether a validation rule's formula bounds or list source pass the C2 formula safety guard. */
+export function isSafeValidationRule(
+  rule: Pick<ValidationRule, 'type' | 'formula1' | 'formula2'>,
+  travel?: FormulaTravel
+): boolean {
+  const first = rule.formula1.trim();
+  if (!first) return false;
+  if (rule.type === 'list') {
+    if (first.startsWith('=')) return inspectFormula(first, travel).safe;
+    if (QUOTED_LIST_LITERAL.test(first)) return true;
+    const probe: ValidationRule = {
+      minRow: 0,
+      maxRow: 0,
+      minCol: 0,
+      maxCol: 0,
+      type: 'list',
+      formula1: first,
+    };
+    return listSource(probe) !== null ? inspectFormula(first, travel).safe : true;
+  }
+  if (!inspectFormula(first, travel).safe) return false;
+  if (rule.formula2 !== undefined && rule.formula2.trim() !== '') {
+    if (!inspectFormula(rule.formula2.trim(), travel).safe) return false;
+  }
+  return true;
+}
 
 function boundNumber(text: string, type: ValidationType, locale: FormulaLocale): number | null {
   const trimmed = text.trim();
@@ -225,6 +254,9 @@ export function sanitizeRules(
     if (operator && !OPERATORS.includes(operator)) continue;
     const twoSided = operator === 'between' || operator === 'notBetween';
     if (twoSided && (typeof rule.formula2 !== 'string' || !rule.formula2.trim())) continue;
+    if (!isSafeValidationRule({ type: rule.type, formula1: rule.formula1, ...(twoSided ? { formula2: rule.formula2 } : {}) })) {
+      continue;
+    }
     if (
       !Number.isInteger(rule.minRow) ||
       !Number.isInteger(rule.maxRow) ||

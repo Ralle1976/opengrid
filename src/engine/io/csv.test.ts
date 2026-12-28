@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from '../workbookEngine';
-import { buildCsvString, parseWorkbookBuffer } from './index';
-import { textBytes, toBuffer } from './testFixtures';
+import { buildCsvString, parseWorkbookBuffer, parseWorkbookFile } from './index';
+import { buildXlsx, patchZipEntry, textBytes, toBuffer } from './testFixtures';
 
 function csvOf(inputs: string[]): string {
   const engine = new WorkbookEngine();
@@ -123,6 +123,88 @@ describe('CSV export formula injection guard (K6)', () => {
     expect(engine2.getEvaluatedValue(0, 1, 1)).toBe(-5);
     expect(buildCsvString(engine2, 0)).toBe(exported);
     engine2.destroy();
+  });
+
+  it('keeps unquoted unsafe CSV formulas neutralized as text instead of stripping the apostrophe (#82)', () => {
+    const csv = 'A,B\n=WEBSERVICE("https://example.invalid/x"),=DDE("cmd","/C calc","A0")\n=[1]Sheet1!A1,=EXEC("calc")\n';
+    const parsed = parseWorkbookFile(toBuffer(textBytes(csv)), 'unsafe.csv');
+    expect(parsed.sheets[0].unsafeCells).toHaveLength(4);
+    expect(parsed.sheets[0].data[1][0]).toBe('\'=WEBSERVICE("https://example.invalid/x")');
+    expect(parsed.sheets[0].data[2][1]).toBe('\'=EXEC("calc")');
+
+    const engine = new WorkbookEngine('en');
+    engine.loadWorkbook(parsed.sheets);
+    expect(engine.isFormulaCell(0, 1, 0)).toBe(false);
+    expect(engine.isFormulaCell(0, 1, 1)).toBe(false);
+    expect(engine.isFormulaCell(0, 2, 0)).toBe(false);
+    expect(engine.isFormulaCell(0, 2, 1)).toBe(false);
+    expect(engine.cellDisplay(0, 1, 0)).toBe('=WEBSERVICE("https://example.invalid/x")');
+    expect(engine.cellDisplay(0, 2, 1)).toBe('=EXEC("calc")');
+    engine.destroy();
+  });
+
+  it('neutralizes numeric cells whose custom Excel formatCode produces formula-prefixed text (#83)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.loadWorkbook([
+      {
+        name: 'Sheet1',
+        data: [[1, 2, 3, 4, 5, 6, 7, -5, -1234.5, -0.157]],
+        styles: {
+          '0:0': { formatCode: '"=cmd|\' /C calc\'!A0"0' },
+          '0:1': { formatCode: '"+1+1"0' },
+          '0:2': { formatCode: '"  =cmd"0' },
+          '0:3': { formatCode: '"\t=cmd"0' },
+          '0:4': { formatCode: '"\r=cmd"0' },
+          '0:5': { formatCode: '"-SUM(A1)"0' },
+          '0:6': { formatCode: '"-A"0' },
+          '0:8': { numFmt: 'currency' },
+          '0:9': { numFmt: 'percent' },
+        },
+      },
+    ]);
+
+    const csv = buildCsvString(engine, 0);
+    engine.destroy();
+    const fields = csv.trimEnd().split(',');
+    expect(fields[0]).toBe("\"'=cmd|' /C calc'!A01\"");
+    expect(fields[1]).toBe("'+1+12");
+    expect(fields[2]).toBe("'  =cmd3");
+    expect(fields[3]).toBe("\"'\t=cmd4\"");
+    expect(fields[4]).toBe("\"'\r=cmd5\"");
+    expect(fields[5]).toBe("'-SUM(A1)6");
+    expect(fields[6]).toBe("'-A7");
+    expect(fields[7]).toBe('-5');
+    // Standard negative currency and percent stay untouched.
+    expect(csv).toContain(',"-$1,234.50",-15.7%\n');
+
+    // Also verify leading `@` and `\n` are neutralized regardless of numeric raw type.
+    const stub = {
+      extractSheetMatrix: () => [[1, 2]],
+      cellDisplay: (_s: number, _r: number, c: number) => (c === 0 ? '@SUM(A1)' : '\n=cmd'),
+    } as unknown as WorkbookEngine;
+    expect(buildCsvString(stub, 0)).toBe("'@SUM(A1),\"'\n=cmd\"\n");
+  });
+
+  it('neutralizes crafted XLSX numeric formatCode end-to-end on import -> CSV export (#83)', () => {
+    const crafted = patchZipEntry(buildXlsx([[1]]), 'xl/styles.xml', (xml) =>
+      xml
+        .replace(
+          /<fonts\b/,
+          '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;=WEBSERVICE(1)&quot;0"/></numFmts><fonts'
+        )
+        .replace(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/, (_m, body: string) =>
+          `<cellXfs count="2">${body}<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>`
+        )
+    );
+    const withStyledCell = patchZipEntry(crafted, 'xl/worksheets/sheet1.xml', (xml) =>
+      xml.replace('<c r="A1"', '<c r="A1" s="1"')
+    );
+    const parsed = parseWorkbookBuffer(toBuffer(withStyledCell), 'crafted-fmt.xlsx');
+    const engine = new WorkbookEngine('en');
+    engine.loadWorkbook(parsed);
+    const csv = buildCsvString(engine, 0);
+    engine.destroy();
+    expect(csv).toBe("'=WEBSERVICE(1)1\n");
   });
 });
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_COLUMNS, MAX_ROWS } from '../limits';
 import { parseWorkbookBuffer } from './index';
+import { parseOdsHidden } from './odsFeaturesRead';
+import { parseOdsValidations } from './odsValidationRead';
 import {
   buildXlsx,
   importError,
@@ -113,5 +116,64 @@ describe('import limits (K1)', () => {
 
     const exact = textBytes(`${Array.from({ length: 10000 }, (_, i) => `r${i}`).join('\n')}\n`);
     expect(parseWorkbookBuffer(toBuffer(exact), 'exact.csv')[0].data).toHaveLength(10000);
+  });
+
+  it('rejects crafted ODS style-repeat bombs rapidly without OOM (#84)', () => {
+    const repeatedRows = Array.from(
+      { length: 20 },
+      () =>
+        '<table:table-row table:number-rows-repeated="1000">' +
+        '<table:table-cell table:style-name="ce1" table:number-columns-repeated="512"/>' +
+        '</table:table-row>'
+    ).join('');
+    const bomb = patchZipEntry(workbookBytes('ods', [['Data', [['ok']]]]), 'content.xml', (xml) =>
+      xml
+        .replace(
+          '</office:automatic-styles>',
+          '<style:style style:name="ce1" style:family="table-cell"><style:text-properties fo:font-weight="bold"/></style:style></office:automatic-styles>'
+        )
+        .replace('</table:table>', `${repeatedRows}</table:table>`)
+    );
+    const started = Date.now();
+    const error = importError(bomb, 'style-bomb.ods');
+    expect(error).toMatchObject({ name: 'ImportError', code: 'limit' });
+    expect(error.message).toMatch(/cells/i);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  it('normalizes negative ODS repeat attributes so parsers cannot rewind past sheet bounds (#84)', () => {
+    const negativeOds = patchZipEntry(workbookBytes('ods', [['Data', [['ok']]]]), 'content.xml', (xml) =>
+      xml
+        .replace(
+          '</office:automatic-styles>',
+          '<style:style style:name="ce1" style:family="table-cell"><style:text-properties fo:font-weight="bold"/></style:style></office:automatic-styles>'
+        )
+        .replace(
+          '</table:table>',
+          '<table:table-row table:number-rows-repeated="-50000"><table:table-cell table:style-name="ce1" table:number-columns-repeated="-100"/></table:table-row></table:table>'
+        )
+    );
+    const [sheet] = parseWorkbookBuffer(toBuffer(negativeOds), 'negative-repeat.ods');
+    expect(sheet.data.length).toBeLessThanOrEqual(MAX_ROWS);
+    expect(Object.keys(sheet.styles ?? {}).every((k) => /^\d+:\d+$/.test(k))).toBe(true);
+
+    const hiddenXml =
+      '<table:table table:name="S">' +
+      '<table:table-column table:number-columns-repeated="-50" table:visibility="collapse"/>' +
+      '<table:table-row table:number-rows-repeated="-50" table:visibility="collapse"/>' +
+      '</table:table>';
+    const hidden = parseOdsHidden(hiddenXml).get('S');
+    expect(hidden?.rows).toEqual([0]);
+    expect(hidden?.cols).toEqual([0]);
+
+    const valXml =
+      '<table:content-validations><table:content-validation table:name="v1" table:condition="of:cell-content-is-in-list(&quot;a&quot;)"/></table:content-validations>' +
+      '<table:table table:name="S">' +
+      '<table:table-row table:number-rows-repeated="-999"><table:table-cell table:number-columns-repeated="-99" table:content-validation-name="v1"/></table:table-row>' +
+      '</table:table>';
+    const vals = parseOdsValidations(valXml).get('S');
+    expect(vals).toHaveLength(1);
+    expect(vals?.[0]).toMatchObject({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 });
+    expect(vals?.[0].maxCol).toBeLessThan(MAX_COLUMNS);
   });
 });

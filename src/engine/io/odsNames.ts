@@ -58,11 +58,11 @@ function nameXml(
   const range = a1ToOdfRange(name.expression);
   if (range !== null) {
     const [base] = range.split(':');
-    return `<table:named-range ${attrs} table:base-cell-address="${base}" table:cell-range-address="${range}"/>`;
+    return `<table:named-range ${attrs} table:base-cell-address="${escapeXmlText(base)}" table:cell-range-address="${escapeXmlText(range)}"/>`;
   }
   const base = `${sheetInOdfAddress(firstSheetOf(name.expression, tableNames, fallbackSheet))}.$A$1`;
   const expression = escapeXmlText(a1ToOdfFormula(name.expression, isName));
-  return `<table:named-expression ${attrs} table:base-cell-address="${base}" table:expression="of:=${expression}"/>`;
+  return `<table:named-expression ${attrs} table:base-cell-address="${escapeXmlText(base)}" table:expression="of:=${expression}"/>`;
 }
 
 function blockXml(

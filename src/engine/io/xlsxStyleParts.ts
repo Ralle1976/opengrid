@@ -96,9 +96,17 @@ export function borderXml(borders: CellBorders): string {
 }
 
 export function alignmentXml(style: CellStyle): string | null {
-  const horizontal = style.align && style.align !== 'auto' ? style.align : undefined;
+  const horizontal =
+    style.align === 'left' || style.align === 'center' || style.align === 'right'
+      ? style.align
+      : undefined;
   // The file spells the middle of the cell the way a page does; the grid the way a table does.
-  const vertical = style.valign === 'middle' ? 'center' : style.valign;
+  const vertical =
+    style.valign === 'middle'
+      ? 'center'
+      : style.valign === 'top' || style.valign === 'bottom'
+        ? style.valign
+        : undefined;
   if (!horizontal && !style.wrap && !vertical) return null;
   const attrs = `${horizontal ? ` horizontal="${horizontal}"` : ''}${vertical ? ` vertical="${vertical}"` : ''}${
     style.wrap ? ' wrapText="1"' : ''

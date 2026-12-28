@@ -1,13 +1,32 @@
 import { HyperFormula } from 'hyperformula';
-import type { ParsedDefinedName, ParsedSheetData, RawCellValue, SheetMeta } from '../types/grid';
+import type {
+  CellBorders,
+  CellStyle,
+  HorizontalAlign,
+  NumberFormat,
+  ParsedDefinedName,
+  ParsedSheetData,
+  RawCellValue,
+  SheetMeta,
+  VerticalAlign,
+} from '../types/grid';
 import { styleKey } from './address';
+import { sanitizeKeyed } from './cellMeta';
+import { isCurrencyCode } from './currency';
 import { toCanonicalFormula } from './formulaLocale';
 import { registerFormulaParity } from './formulaParity';
 import { sanitizeFilter } from './autofilter';
 import { sanitizeConditionalRules } from './conditionalFormat';
 import { sanitizeCharts } from './chartFormat';
 import { sanitizeComments } from './comments';
-import { COLUMN_BUFFER, DEFAULT_COLS, DEFAULT_ROWS, ROW_BUFFER } from './gridDefaults';
+import {
+  COLUMN_BUFFER,
+  DEFAULT_COLS,
+  DEFAULT_ROWS,
+  MAX_COL_WIDTH,
+  MIN_COL_WIDTH,
+  ROW_BUFFER,
+} from './gridDefaults';
 import { clampFreeze } from './freezePanes';
 import { sanitizeHidden } from './hidden';
 import { sanitizeHyperlinks } from './hyperlinks';
@@ -79,6 +98,101 @@ function planSheetNames(source: ParsedSheetData[]): { names: string[]; renames: 
   return { names, renames };
 }
 
+const HORIZONTAL_ALIGNS = new Set<HorizontalAlign>(['auto', 'left', 'center', 'right']);
+const VERTICAL_ALIGNS = new Set<VerticalAlign>(['top', 'middle', 'bottom']);
+const NUMBER_FORMATS = new Set<NumberFormat>([
+  'general',
+  'currency',
+  'percent',
+  'number',
+  'date',
+  'datetime',
+  'time',
+  'scientific',
+  'accounting',
+]);
+const XML_CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+
+function sanitizeHexColor(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const match = /^#?([0-9a-fA-F]{6})$/.exec(value.trim());
+  return match ? match[1].toUpperCase() : undefined;
+}
+
+/** Validates and clamps column widths from a file or stored session to valid column indices. */
+export function sanitizeColWidths(raw: unknown, cols: number): Record<number, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const next: Record<number, number> = {};
+  for (const [rawIndex, rawWidth] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^\d+$/.test(rawIndex)) continue;
+    const index = Number(rawIndex);
+    if (!Number.isInteger(index) || index < 0 || index >= cols) continue;
+    if (typeof rawWidth !== 'number' || !Number.isFinite(rawWidth) || rawWidth <= 0) continue;
+    next[index] = Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, Math.round(rawWidth)));
+  }
+  return next;
+}
+
+/** Validates cell styles field by field against strict allowlists and sheet bounds. */
+export function sanitizeStyles(
+  raw: unknown,
+  sheet: { rows: number; cols: number }
+): Record<string, CellStyle> {
+  return (
+    sanitizeKeyed(raw, sheet, (candidate) => {
+      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return null;
+      const src = candidate as Record<string, unknown>;
+      const clean: CellStyle = {};
+      if (src.bold === true) clean.bold = true;
+      if (src.italic === true) clean.italic = true;
+      if (src.underline === true) clean.underline = true;
+      if (src.strike === true) clean.strike = true;
+      if (src.wrap === true) clean.wrap = true;
+      if (typeof src.locked === 'boolean') clean.locked = src.locked;
+      if (typeof src.align === 'string' && HORIZONTAL_ALIGNS.has(src.align as HorizontalAlign)) {
+        clean.align = src.align as HorizontalAlign;
+      }
+      if (typeof src.valign === 'string' && VERTICAL_ALIGNS.has(src.valign as VerticalAlign)) {
+        clean.valign = src.valign as VerticalAlign;
+      }
+      if (typeof src.numFmt === 'string' && NUMBER_FORMATS.has(src.numFmt as NumberFormat)) {
+        clean.numFmt = src.numFmt as NumberFormat;
+      }
+      if (
+        typeof src.formatCode === 'string' &&
+        src.formatCode.length > 0 &&
+        src.formatCode.length <= 256 &&
+        !XML_CONTROL_CHARS.test(src.formatCode)
+      ) {
+        clean.formatCode = src.formatCode;
+      }
+      if (src.decimals === 0 || src.decimals === 2) clean.decimals = src.decimals;
+      if (typeof src.currencyCode === 'string') {
+        const code = src.currencyCode.toUpperCase();
+        if (isCurrencyCode(code)) clean.currencyCode = code;
+      }
+      const fontColor = sanitizeHexColor(src.fontColor);
+      if (fontColor) clean.fontColor = fontColor;
+      const fillColor = sanitizeHexColor(src.fillColor);
+      if (fillColor) clean.fillColor = fillColor;
+      if (src.borders && typeof src.borders === 'object' && !Array.isArray(src.borders)) {
+        const b = src.borders as Record<string, unknown>;
+        const borders: CellBorders = {};
+        const top = sanitizeHexColor(b.top);
+        const right = sanitizeHexColor(b.right);
+        const bottom = sanitizeHexColor(b.bottom);
+        const left = sanitizeHexColor(b.left);
+        if (top) borders.top = top;
+        if (right) borders.right = right;
+        if (bottom) borders.bottom = bottom;
+        if (left) borders.left = left;
+        if (Object.keys(borders).length > 0) clean.borders = borders;
+      }
+      return Object.keys(clean).length > 0 ? clean : null;
+    }) ?? {}
+  );
+}
+
 /** Fills a fresh formula engine from the given sheets; throws before returning anything unusable. */
 export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): SheetMeta[] {
   if (source.length > MAX_SHEETS) {
@@ -110,10 +224,13 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
         sheetData.data.map((row, r) =>
           row.map((cell, c) => {
             const key = styleKey(r, c);
+            const isUnsafe = unsafeCellSet.has(key);
             const keepText =
-              !unsafeCellSet.has(key) &&
+              !isUnsafe &&
               (textCellSet.has(key) || sheetData.styles?.[key]?.formatCode === '@');
-            return loadCellContent(cell, renames, keepText);
+            const safeCell =
+              isUnsafe && typeof cell === 'string' && cell.startsWith('=') ? `'${cell}` : cell;
+            return loadCellContent(safeCell, renames, keepText);
           })
         )
       );
@@ -127,9 +244,9 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
       name: added,
       rows,
       cols: columns,
-      colWidths: { ...sheetData.colWidths },
+      colWidths: sanitizeColWidths(sheetData.colWidths, columns),
       rowHeights: sanitizeRowHeights(sheetData.rowHeights, rows),
-      styles: { ...sheetData.styles },
+      styles: sanitizeStyles(sheetData.styles, { rows, cols: columns }),
       frozenRows: freeze.rows,
       frozenCols: freeze.cols,
       merges: sanitizeMerges(sheetData.merges, { rows, cols: columns, frozenRows: freeze.rows, frozenCols: freeze.cols }),

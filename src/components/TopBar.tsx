@@ -228,7 +228,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             className="og-btn og-btn-primary"
-            data-export="xlsx"
+            data-export="xlsx" aria-label={`${t('topbar.exportXlsx')}.xlsx`}
             onClick={onExportXlsx}
             title={t('topbar.exportXlsxTitle')}
           >

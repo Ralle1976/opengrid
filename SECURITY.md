@@ -58,9 +58,10 @@ Storage on the demo follows the privacy gate below: with the "Keep local copy" s
 
 ### Export
 
-- CSV export neutralises formula injection: text that starts with `=`, `+`, `-`, `@`, tab or carriage return — also after leading spaces — is written with a leading apostrophe. Numbers and booleans are not touched (K6).
-- Sheet names are validated on rename and made valid and unique, 31 characters at most, on import and export, so no format's writer receives a name it cannot store (K7, K8).
+- CSV export neutralises formula injection: any formatted cell display starting with `=`, `+`, `@`, tab, carriage return or newline — also after leading spaces, including numeric cells with custom number formats — is written with a leading apostrophe. Leading `-` is likewise neutralised unless the underlying value is a number formatted as a strictly safe negative number, currency, percentage or scientific value (K6).
+- Sheet names are validated on rename and made valid and unique, 31 characters at most, on import and export, so no format's writer receives a name it cannot store, and XML-significant characters in sheet addresses are escaped in exported packages (K7, K8).
 - ODS export declares every column once with a style that is defined, and decodes XML entities exactly once (K9, K10, M1).
+- Data validation formulas (list sources and bounds), cell formulas, defined names and conditional formatting rules are screened by the C2 formula safety guard on import, session restore and export; ODS repeat counts are bounded against `MAX_ROWS`, `MAX_COLUMNS` and `MAX_CELLS`.
 
 ### Session data
 
@@ -69,7 +70,7 @@ Storage on the demo follows the privacy gate below: with the "Keep local copy" s
 ### Dependencies
 
 - The bundle is built from nine packages, listed with their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). A test compares that list with the lockfile, so a version bump that leaves it behind fails the suite.
-- Files are parsed by `xlsx` 0.20.3 (since 2026-12-05; 0.18.5 before). Its changelog names the fix for a prototype pollution in its parsing functions (CVE-2023-30533) and for regular expressions a crafted file could make slow (CVE-2024-22363). `npm audit` reports no known vulnerability in the dependencies.
+- Files are parsed by `xlsx` 0.20.3 (since 2026-12-05; 0.18.5 before). Its changelog names the fix for a prototype pollution in its parsing functions (CVE-2023-30533) and for regular expressions a crafted file could make slow (CVE-2024-22363). Both `npm audit --omit=dev` (production bundle) and `npm audit --audit-level=low` (including `devDependencies`) report 0 known vulnerabilities.
 
 ## Known Limitations
 

@@ -1,7 +1,7 @@
 import type { ValidationRule } from '../../types/validation';
-import { MAX_COLUMNS, MAX_ROWS } from '../limits';
+import { MAX_CELLS, MAX_COLUMNS, MAX_ROWS } from '../limits';
 import { parseOdsCondition } from './validationOdsFormat';
-import { decodeXmlEntities, getXmlAttr } from './xml';
+import { decodeXmlEntities, getXmlAttr, parseOdfRepeat } from './xml';
 
 /**
  * The validation rules of every sheet of an .ods, keyed by the name of the sheet. The
@@ -57,28 +57,37 @@ function definitionFields(attrs: string, body: string): RuleFields | null {
 function markedRuns(body: string): Map<string, Run[]> {
   const runs = new Map<string, Run[]>();
   let row = 0;
+  let totalRuns = 0;
   for (const tableRow of body.matchAll(ROW_RE)) {
+    if (row >= MAX_ROWS) break;
     const repeat = Math.min(
-      Number(getXmlAttr(tableRow[1] ?? tableRow[2], 'table:number-rows-repeated') ?? '1') || 1,
-      MAX_ROWS
+      parseOdfRepeat(getXmlAttr(tableRow[1] ?? tableRow[2], 'table:number-rows-repeated')),
+      MAX_ROWS - row
     );
     const cells = tableRow[3] ?? '';
     if (cells.includes('table:content-validation-name')) {
       let col = 0;
       for (const cell of cells.matchAll(CELL_RE)) {
-        const count = Math.min(Number(getXmlAttr(cell[1], 'table:number-columns-repeated') ?? '1') || 1, MAX_COLUMNS);
+        if (col >= MAX_COLUMNS) break;
+        const count = Math.min(
+          parseOdfRepeat(getXmlAttr(cell[1], 'table:number-columns-repeated')),
+          MAX_COLUMNS - col
+        );
         const name = getXmlAttr(cell[1], 'table:content-validation-name');
         if (name) {
           // A cell the row repeats stands once in every row of the band.
           const list = runs.get(name) ?? [];
-          for (let at = row; at < row + repeat; at++) list.push({ row: at, from: col, to: col + count - 1 });
+          for (let at = row; at < row + repeat; at++) {
+            if (totalRuns >= MAX_CELLS) return runs;
+            list.push({ row: at, from: col, to: col + count - 1 });
+            totalRuns++;
+          }
           runs.set(name, list);
         }
         col += count;
       }
     }
     row += repeat;
-    if (row >= MAX_ROWS) break;
   }
   return runs;
 }

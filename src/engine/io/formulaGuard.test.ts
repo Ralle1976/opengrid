@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from '../workbookEngine';
 import type { RawCellValue } from '../../types/grid';
 import type { FormulaRisk } from './formulaSafety';
-import { buildWorkbookFile } from './index';
+import { buildWorkbookFile, parseWorkbookFile } from './index';
 import { escapeXmlText } from './xml';
-import { patchZipEntry, workbookBytes, type WorkbookSheet } from './testFixtures';
+import { patchZipEntry, textBytes, toBuffer, workbookBytes, type WorkbookSheet } from './testFixtures';
 import { DDE, NET, parsedOf, sheetPart } from './formulaGuardFixture';
 
 // The same, spelled the way the audit of the wave found it: a DDE call as a function, a link to a sheet
@@ -248,5 +248,93 @@ describe('a cell whose formula would make another program act (G2-12)', () => {
     engine.destroy();
 
     expect(file.unsafe[0].sheet).toBe(long.slice(0, 31));
+  });
+
+  it('retains the neutralizing apostrophe for unsafe formulas imported from CSV/TSV (#82)', () => {
+    const csv = [
+      'Kind,Formula',
+      `net,=${NET}`,
+      `dde_fn,=DDE("cmd","/C calc","A0")`,
+      `dde_pipe,=${DDE}`,
+      'ext,=[1]Sheet1!A1',
+      'macro,=EXEC("calc")',
+      'safe,=1+2',
+    ].join('\n');
+    const parsed = parseWorkbookFile(toBuffer(textBytes(csv)), 'unsafe.csv');
+    const sheet = parsed.sheets[0];
+
+    expect(sheet.unsafeCells).toEqual([
+      { row: 1, col: 1, risk: 'network' },
+      { row: 2, col: 1, risk: 'dde' },
+      { row: 3, col: 1, risk: 'dde' },
+      { row: 4, col: 1, risk: 'external' },
+      { row: 5, col: 1, risk: 'macro4' },
+    ]);
+    for (let r = 1; r <= 5; r++) {
+      expect(String(sheet.data[r][1]).startsWith("'=")).toBe(true);
+    }
+
+    const engine = new WorkbookEngine();
+    engine.loadWorkbook(parsed.sheets);
+    for (let r = 1; r <= 5; r++) {
+      expect(engine.isFormulaCell(0, r, 1)).toBe(false);
+      expect(engine.cellDisplay(0, r, 1).startsWith('=')).toBe(true);
+    }
+    expect(engine.isFormulaCell(0, 6, 1)).toBe(true);
+    expect(engine.getEvaluatedValue(0, 6, 1)).toBe(3);
+
+    // Defense-in-depth: even if a caller passes unsafeCells without a leading apostrophe, loadWorkbook neutralizes it.
+    engine.loadWorkbook([
+      {
+        name: 'Direct',
+        data: [[`=${NET}`]],
+        unsafeCells: [{ row: 0, col: 0, risk: 'network' }],
+      },
+    ]);
+    expect(engine.isFormulaCell(0, 0, 0)).toBe(false);
+    expect(engine.cellDisplay(0, 0, 0)).toBe(`=${NET}`);
+    engine.destroy();
+  });
+
+  it('drops unsafe validation formulas on ODS import, session load, and XLSX/ODS export (#85)', () => {
+    const unsafeConditions = [
+      `of:cell-content-is-in-list(${NET})`,
+      'of:cell-content-is-in-list(DDE("cmd";"/C calc";"A0"))',
+      "of:cell-content-is-in-list(['file:///c:/other.ods'#$Sheet1.A1])",
+      'of:cell-content-is-whole-number() and of:cell-content-is-greater-than(EXEC("calc"))',
+    ];
+    const defs = unsafeConditions
+      .map(
+        (cond, i) =>
+          `<table:content-validation table:name="v${i}" table:condition="${escapeXmlText(cond)}" table:base-cell-address="$Data.$A$1"/>`
+      )
+      .join('');
+    const ods = patchZipEntry(workbookBytes('ods', [['Data', [['a']]]]), 'content.xml', (xml) =>
+      xml
+        .replace('<table:table ', `<table:content-validations>${defs}</table:content-validations><table:table `)
+        .replace('<table:table-cell ', '<table:table-cell table:content-validation-name="v0" ')
+    );
+    expect(parsedOf(ods, 'unsafe-val.ods').sheets[0].validations).toBeUndefined();
+
+    // Tampered session load and export gates also refuse unsafe validation formulas.
+    const engine = new WorkbookEngine();
+    engine.loadWorkbook([
+      {
+        name: 'Data',
+        data: [[1]],
+        validations: [
+          { minRow: 0, maxRow: 0, minCol: 0, maxCol: 0, type: 'list', formula1: `=${NET}` },
+          { minRow: 0, maxRow: 0, minCol: 0, maxCol: 0, type: 'whole', operator: 'between', formula1: '1', formula2: '=[1]Sheet1!A1' },
+        ],
+      },
+    ]);
+    expect(engine.getSheets()[0].validations).toBeUndefined();
+    // Even if attached directly onto engine state, neither XLSX nor ODS exports write them.
+    engine.setValidations(0, [
+      { minRow: 0, maxRow: 0, minCol: 0, maxCol: 0, type: 'whole', operator: 'greaterThan', formula1: `=${DDE}` },
+    ]);
+    expect(sheetPart(buildWorkbookFile(engine, ['Data'], 'xlsx').bytes, 'xlsx')).not.toContain('dataValidations');
+    expect(sheetPart(buildWorkbookFile(engine, ['Data'], 'ods').bytes, 'ods')).not.toContain('content-validations');
+    engine.destroy();
   });
 });

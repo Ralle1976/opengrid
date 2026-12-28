@@ -54,7 +54,12 @@ export function createOdsCellStyler(autoStyles: string[], currency: CurrencySpec
 
   const styleNames = new Map<string, string>();
   return (st: CellStyle): string | undefined => {
-    const fmt = st.numFmt && st.numFmt !== 'general' ? st.numFmt : undefined;
+    const fmt =
+      st.numFmt &&
+      st.numFmt !== 'general' &&
+      Object.prototype.hasOwnProperty.call(DATA_STYLE_BY_FMT, st.numFmt)
+        ? st.numFmt
+        : undefined;
     const bold = Boolean(st.bold);
     const italic = Boolean(st.italic);
     const align = alignToFoTextAlign(st.align);
@@ -66,7 +71,10 @@ export function createOdsCellStyler(autoStyles: string[], currency: CurrencySpec
     const bBottom = hexColor(st.borders?.bottom);
     const bLeft = hexColor(st.borders?.left);
     const lines = `${st.underline ? 'u' : ''}${st.strike ? 's' : ''}`;
-    const { valign } = st;
+    const valign =
+      st.valign === 'top' || st.valign === 'middle' || st.valign === 'bottom'
+        ? st.valign
+        : undefined;
     // A cell is locked unless its look opens it, so only the open cell needs the file to say so.
     const open = st.locked === false;
     if (

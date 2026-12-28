@@ -1,5 +1,6 @@
 import type { ValidationRule } from '../../types/validation';
 import { MAX_CELLS, MAX_ROWS } from '../limits';
+import { isSafeValidationRule } from '../validation';
 import type { WorkbookEngine } from '../workbookEngine';
 import { fileNames, fileSheets } from './fileNames';
 import { editOdsTables, rewriteOdsContent } from './odsContent';
@@ -166,7 +167,9 @@ export function injectOdsValidations(
   engine: WorkbookEngine
 ): Uint8Array<ArrayBuffer> {
   const sheets = engine.getSheets();
-  const rulesOf = sheets.map((sheet) => sheet.validations ?? []);
+  const rulesOf = sheets.map((sheet) =>
+    (sheet.validations ?? []).filter((rule) => isSafeValidationRule(rule, { inOds: true }))
+  );
   if (!rulesOf.some((rules) => rules.length > 0)) return bytes;
 
   const { renames } = fileSheets(sheets.map((sheet) => sheet.name));

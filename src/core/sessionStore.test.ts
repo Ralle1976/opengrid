@@ -205,4 +205,81 @@ describe('strict opt-in privacy gates', () => {
     expect(store.loadSync()?.title).toBe('Kept Workbook');
     expect((await store.load())?.title).toBe('Kept Workbook');
   });
+
+  it('still deletes an existing IndexedDB workbook entry when indexedDB.databases() is missing or rejects (#86)', async () => {
+    const makeMockIdb = (mode: 'missing' | 'rejects', existing: boolean) => {
+      const storeMap = new Map<string, unknown>(existing ? [[storageKey, { saved: true }]] : []);
+      let dbCreated = false;
+      const factory = {
+        ...(mode === 'rejects' ? { databases: () => Promise.reject(new Error('SecurityError')) } : {}),
+        open: () => {
+          const req: Record<string, unknown> = {};
+          const db = {
+            objectStoreNames: { contains: (name: string) => existing && name === 'sessions' },
+            close: () => undefined,
+            transaction: () => ({
+              objectStore: () => ({
+                delete: (k: string) => {
+                  const delReq: Record<string, unknown> = {};
+                  storeMap.delete(k);
+                  queueMicrotask(() => (delReq.onsuccess as (() => void) | undefined)?.());
+                  return delReq;
+                },
+              }),
+            }),
+          };
+          req.result = db;
+          queueMicrotask(() => {
+            if (!existing) {
+              let aborted = false;
+              req.transaction = { abort: () => { aborted = true; } };
+              (req.onupgradeneeded as (() => void) | undefined)?.();
+              if (aborted) {
+                (req.onerror as (() => void) | undefined)?.();
+                return;
+              }
+              dbCreated = true;
+            }
+            (req.onsuccess as (() => void) | undefined)?.();
+          });
+          return req;
+        },
+        deleteDatabase: () => {
+          const req: Record<string, unknown> = {};
+          queueMicrotask(() => (req.onsuccess as (() => void) | undefined)?.());
+          return req;
+        },
+      } as unknown as IDBFactory;
+      return { factory, storeMap, wasCreated: () => dbCreated };
+    };
+
+    const originalIdb = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    try {
+      for (const mode of ['missing', 'rejects'] as const) {
+        const present = makeMockIdb(mode, true);
+        Object.defineProperty(globalThis, 'indexedDB', { value: present.factory, configurable: true });
+        const store = createLocalSessionStore<WorkbookSnapshot>({
+          app: 'opengrid',
+          schemaVersion: 1,
+          storageKey,
+        });
+        setKeepEnabled(false);
+        await store.discardStoredIfNotKept();
+        expect(present.storeMap.has(storageKey)).toBe(false);
+
+        present.storeMap.set(storageKey, { saved: true });
+        await store.clear();
+        expect(present.storeMap.has(storageKey)).toBe(false);
+
+        // When the DB does not exist yet, aborting onupgradeneeded avoids creating an empty DB.
+        const absent = makeMockIdb(mode, false);
+        Object.defineProperty(globalThis, 'indexedDB', { value: absent.factory, configurable: true });
+        await store.clear();
+        expect(absent.wasCreated()).toBe(false);
+      }
+    } finally {
+      if (originalIdb) Object.defineProperty(globalThis, 'indexedDB', originalIdb);
+      else Reflect.deleteProperty(globalThis, 'indexedDB');
+    }
+  });
 });

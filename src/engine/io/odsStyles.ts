@@ -12,7 +12,9 @@ import type { SheetProtection, ValidationRule } from '../../types/grid';
 import { styleKey } from '../address';
 import { currencyCodeFromSymbol, isCurrencyCode } from '../currency';
 import { MAX_ROW_HEIGHT, MIN_ROW_HEIGHT } from '../gridDefaults';
-import { getXmlAttr, odfLengthToPx, rgbFromOdfColor } from './xml';
+import { MAX_CELLS, MAX_COLUMNS, MAX_ROWS } from '../limits';
+import { ImportError } from './errors';
+import { getXmlAttr, odfLengthToPx, parseOdfRepeat, rgbFromOdfColor } from './xml';
 import type { OdsFreezeBand } from './odsSettings';
 
 export interface OdsSheetExtras {
@@ -195,8 +197,12 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
       const colRe = /<table:table-column\b([^>]*?)\/?>/g;
       let colMatch: RegExpExecArray | null;
       while ((colMatch = colRe.exec(tableBody)) !== null) {
+        if (colCursor >= MAX_COLUMNS) break;
         const cAttrs = colMatch[1];
-        const repeat = Math.min(256, Number(getXmlAttr(cAttrs, 'table:number-columns-repeated') ?? '1') || 1);
+        const repeat = Math.min(
+          parseOdfRepeat(getXmlAttr(cAttrs, 'table:number-columns-repeated')),
+          MAX_COLUMNS - colCursor
+        );
         const sName = getXmlAttr(cAttrs, 'table:style-name');
         const px = sName ? colWidthByStyle.get(sName) : undefined;
         if (px !== undefined) {
@@ -210,19 +216,17 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
       // Row/cell styles. A row may stand on its own or wrap its cells; a run of equal empty
       // rows travels as one element that closes itself.
       let rowCursor = 0;
+      let styledCells = 0;
       const rowRe = /<table:table-row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g;
       let rMatch: RegExpExecArray | null;
       while ((rMatch = rowRe.exec(tableBody)) !== null) {
-        // A repeat names a whole number of rows; a broken file may name none.
-        const rRepeat = Math.max(
-          1,
-          Math.floor(Number(getXmlAttr(rMatch[1], 'table:number-rows-repeated') ?? '1') || 1)
-        );
-        // A row that names its height keeps it; the rows a repeat stands for share it.
+        if (rowCursor >= MAX_ROWS) break;
+        const rRepeat = parseOdfRepeat(getXmlAttr(rMatch[1], 'table:number-rows-repeated'));
+        const rowSpan = Math.min(rRepeat, MAX_ROWS - rowCursor);
         const rowStyleName = getXmlAttr(rMatch[1], 'table:style-name');
         const rowPx = rowStyleName ? rowHeightByStyle.get(rowStyleName) : undefined;
         if (rowPx !== undefined && rRepeat <= 1000) {
-          for (let i = 0; i < rRepeat; i++) rowHeights[rowCursor + i] = rowPx;
+          for (let i = 0; i < rowSpan; i++) rowHeights[rowCursor + i] = rowPx;
         }
         if (rRepeat > 1000) {
           rowCursor += rRepeat;
@@ -235,12 +239,14 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
         const cellRe = /<table:(?:table-cell|covered-table-cell)\b([^>]*)(?:\/>|>[\s\S]*?<\/table:(?:table-cell|covered-table-cell)>)/g;
         let cMatch: RegExpExecArray | null;
         while ((cMatch = cellRe.exec(rowBody)) !== null) {
+          if (cellCol >= MAX_COLUMNS) break;
           const cAttrs = cMatch[1];
-          const cRepeat = Number(getXmlAttr(cAttrs, 'table:number-columns-repeated') ?? '1') || 1;
+          const cRepeat = parseOdfRepeat(getXmlAttr(cAttrs, 'table:number-columns-repeated'));
           if (cRepeat > 512) {
             cellCol += cRepeat;
             continue;
           }
+          const colSpan = Math.min(cRepeat, MAX_COLUMNS - cellCol);
           const spanCols = getXmlAttr(cAttrs, 'table:number-columns-spanned');
           const spanRows = getXmlAttr(cAttrs, 'table:number-rows-spanned');
           if (spanCols && spanRows) {
@@ -276,26 +282,34 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
             if (attrCode && isCurrencyCode(attrCode.toUpperCase())) resolved.currencyCode = attrCode.toUpperCase();
           }
           if (Object.keys(resolved).length > 0) {
-            for (let ci = 0; ci < cRepeat; ci++) {
+            for (let ci = 0; ci < colSpan; ci++) {
               rowCellStyles.push({ col: cellCol + ci, style: resolved });
             }
           }
           cellCol += cRepeat;
         }
 
-        for (let ri = 0; ri < rRepeat; ri++) {
+        if (rowCellStyles.length > 0 && styledCells + rowSpan * rowCellStyles.length > MAX_CELLS) {
+          throw new ImportError(
+            'limit',
+            `Sheet "${sheetName}" has more than the ${MAX_CELLS} cells supported per sheet. The open workbook was not changed.`
+          );
+        }
+        for (let ri = 0; ri < rowSpan; ri++) {
           for (const item of rowCellStyles) {
             styles[styleKey(rowCursor + ri, item.col)] = { ...item.style };
           }
           // The spans belong to the first row the element stands for; repeats are plain rows.
           if (ri === 0) merges.push(...rowSpans);
         }
+        styledCells += rowSpan * rowCellStyles.length;
         rowCursor += rRepeat;
       }
 
       result.set(sheetName, { styles, colWidths, rowHeights, merges, ...(hidden ? { hidden } : {}) });
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof ImportError) throw error;
     // Non-fatal: fall back to SheetJS-parsed data if content.xml inspection fails
   }
   return result;

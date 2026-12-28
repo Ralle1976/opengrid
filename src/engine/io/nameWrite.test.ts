@@ -198,4 +198,33 @@ describe('a name on its way out and in again', () => {
     expect(loaded.names.list().find((entry) => entry.name === 'Net')?.value).toBeCloseTo(6.42);
     loaded.destroy();
   });
+
+  it('escapes XML-significant sheet names in ODS named-range and named-expression addresses (#89)', () => {
+    const special = 'Q1 & "Sales" <2026>';
+    const engine = new WorkbookEngine();
+    engine.loadSheets([{ name: special, data: [[10], [20], [30]] }]);
+    const [sheet] = engine.getSheets();
+    engine.names.define({ name: 'SalesSpan', expression: 'A1:A3', contextSheetId: sheet.id });
+    engine.names.define({ name: 'SalesTotal', expression: 'SUM(SalesSpan)*2', contextSheetId: sheet.id });
+    engine.setCellInput(0, 3, 0, '=SalesTotal');
+
+    const bytes = buildOdsBytes(engine, [special]);
+    engine.destroy();
+
+    const content = readZipEntry(bytes, 'content.xml');
+    const doc = new DOMParser().parseFromString(content, 'text/xml');
+    expect(doc.querySelector('parsererror')?.textContent ?? null).toBeNull();
+
+    const parsed = parseWorkbookFile(toBuffer(bytes), 'special-sheet.ods');
+    expect(parsed.foreignNames).toBeUndefined();
+    expect(parsed.definedNames).toEqual([
+      { name: 'SalesSpan', expression: `='${special}'!$A$1:$A$3` },
+      { name: 'SalesTotal', expression: '=SUM(SalesSpan)*2' },
+    ]);
+
+    const reloaded = new WorkbookEngine();
+    expect(reloaded.loadWorkbook(parsed.sheets, parsed.definedNames).refusedNames).toEqual([]);
+    expect(reloaded.getEvaluatedValue(0, 3, 0)).toBe(120);
+    reloaded.destroy();
+  });
 });

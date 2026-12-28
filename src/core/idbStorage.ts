@@ -34,13 +34,15 @@ export function openSessionDb(
   });
 }
 
-/** The names of the databases this origin holds. */
-export async function idbDatabaseNames(idb: IDBFactory): Promise<string[]> {
+/** The names of the databases this origin holds, or `null` when enumeration is unavailable. */
+export async function idbDatabaseNames(idb: IDBFactory): Promise<string[] | null> {
+  if (typeof idb.databases !== 'function') return null;
   try {
     const names = await idb.databases();
+    if (!Array.isArray(names)) return null;
     return names.map((entry) => entry.name ?? '');
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -124,10 +126,48 @@ export async function idbDelete(
 }
 
 /**
+ * Opens an existing database without creating an empty one if it does not exist yet.
+ * Aborting the initial upgrade transaction prevents IndexedDB from persisting a brand-new DB.
+ */
+function openExistingSessionDb(idb: IDBFactory, dbName: string): Promise<IDBDatabase | null> {
+  return new Promise((resolve, reject) => {
+    let created = false;
+    const req = idb.open(dbName);
+    req.onupgradeneeded = () => {
+      created = true;
+      try {
+        req.transaction?.abort();
+      } catch {
+        // Fallback if transaction abort is unavailable in a mocked environment.
+      }
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => db.close();
+      if (created) {
+        db.close();
+        void deleteSessionDb(idb, dbName).catch(() => undefined);
+        resolve(null);
+        return;
+      }
+      resolve(db);
+    };
+    req.onerror = () => {
+      if (created) {
+        resolve(null);
+        return;
+      }
+      reject(req.error ?? new Error('Failed to open IndexedDB'));
+    };
+  });
+}
+
+/**
  * Removes one entry of the database, and leaves the database as it is.
  *
- * The database is only opened when it is there: opening one that is not there
- * would create it, and a deletion would leave an empty database behind.
+ * When `indexedDB.databases()` is supported, a database confirmed absent is never opened.
+ * When enumeration is unavailable or throws, the existing database is opened without
+ * creating a new one so stale session data is still removed cleanly.
  */
 export async function idbDeleteEntry(
   idb: IDBFactory,
@@ -135,6 +175,24 @@ export async function idbDeleteEntry(
   storeName: string,
   key: string
 ): Promise<void> {
-  if (!(await idbDatabaseNames(idb)).includes(dbName)) return;
-  await idbDelete(idb, dbName, storeName, key);
+  const names = await idbDatabaseNames(idb);
+  if (names !== null) {
+    if (!names.includes(dbName)) return;
+    await idbDelete(idb, dbName, storeName, key);
+    return;
+  }
+  const db = await openExistingSessionDb(idb, dbName);
+  if (!db) return;
+  try {
+    if (!db.objectStoreNames.contains(storeName)) return;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      const req = store.delete(key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error ?? new Error('IndexedDB delete failed'));
+    });
+  } finally {
+    db.close();
+  }
 }

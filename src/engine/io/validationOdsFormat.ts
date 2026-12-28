@@ -5,6 +5,7 @@
 
 import type { ValidationOperator, ValidationRule, ValidationType } from '../../types/validation';
 import { listSource } from '../validation';
+import { inspectFormula } from './formulaSafety';
 import {
   a1ToOdfFormula,
   a1ToOdfRange,
@@ -111,16 +112,20 @@ export function odsCondition(rule: ValidationRule, context: OdsRuleContext): str
   return parts.join(' and ');
 }
 
-/** One argument of a condition as the grid spells it; `null` for one the grid has no spelling for. */
+/** One argument of a condition as the grid spells it; `null` for one the grid has no spelling for or that fails C2. */
 function argumentToGrid(text: string, type: ValidationType): string | null {
   if (text.startsWith('[')) {
     const reference = odfReferenceToA1(text.slice(1, -1));
-    return reference === null ? null : `=${reference}`;
+    if (reference === null) return null;
+    const expr = `=${reference}`;
+    return inspectFormula(expr).safe ? expr : null;
   }
   const spelled = boundFromFile(text, type);
   if (!spelled.startsWith('=')) return spelled;
   const formula = odfFormulaToA1(text);
-  return formula === null ? null : `=${formula}`;
+  if (formula === null) return null;
+  const expr = `=${formula}`;
+  return inspectFormula(expr).safe ? expr : null;
 }
 
 /** A rule without its cells, as a condition spells it; `null` for one the grid has no spelling for. */
@@ -137,8 +142,23 @@ export function parseOdsCondition(
 
   const list = spelled.find((call) => call.name === 'cell-content-is-in-list');
   if (list) {
-    const entries = argumentsOf(list.args).map((entry) => (entry.startsWith('[') ? odfReferenceToA1(entry.slice(1, -1)) ?? entry : entry));
-    return entries.length > 0 ? { type: 'list', formula1: listFromFile(entries.join(',')) } : null;
+    const rawEntries = argumentsOf(list.args);
+    if (rawEntries.length === 0) return null;
+    const entries: string[] = [];
+    for (const entry of rawEntries) {
+      if (/^"(?:[^"]|"")*"$/.test(entry)) {
+        entries.push(entry);
+      } else if (entry.startsWith('[')) {
+        const ref = odfReferenceToA1(entry.slice(1, -1));
+        if (ref === null || !inspectFormula(`=${ref}`).safe) return null;
+        entries.push(ref);
+      } else {
+        const a1 = odfFormulaToA1(entry);
+        if (a1 === null || !inspectFormula(`=${a1}`).safe) return null;
+        entries.push(a1);
+      }
+    }
+    return { type: 'list', formula1: listFromFile(entries.join(',')) };
   }
 
   // The office suite writes the length of a text as calls that carry the type in their name.
