@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, createEvent } from '@testing-library/react';
 import { I18nProvider } from '../i18n/I18nContext';
 import type { SheetMeta } from '../types/grid';
 import { SheetTabsBar } from './SheetTabsBar';
@@ -78,5 +78,49 @@ describe('SheetTabsBar visibility (#32)', () => {
 
     expect(screen.getAllByRole('tab')).toHaveLength(1);
     expect(screen.queryByLabelText(/Delete sheet/i)).toBeNull();
+  });
+});
+
+describe('the tab of a sheet', () => {
+  const renderBar = () => {
+    const onDeleteSheet = vi.fn();
+    const onSelectSheet = vi.fn();
+    render(
+      <I18nProvider>
+        <SheetTabsBar
+          sheets={[makeSheet('s0', 'Sheet1'), makeSheet('s1', 'Sheet2')]}
+          activeSheetIndex={0}
+          stats={{ count: 0, numericCount: 0, sum: 0, avg: 0, min: 0, max: 0 }}
+          onSelectSheet={onSelectSheet}
+          onAddSheet={vi.fn()}
+          onRenameSheet={vi.fn()}
+          onDeleteSheet={onDeleteSheet}
+          onDuplicateSheet={vi.fn()}
+          onMoveSheet={vi.fn()}
+        />
+      </I18nProvider>
+    );
+    return { onDeleteSheet, onSelectSheet };
+  };
+
+  it('holds a name and nothing that can be pressed on its own; the way to take the sheet away stands beside it', () => {
+    const { onDeleteSheet, onSelectSheet } = renderBar();
+    const tab = screen.getByRole('tab', { name: 'Sheet2' });
+    expect(tab.querySelector('button, [role="button"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Sheet2' }));
+    expect(onDeleteSheet).toHaveBeenCalledWith(1);
+    expect(onSelectSheet).not.toHaveBeenCalled();
+  });
+
+  it('leaves the keys of a name being typed to the field: a space is a letter, not the tab', () => {
+    const { onSelectSheet } = renderBar();
+    const tab = screen.getByRole('tab', { name: 'Sheet1' });
+    fireEvent.doubleClick(tab);
+    const field = document.querySelector<HTMLInputElement>('.og-sheet-tab input')!;
+    expect(field.getAttribute('aria-label')).toBe('Rename sheet Sheet1');
+    const space = createEvent.keyDown(field, { key: ' ' });
+    fireEvent(field, space);
+    expect(space.defaultPrevented).toBe(false);
+    expect(onSelectSheet).not.toHaveBeenCalled();
   });
 });

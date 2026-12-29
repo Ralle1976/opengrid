@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from './App';
 import { storeOwnLists } from './core/sortLists';
@@ -178,3 +178,22 @@ function editCell(row: number, col: number, text: string) {
   fireEvent.change(input, { target: { value: text } });
   fireEvent.keyDown(input, { key: 'Enter' });
 }
+
+describe('a browser that refuses its storage', () => {
+  it('still starts the workbench when localStorage throws on read', () => {
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('The document is not permitted to use storage', 'SecurityError');
+    });
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The document is not permitted to use storage', 'SecurityError');
+    });
+    try {
+      render(<App />);
+      expect(screen.getByDisplayValue('Untitled Workbook')).toBeTruthy();
+      expect(document.documentElement.lang).toBe('en');
+    } finally {
+      read.mockRestore();
+      write.mockRestore();
+    }
+  });
+});

@@ -93,6 +93,7 @@ export const TextToColumnsDialog: React.FC<TextToColumnsDialogProps> = ({
             {delimiter === 'custom' && (
               <input
                 type="text"
+                aria-label={t('dataTools.textToColumns.delimiter.custom')}
                 value={customDelimiter}
                 onChange={(e) => setCustomDelimiter(e.target.value)}
                 placeholder={t('dataTools.textToColumns.customPlaceholder')}

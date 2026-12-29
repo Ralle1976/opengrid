@@ -1,6 +1,6 @@
 import { CellValueDetailedType, type HyperFormula } from 'hyperformula';
 import type { CellBounds, CellRange, NumberFormat, SheetMeta } from '../types/grid';
-import { normalizeRange, parseUserInput } from './address';
+import { normalizeRange } from './address';
 
 function inferredNumFmt(detailed: CellValueDetailedType): NumberFormat | undefined {
   switch (detailed) {
@@ -31,7 +31,7 @@ import { assertWholeMergeCut } from './mergeCarry';
 import { assertOpen } from './protection';
 import { fillSheetRange } from './fillSheet';
 import { coveredCells, rangeTouchesMerge } from './merges';
-import { toCanonicalFormula, type FormulaLocale } from './formulaLocale';
+import type { FormulaLocale } from './formulaLocale';
 import type { SheetBook } from './sheetBook';
 import type { ValidationGate } from './validationRead';
 
@@ -104,12 +104,19 @@ export class EngineWrites {
     const maxRow = Math.max(...updates.map((update) => update.row));
     const minCol = Math.min(...updates.map((update) => update.col));
     const maxCol = Math.max(...updates.map((update) => update.col));
-    assertOpen(this.host.book.at(sheetIndex), { minRow, maxRow, minCol, maxCol });
+    const box = { minRow, maxRow, minCol, maxCol };
+    assertOpen(this.host.book.at(sheetIndex), box);
+    // A replacement over many cells is held to what a write into one cell is: the rule of the
+    // cell judges the value before anything is written, and nothing is written when one refuses.
+    for (const update of updates) {
+      this.host.gate.assertAllowedInput(sheetIndex, update.row, update.col, update.raw);
+    }
     return this.host.recordCells(sheetIndex, { start: { row: minRow, col: minCol }, end: { row: maxRow, col: maxCol } }, () => {
       const sheetId = this.host.sheetId(sheetIndex);
       this.host.fitSheet(sheetIndex, sheetId, maxRow + 1, maxCol + 1);
       for (const update of updates) {
-        const content = parseUserInput(toCanonicalFormula(update.raw, this.host.locale()), this.host.locale());
+        const style = this.host.book.at(sheetIndex)?.styles[`${update.row}:${update.col}`];
+        const content = inputContent(update.raw, style?.numFmt, this.host.locale(), style?.formatCode);
         this.host.hf().setCellContents(
           { sheet: sheetId, row: update.row, col: update.col },
           [[content]]
@@ -291,8 +298,12 @@ export class EngineWrites {
     });
   }
 
-  /** Splits every merged block the selection touches back into single cells. */
+  /**
+   * Splits every merged block the selection touches back into single cells. A locked sheet
+   * refuses it, as it refuses the merge: the cells the block covered take their own place again.
+   */
   public unmergeRange(sheetIndex: number, range: CellRange): SheetMeta[] {
+    assertOpen(this.host.book.at(sheetIndex), normalizeRange(range));
     return this.host.recordCells(sheetIndex, range, () => {
       this.host.book.unmerge(sheetIndex, range);
     });

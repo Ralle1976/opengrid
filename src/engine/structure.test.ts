@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HyperFormula } from 'hyperformula';
 import { formatEvaluatedValue } from './address';
 import { WorkbookEngine } from './workbookEngine';
-import { applyStructureRemoval, remapAddress, shiftSizes } from './structure';
+import { applyStructureOp, applyStructureRemoval, remapAddress, shiftSizes } from './structure';
 import type { SheetMeta } from '../types/grid';
 
 const meta = (rows: number, cols: number): SheetMeta => ({
@@ -173,6 +173,102 @@ describe('WorkbookEngine structure operations', () => {
     engine.undo();
     expect(engine.getEvaluatedValue(0, 0, 0)).toBe('first');
     expect(engine.getEvaluatedValue(0, 1, 0)).toBe('second');
+    engine.destroy();
+  });
+});
+
+describe('the frozen band and the print area of a sheet whose lines moved', () => {
+  const setup = () => {
+    const hf = HyperFormula.buildFromArray(
+      Array.from({ length: 8 }, () => ['x', 'y', 'z']),
+      { licenseKey: 'gpl-v3' }
+    );
+    const sheet = meta(8, 3);
+    sheet.merges = [{ minRow: 5, maxRow: 7, minCol: 0, maxCol: 1 }];
+    sheet.frozenRows = 3;
+    sheet.pageSetup = {
+      orientation: 'portrait',
+      size: 'a4',
+      top: 12,
+      bottom: 12,
+      left: 10,
+      right: 10,
+      area: { minRow: 3, maxRow: 5, minCol: 0, maxCol: 1 },
+    };
+    return { hf, sheet };
+  };
+
+  it('follow a row taken away in front of them: the band loses one, the area moves up, a block keeps its size', () => {
+    const { hf, sheet } = setup();
+    applyStructureOp(hf, 0, sheet, 'row', 'delete', 2, 1);
+    expect(sheet.merges).toEqual([{ minRow: 4, maxRow: 6, minCol: 0, maxCol: 1 }]);
+    expect(sheet.frozenRows).toBe(2);
+    expect(sheet.pageSetup?.area).toEqual({ minRow: 2, maxRow: 4, minCol: 0, maxCol: 1 });
+    hf.destroy();
+  });
+
+  it('follow a row put in in front of them', () => {
+    const { hf, sheet } = setup();
+    applyStructureOp(hf, 0, sheet, 'row', 'insert', 1, 2);
+    expect(sheet.merges).toEqual([{ minRow: 7, maxRow: 9, minCol: 0, maxCol: 1 }]);
+    expect(sheet.frozenRows).toBe(5);
+    expect(sheet.pageSetup?.area).toEqual({ minRow: 5, maxRow: 7, minCol: 0, maxCol: 1 });
+    hf.destroy();
+  });
+
+  it('lose a print area whose columns all went, and follow columns the other ways', () => {
+    const { hf, sheet } = setup();
+    sheet.frozenCols = 1;
+    applyStructureOp(hf, 0, sheet, 'col', 'delete', 0, 2);
+    expect(sheet.pageSetup?.area).toBeUndefined();
+    expect(sheet.frozenCols).toBe(0);
+    expect(sheet.merges).toEqual([]);
+    hf.destroy();
+
+    const second = setup();
+    second.sheet.frozenCols = 1;
+    applyStructureOp(second.hf, 0, second.sheet, 'col', 'insert', 0, 1);
+    expect(second.sheet.frozenCols).toBe(2);
+    expect(second.sheet.pageSetup?.area).toEqual({ minRow: 3, maxRow: 5, minCol: 1, maxCol: 2 });
+    second.hf.destroy();
+  });
+
+  it('follow rows taken away at many places in one go, as the tool that removes duplicates does', () => {
+    const engine = new WorkbookEngine();
+    engine.loadSheets([
+      {
+        name: 'S',
+        data: [
+          ['h'],
+          ['a'],
+          ['b'],
+          ['a'],
+          ['c'],
+          ['d'],
+          ['e'],
+          ['f'],
+        ],
+      },
+    ]);
+    engine.mergeRange(0, { start: { row: 5, col: 0 }, end: { row: 7, col: 0 } });
+    engine.setFreezePanes(0, 3, 0);
+    engine.setPageSetup(0, {
+      orientation: 'portrait',
+      size: 'a4',
+      top: 12,
+      bottom: 12,
+      left: 10,
+      right: 10,
+      area: { minRow: 3, maxRow: 7, minCol: 0, maxCol: 0 },
+    });
+
+    expect(engine.tools.removeDuplicates(0, { start: { row: 0, col: 0 }, end: { row: 7, col: 0 } }, [0], true)).toBe(1);
+    const after = engine.getSheets()[0];
+    // Row 3 (the second a) went: the block that was rows 6-8 is rows 5-7 now, the band of three lost nothing in front of it,
+    // and the area that reached to the last row ends one row earlier.
+    expect(after.merges).toEqual([{ minRow: 4, maxRow: 6, minCol: 0, maxCol: 0 }]);
+    expect(after.frozenRows).toBe(3);
+    expect(after.pageSetup?.area).toEqual({ minRow: 3, maxRow: 6, minCol: 0, maxCol: 0 });
     engine.destroy();
   });
 });

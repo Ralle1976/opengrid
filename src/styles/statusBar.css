@@ -19,12 +19,12 @@
   min-width: 0;
 }
 
+/* A tab: the name, which is the tab proper, and beside it the way to take the sheet away. */
 .og-sheet-tab {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   height: 25px;
-  padding: 0 11px;
   border: 1px solid transparent;
   border-top: none;
   border-radius: 0 0 3px 3px;
@@ -50,6 +50,14 @@
   font-weight: 600;
 }
 
+.og-sheet-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  padding: 0 11px;
+}
+
 .og-sheet-close {
   display: inline-flex;
   align-items: center;
@@ -68,6 +76,15 @@
   width: 14px;
   opacity: 1;
   margin-left: 4px;
+}
+
+/* A pointer with no hover to give has no way to uncover the control: it stays in reach. */
+@media (hover: none) {
+  .og-sheet-close {
+    width: 14px;
+    opacity: 1;
+    margin-left: 4px;
+  }
 }
 
 .og-sheet-close:hover {

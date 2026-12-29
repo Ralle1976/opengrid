@@ -47,13 +47,13 @@ export function usePrivacyControls(options: UsePrivacyControlsOptions) {
     setKeepEnabled(false);
     setKeepLocalCopy(false);
     countWipe();
-    await afterPending(() => wipeAllSuiteLocalState());
-    // The workbook was reset while this save waited: it has nothing to keep,
-    // and the user changes something again before its copy is written anew.
+    // What the memory holds goes at once: a storage that resists the wipe - another tab
+    // holding the database - must not keep the confidential workbook on the screen while it waits.
     hasUserMutated.current = false;
     // The copy the grid holds is of the workbook that is gone, and would bring its cells back.
     forgetCopy();
     handleResetEmpty();
+    await afterPending(() => wipeAllSuiteLocalState());
     confirm(t('privacy.wipedDone'));
   }, [t, confirm, setKeepLocalCopy, hasUserMutated, handleResetEmpty, forgetCopy, afterPending]);
 

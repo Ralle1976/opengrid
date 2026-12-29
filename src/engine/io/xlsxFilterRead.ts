@@ -83,7 +83,7 @@ function parseCustomFilters(attrs: string, body: string): ColumnFilterCriteria |
     const operator = getXmlAttr(match[1], 'operator');
     const op = !operator ? 'equal' : FROM_XLSX_OPS[operator];
     if (!op) return undefined;
-    conditions.push({ op, value: decodeXmlEntities(getXmlAttr(match[1], 'val') ?? '') });
+    conditions.push({ op, value: getXmlAttr(match[1], 'val') ?? '' });
   }
   if (conditions.length === 0) return undefined;
   return sanitizeCriteria({

@@ -65,7 +65,8 @@ export function replaceCellMatch(
   matchCase = false
 ): boolean {
   if (!query) return false;
-  const raw = engine.getRawInput(sheetIndex, addr.row, addr.col);
+  // A text literal reaches the replacement with its apostrophe, so writing it back keeps it text.
+  const raw = engine.getLiteralInput(sheetIndex, addr.row, addr.col);
   if (raw === '') return false;
   const next = replaceSubstring(raw, query, replacement, matchCase);
   if (next === raw) return false;
@@ -93,7 +94,7 @@ export function replaceAllInSheet(
   for (let r = 0; r < rows; r++) {
     if (hiddenRows.has(r)) continue;
     for (let c = 0; c < cols; c++) {
-      const raw = engine.getRawInput(sheetIndex, r, c);
+      const raw = engine.getLiteralInput(sheetIndex, r, c);
       if (raw === '') continue;
       const next = replaceSubstring(raw, query, replacement, matchCase);
       if (next !== raw) updates.push({ row: r, col: c, raw: next });

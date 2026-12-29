@@ -169,11 +169,12 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
 
       {editRule.type === 'list' ? (
         <div className="og-validation-edit-row">
-          <label className="og-validation-edit-label">
-            {t('validation.listSource')}
+          <div className="og-validation-edit-label">
+            <label htmlFor="og-validation-source">{t('validation.listSource')}</label>
             <div className="og-validation-list-source">
               <input
                 ref={inputRef}
+                id="og-validation-source"
                 type="text"
                 value={editRule.formula1}
                 onChange={(e) => handleChange('formula1', e.target.value)}
@@ -188,7 +189,7 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
                 {t('validation.pickRange')}
               </button>
             </div>
-          </label>
+          </div>
         </div>
       ) : (
         <>
@@ -266,10 +267,13 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
       )}
 
       <div className="og-validation-edit-row">
-        <label className="og-validation-edit-label">
-          {t('validation.inputMessage')}
+        {/* Three controls of one subject: each names itself, for a label names one control. */}
+        <div className="og-validation-edit-label">
+          <label htmlFor="og-validation-prompt-title">{t('validation.inputMessage')}</label>
           <input
+            id="og-validation-prompt-title"
             type="text"
+            aria-label={t('validation.promptTitlePlaceholder')}
             value={editRule.promptTitle ?? ''}
             onChange={(e) => handleChange('promptTitle', e.target.value || undefined)}
             placeholder={t('validation.promptTitlePlaceholder')}
@@ -277,18 +281,20 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
           />
           <input
             type="text"
+            aria-label={t('validation.promptPlaceholder')}
             value={editRule.prompt ?? ''}
             onChange={(e) => handleChange('prompt', e.target.value || undefined)}
             placeholder={t('validation.promptPlaceholder')}
             className="og-validation-edit-input"
           />
-        </label>
+        </div>
       </div>
 
       <div className="og-validation-edit-row">
-        <label className="og-validation-edit-label">
-          {t('validation.errorAlert')}
+        <div className="og-validation-edit-label">
+          <label htmlFor="og-validation-error-style">{t('validation.errorAlert')}</label>
           <select
+            id="og-validation-error-style"
             value={editRule.errorStyle ?? 'stop'}
             onChange={(e) => handleChange('errorStyle', e.target.value as ValidationErrorStyle)}
             className="og-validation-edit-select"
@@ -301,6 +307,7 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
           </select>
           <input
             type="text"
+            aria-label={t('validation.errorTitlePlaceholder')}
             value={editRule.errorTitle ?? ''}
             onChange={(e) => handleChange('errorTitle', e.target.value || undefined)}
             placeholder={t('validation.errorTitlePlaceholder')}
@@ -308,12 +315,13 @@ export const ValidationRuleEditor: React.FC<ValidationRuleEditorProps> = ({
           />
           <input
             type="text"
+            aria-label={t('validation.error.placeholder')}
             value={editRule.error ?? ''}
             onChange={(e) => handleChange('error', e.target.value || undefined)}
             placeholder={t('validation.error.placeholder')}
             className="og-validation-edit-input"
           />
-        </label>
+        </div>
       </div>
 
       <div className="og-validation-edit-actions">

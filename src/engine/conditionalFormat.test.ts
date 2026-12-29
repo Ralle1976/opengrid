@@ -322,3 +322,23 @@ describe('the rules of the conditional formatting', () => {
     expect(clean[0].id).not.toBe(clean[1].id);
   });
 });
+
+describe('the bold a rule paints', () => {
+  it('stays out of the way of the bold of the cell when the rule that matched paints none', () => {
+    const sheet = { rows: 10, cols: 10 };
+    const bounds = { minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 };
+    const [fillOnly, bold] = sanitizeConditionalRules(
+      [
+        { ...bounds, id: 'cf-1', kind: 'cellValue', operator: 'greaterThan', value: '1', fillColor: 'FF0000' },
+        { ...bounds, id: 'cf-2', kind: 'cellValue', operator: 'greaterThan', value: '2', bold: true },
+      ] as ConditionalFormatRule[],
+      sheet
+    );
+    expect(fillOnly).not.toHaveProperty('bold');
+    expect(bold).toHaveProperty('bold', true);
+    // The rule with the fill matches and says nothing of bold, so the bold of the cell and of the rule below it stand.
+    expect(conditionalStyleOf([fillOnly, bold], 0, 0, 5, '5')).toEqual({ fillColor: 'FF0000', bold: true });
+    expect(conditionalStyleOf([fillOnly], 0, 0, 5, '5')).toEqual({ fillColor: 'FF0000' });
+    expect(effectiveStyle({ bold: true }, { fillColor: 'FF0000' })).toEqual({ bold: true, fillColor: 'FF0000' });
+  });
+});

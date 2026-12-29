@@ -148,7 +148,8 @@ export function sanitizeConditionalRules(
         : {}),
       fontColor,
       fillColor,
-      bold,
+      // Only a rule that paints bold says so: a plain `false` would paint over the cell's own bold.
+      ...(bold ? { bold: true } : {}),
     });
   }
   return clean;

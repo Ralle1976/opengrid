@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import type { CellComment } from '../types/comments';
 
 interface CommentPopoverProps {
@@ -28,6 +28,16 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
 }) => {
   const author = comment.author ?? t('comment.author');
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // The note opens beside its cell, and a cell at the edge of the window would push it out of
+  // sight: the note is held inside the window instead, the way the menu of a right click is.
+  useLayoutEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    const { offsetWidth: width, offsetHeight: height } = node;
+    node.style.left = `${Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8))}px`;
+    node.style.top = `${Math.max(8, Math.min(anchor.top, window.innerHeight - height - 8))}px`;
+  }, [anchor]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

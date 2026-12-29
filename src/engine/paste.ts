@@ -265,8 +265,16 @@ export function pasteInto(
       }
       if (mode !== 'values' && sheet) {
         const key = styleKey(placement.targetRow, placement.targetCol);
-        if (source.style) sheet.styles[key] = { ...source.style };
-        else delete sheet.styles[key];
+        if (source.style) {
+          const look = { ...source.style };
+          // The lock of a cell is no look a copy carries onto a locked sheet: the cell keeps its own.
+          if (sheet.protection?.enabled) {
+            const own = sheet.styles[key]?.locked;
+            if (own === undefined) delete look.locked;
+            else look.locked = own;
+          }
+          sheet.styles[key] = look;
+        } else delete sheet.styles[key];
         // A link lands with a copy the way the look does; a note lands only with a
         // move, the way a spreadsheet leaves a note where it was written.
         if (mode === 'all') {

@@ -4,6 +4,7 @@ import type { SheetChart } from '../../types/chart';
 import type { PivotDefinition } from '../../types/pivot';
 import type { ValidationRule } from '../../types/validation';
 import { parseChartsXml } from './chartXml';
+import { ODS_TABLE } from './odsContent';
 import { ImportError } from './errors';
 import { parseOdsAutoFilter } from './odsFilterRead';
 import { parseOdsConditionalFormats } from './odsRulesRead';
@@ -31,15 +32,13 @@ export function parseOdsHidden(
   contentXml: string
 ): Map<string, { rows: number[]; cols: number[] }> {
   const result = new Map<string, { rows: number[]; cols: number[] }>();
-  const tableRe = /<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g;
-  let match: RegExpExecArray | null;
-  while ((match = tableRe.exec(contentXml)) !== null) {
+  for (const match of contentXml.matchAll(ODS_TABLE)) {
     const name = getXmlAttr(match[1], 'table:name');
     if (!name) continue;
     const rows: number[] = [];
     const cols: number[] = [];
     let rowCursor = 0;
-    for (const row of match[2].matchAll(
+    for (const row of (match[2] ?? '').matchAll(
       /<table:table-row\b([^>]*?)(?:\/>|>[\s\S]*?<\/table:table-row>)/g
     )) {
       if (rowCursor >= MAX_ROWS) break;
@@ -52,7 +51,7 @@ export function parseOdsHidden(
       rowCursor += count;
     }
     let colCursor = 0;
-    for (const col of match[2].matchAll(
+    for (const col of (match[2] ?? '').matchAll(
       /<table:table-column\b([^>]*?)(?:\/>|>[\s\S]*?<\/table:table-column>)/g
     )) {
       if (colCursor >= MAX_COLUMNS) break;
@@ -115,7 +114,7 @@ export function parseOdsFeatures(
       if (value.cols.length > 0) hiddenCols.set(name, value.cols);
     }
     for (const [name, value] of parseOdsValidations(contentXml)) validations.set(name, value);
-    for (const table of contentXml.matchAll(/<table:table\b([^>]*)>/g)) {
+    for (const table of contentXml.matchAll(/<table:table(?=[\s/>])([^>]*?)(?:\/>|>)/g)) {
       if (parseOdsProtection(table[1])) protected_.set(getXmlAttr(table[1], 'table:name') ?? '', true);
     }
   } catch (error) {
@@ -131,11 +130,9 @@ export function parseOdsFeatures(
  */
 function ogOfTables<T>(contentXml: string, read: (body: string) => T | undefined): Map<string, T> {
   const result = new Map<string, T>();
-  const tableRe = /<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g;
-  let match: RegExpExecArray | null;
-  while ((match = tableRe.exec(contentXml)) !== null) {
+  for (const match of contentXml.matchAll(ODS_TABLE)) {
     const name = getXmlAttr(match[1], 'table:name');
-    const value = name ? read(match[2]) : undefined;
+    const value = name ? read(match[2] ?? '') : undefined;
     if (name && value !== undefined) result.set(name, value);
   }
   return result;

@@ -149,8 +149,10 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
     const styles = sanitizeStyles(sheetData.styles, MAX_GRID);
     const comments = sanitizeComments(sheetData.comments, MAX_GRID);
     const hyperlinks = sanitizeHyperlinks(sheetData.hyperlinks, MAX_GRID, renames);
-    // Whole-column rules (up to MAX_ROWS) must survive load even on sparse sheets.
-    const validations = sanitizeRules(renameRuleSheets(sheetData.validations, renames), MAX_GRID);
+    // Whole-column rules (up to MAX_ROWS) must survive load even on sparse sheets. The rules are
+    // cut to what the grid reads before a sheet name in them follows a rename, for a file or a
+    // session is not trusted to hold a rule where it says it holds one.
+    const validations = renameRuleSheets(sanitizeRules(sheetData.validations, MAX_GRID), renames) ?? [];
     const metaBounds = metadataExtent(sheetData, {
       styles,
       colWidths,
@@ -184,9 +186,12 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
       merges: sanitizeMerges(sheetData.merges, { rows, cols: columns, frozenRows: freeze.rows, frozenCols: freeze.cols }),
     };
     const charts = sanitizeCharts(sheetData.charts, sheet);
+    // A threshold that names a renamed sheet follows it; the rules are read in first, so the
+    // thresholds are spelled the way the grid spells them by then.
+    const rules = sanitizeConditionalRules(sheetData.conditionalFormats, sheet);
     const redirectedRules =
-      renames.size > 0 && sheetData.conditionalFormats
-        ? sheetData.conditionalFormats.map((rule) => ({
+      renames.size > 0
+        ? rules.map((rule) => ({
             ...rule,
             value: rule.value.startsWith('=')
               ? `=${rewriteSheetReferences(rule.value.slice(1), renames)}`
@@ -195,14 +200,14 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
               ? { value2: `=${rewriteSheetReferences(rule.value2.slice(1), renames)}` }
               : {}),
           }))
-        : sheetData.conditionalFormats;
+        : rules;
     return {
       ...sheet,
       // A filter, its rules and the charts come from a file or a saved session, so they are cut to the sheet.
       filter: sanitizeFilter(sheetData.filter, sheet),
       hiddenRows,
       hiddenCols,
-      conditionalFormats: sanitizeConditionalRules(redirectedRules, sheet),
+      conditionalFormats: redirectedRules,
       validations: validations.length > 0 ? validations : undefined,
       // A note and a link stay with the cells of the sheet; what lies beyond it is left out.
       comments,

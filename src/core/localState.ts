@@ -40,7 +40,7 @@ export async function wipeAllSuiteLocalState(): Promise<void> {
   const idb = getIndexedDbFactory();
   if (!idb) return;
   try {
-    await deleteSessionDb(idb, OPENGRID_DB_NAME);
+    await deleteSessionDb(idb, OPENGRID_DB_NAME, OPENGRID_STORE_NAME);
   } catch {
     // localStorage is already clean; a blocked deletion leaves an empty database behind.
   }

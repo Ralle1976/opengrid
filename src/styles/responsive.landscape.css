@@ -109,6 +109,9 @@
   .og-sheet-tab {
     height: 24px;
     min-height: 24px;
+  }
+
+  .og-sheet-tab-btn {
     min-width: 44px;
     justify-content: center;
   }

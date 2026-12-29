@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import type { CellAddress } from '../types/grid';
 
 interface ValidationDropdownListProps {
   cell: CellAddress;
   items: string[];
-  anchor: { left: number; top: number; minWidth: number };
+  anchor: { left: number; top: number; minWidth: number; above?: number };
   onPick: (value: string) => void;
   onClose: () => void;
 }
@@ -21,6 +21,20 @@ export const ValidationDropdownList: React.FC<ValidationDropdownListProps> = ({
   const { t } = useI18n();
   const listRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  // A list that would reach past the bottom of the window opens above its cell (`above` is the
+  // cell's top edge), and whatever its size it stays inside the window and scrolls.
+  useLayoutEffect(() => {
+    const node = listRef.current;
+    if (!node) return;
+    node.style.maxHeight = `${Math.max(48, window.innerHeight - 16)}px`;
+    const { offsetWidth: width, offsetHeight: height } = node;
+    node.style.left = `${Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8))}px`;
+    const wanted = anchor.top + height > window.innerHeight - 8 && anchor.above !== undefined
+      ? anchor.above - height - 2
+      : anchor.top;
+    node.style.top = `${Math.max(8, Math.min(wanted, window.innerHeight - height - 8))}px`;
+  }, [anchor]);
 
   useEffect(() => {
     setActiveIndex(0);

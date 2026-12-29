@@ -172,3 +172,14 @@ describe('the rules a file or a saved session carries', () => {
     expect(shiftRules(undefined, 'row', 0, 1, 'insert')).toBeUndefined();
   });
 });
+
+describe('a list the way Excel writes it', () => {
+  it('reads every quoted entry as one, with the commas inside it and a quote written twice', () => {
+    const list = (formula1: string) => ({ type: 'list', formula1 } as ValidationRule);
+    expect(listEntries(list('"Red","Green","Blue"'))).toEqual(['Red', 'Green', 'Blue']);
+    expect(listEntries(list('"A, B","He said ""hi""", "Plain"'))).toEqual(['A, B', 'He said "hi"', 'Plain']);
+    expect(listEntries(list('Red, Green'))).toEqual(['Red', 'Green']);
+    expect(ruleHolds(list('"Red","Green","Blue"'), 'Blue', 'Blue', literalReader('en'))).toBe(true);
+    expect(ruleHolds(list('"Red","Green","Blue"'), 'Purple', 'Purple', literalReader('en'))).toBe(false);
+  });
+});

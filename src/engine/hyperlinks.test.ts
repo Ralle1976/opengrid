@@ -151,3 +151,35 @@ describe('a hyperlink target', () => {
     expect(formatJump({ kind: 'cell', sheet: 'My Sheet', row: 0, col: 0 })).toBe("'My Sheet'!A1");
   });
 });
+
+describe('a link that spells a refused address the way a jump is spelled', () => {
+  it('is refused, whichever scheme it carries', () => {
+    for (const target of [
+      'javascript:alert(1)!A1',
+      'data:text/html,<svg>!A1',
+      'vbscript:msgbox(1)!A1',
+      'file:///etc/passwd!A1',
+      'https://example.com!A1',
+    ]) {
+      expect(parseHyperlink(target), target).toEqual({ ok: false, reason: 'scheme' });
+    }
+    // A jump to a sheet the workbook may hold is read as one.
+    expect(parseHyperlink('Sheet1!A1')).toEqual({
+      ok: true,
+      target: { kind: 'cell', sheet: 'Sheet1', row: 0, col: 0 },
+      stored: '#Sheet1!A1',
+    });
+  });
+
+  it('is left out by a load, and a jump that is kept carries its hash', () => {
+    const bounds = { rows: 10, cols: 10 };
+    const none = new Map<string, string>();
+    expect(sanitizeHyperlinks({ '0:0': { target: 'javascript:alert(1)!A1' } }, bounds, none)).toBeUndefined();
+    expect(sanitizeHyperlinks({ '1:1': { target: 'Sheet1!B2' } }, bounds, none)).toEqual({
+      '1:1': { target: '#Sheet1!B2' },
+    });
+    expect(sanitizeHyperlinks({ '2:2': { target: 'https://example.com' } }, bounds, none)).toEqual({
+      '2:2': { target: 'https://example.com' },
+    });
+  });
+});

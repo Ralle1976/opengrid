@@ -7,6 +7,7 @@ import { MAX_COLUMNS, MAX_ROWS, MAX_SHEETS } from '../limits';
 import { PIVOT_TEXTS } from './buildPivot';
 import { pivotEngineOf } from './createPivotEngine';
 import { copyPivot } from './pivotDefinition';
+import { isProtected, ProtectedSheetError } from '../protection';
 import { layoutPivot, type PivotLayout } from './pivotLayout';
 import {
   PivotRefusalError,
@@ -141,19 +142,28 @@ export class PivotSheets {
   /**
    * Builds the pivot of a sheet again from its source and overwrites the sheet whole,
    * a smaller table included, as one step of the undo history. The definition stays.
-   * Throws the first reason the pivot cannot be built, and then nothing is written.
+   * Throws the first reason the pivot cannot be built, and then nothing is written; a locked
+   * sheet refuses the refresh the way it refuses every other write.
    */
   public refresh(sheetIndex: number, texts: PivotTexts = PIVOT_TEXTS): SheetMeta[] {
     const sheet = this.host.book.at(sheetIndex);
     if (!sheet?.pivot) throw new Error(`Sheet ${sheetIndex + 1} is not the target of a pivot.`);
+    if (isProtected(sheet)) throw new ProtectedSheetError();
     const plan = this.plan(null, sheet.pivot, texts);
     if ('code' in plan) throw new PivotRefusalError(plan);
     const { rows, cols, cells, styles } = plan.layout;
     return this.host.recordSheet(sheetIndex, () => {
       this.hf.setSheetContent(this.host.sheetId(sheetIndex), cells);
       sheet.styles = styles;
-      // A merged block of the old table would cover a value of the new one.
+      // The cells are written whole, so what stood on the old ones goes with them: a merged
+      // block would cover a value of the new table, and a note, a link or a rule at a place the
+      // new table no longer has would speak of a cell that is gone.
       sheet.merges = [];
+      sheet.comments = undefined;
+      sheet.hyperlinks = undefined;
+      sheet.filter = undefined;
+      sheet.validations = undefined;
+      sheet.conditionalFormats = undefined;
       sheet.rows = Math.max(sheet.rows, Math.min(MAX_ROWS, rows + ROW_BUFFER));
       sheet.cols = Math.max(sheet.cols, Math.min(MAX_COLUMNS, cols + COLUMN_BUFFER));
     });

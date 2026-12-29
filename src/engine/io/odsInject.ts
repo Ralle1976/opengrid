@@ -4,6 +4,7 @@ import { CURRENCY_BY_LOCALE, isCurrencyCode } from '../currency';
 import { serialToIsoDate, serialToIsoDateTime, serialToIsoTime } from '../dateFormat';
 import type { WorkbookEngine } from '../workbookEngine';
 import { createOdsCellStyler } from './odsCellStyle';
+import { ODS_ROW, ODS_TABLE } from './odsContent';
 import { getXmlAttr } from './xml';
 
 export function injectOdsStylesAndColWidths(
@@ -52,9 +53,10 @@ export function injectOdsStylesAndColWidths(
     }
 
     let sheetIdx = 0;
-    xml = xml.replace(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g, (full, tAttrs, tBody) => {
+    xml = xml.replace(ODS_TABLE, (full, tAttrs, tBody?: string) => {
       const meta = sheetsMeta[sheetIdx++];
       if (!meta) return full;
+      tBody ??= '';
 
       let colDecls = '';
       const validColIndices = Object.keys(meta.colWidths)
@@ -113,8 +115,9 @@ export function injectOdsStylesAndColWidths(
         return `${attrs.replace(/\s*table:style-name="[^"]*"/g, '')} table:style-name="${rowStyleName}"`;
       };
       const styledBody = tBody.replace(
-        /<table:table-row\b([^>]*)>([\s\S]*?)<\/table:table-row>/g,
-        (_rowFull: string, rAttrs: string, rBody: string) => {
+        ODS_ROW,
+        (_rowFull: string, rAttrs: string, rBody?: string) => {
+          rBody ??= '';
           const repeats = Math.max(1, Number(getXmlAttr(rAttrs, 'table:number-rows-repeated') ?? '1') || 1);
           const r = rowIdx;
           rowIdx += repeats;

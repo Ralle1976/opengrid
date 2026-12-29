@@ -171,3 +171,22 @@ describe('defined names', () => {
     expect(refusalOf(new Error('anything else'))).toBe('expression.parse');
   });
 });
+
+describe('the names a file or a saved session carries', () => {
+  it('take a comment that is no text as none, and refuse an expression that would make another program act', () => {
+    const engine = new WorkbookEngine();
+    const loaded = engine.loadWorkbook(
+      [{ name: 'S1', data: [['a']] }],
+      [
+        { name: 'Bad', expression: '=1', comment: 42 as unknown as string },
+        { name: 'Net', expression: '=WEBSERVICE("https://example.invalid")' },
+        { name: 'Pipe', expression: '=DDE("cmd";"/C calc";"A0")' },
+        { name: 'Fine', expression: '=2' },
+      ]
+    );
+    expect(loaded.refusedNames).toEqual(['Net', 'Pipe']);
+    expect(engine.names.list().map((name) => name.name)).toEqual(['Bad', 'Fine']);
+    expect(engine.names.list()[0].comment).toBeUndefined();
+    engine.destroy();
+  });
+});

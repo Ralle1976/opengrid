@@ -73,8 +73,9 @@ export class WorkbookEngine extends Workbook {
       hiddenRows: (sheetIndex: number) => this.effectiveHiddenRows(sheetIndex),
       locale: () => this.locale,
       display: (sheetIndex: number, row: number, col: number) => this.cellDisplay(sheetIndex, row, col),
+      // A fill writes back what it reads, so a text literal reaches it with its apostrophe.
       rawInput: (sheetIndex: number, row: number, col: number) =>
-        this.getRawInput(sheetIndex, row, col),
+        this.getLiteralInput(sheetIndex, row, col),
       gate: this.gate,
       extractMatrix: (sheetIndex: number, includeFormulas?: boolean) =>
         this.extractSheetMatrix(sheetIndex, includeFormulas),

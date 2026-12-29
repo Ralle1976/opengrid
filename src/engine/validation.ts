@@ -115,10 +115,16 @@ export function listSource(rule: ValidationRule): ListSource | null {
   return range ? { range } : null;
 }
 
-/** The entries of a list a user typed: cut at the commas and trimmed. A list that is a formula reads as nothing. */
+/**
+ * The entries of a typed list, cut at the commas; one the way Excel writes it - every entry in
+ * quotes - keeps the commas inside an entry. A list that is a formula reads as nothing.
+ */
 export function listEntries(rule: ValidationRule): string[] {
   const text = rule.formula1.trim();
   if (text.startsWith('=') && !listSource(rule)) return [];
+  if (QUOTED_LIST_LITERAL.test(text)) {
+    return [...text.matchAll(/"((?:[^"]|"")*)"/g)].map((entry) => entry[1].replace(/""/g, '"'));
+  }
   return text
     .split(',')
     .map((entry) => entry.trim())

@@ -185,3 +185,16 @@ describe('the search for a value that reaches a goal', () => {
     engine.destroy();
   });
 });
+
+describe('text cut into fields', () => {
+  it('writes each field the way its cell takes it: a cell of the text format keeps "2" text', () => {
+    const engine = new WorkbookEngine();
+    engine.initEmpty('S');
+    engine.setCellInput(0, 0, 0, '1+1,2');
+    engine.updateRangeStyle(0, { start: { row: 0, col: 1 }, end: { row: 0, col: 1 } }, { formatCode: '@' });
+    expect(engine.tools.textToColumns(0, { start: { row: 0, col: 0 }, end: { row: 0, col: 0 } }, 'comma')).toBe(2);
+    expect(engine.getEvaluatedValue(0, 0, 1)).toBe('2');
+    expect(engine.isFormulaCell(0, 0, 0)).toBe(false);
+    engine.destroy();
+  });
+});

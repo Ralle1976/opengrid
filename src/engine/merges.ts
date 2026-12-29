@@ -131,9 +131,11 @@ export function shiftMerges(
       if (max >= at) movedMax = max + count;
     } else {
       if (min >= at && max < at + count) continue; // fully inside the deleted span
+      // What went in front of the block moves it up as a whole; what went inside it shrinks it.
+      const removedBefore = Math.max(0, Math.min(min, at + count) - at);
       const removedInside = Math.max(0, Math.min(max, at + count - 1) - Math.max(min, at) + 1);
-      movedMin = min >= at ? at : min;
-      movedMax = max - removedInside;
+      movedMin = min - removedBefore;
+      movedMax = max - removedBefore - removedInside;
     }
     const shifted: MergeRect = axis === 'row'
       ? { ...rect, minRow: movedMin, maxRow: movedMax }

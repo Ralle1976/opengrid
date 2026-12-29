@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { clampFreeze } from '../freezePanes';
 import type { WorkbookEngine } from '../workbookEngine';
-import { escapeXmlText } from './xml';
+import { decodeXmlEntities, escapeXmlText } from './xml';
 
 /**
  * OpenDocument stores a sheet's view — the frozen band among it — in `settings.xml`, not in
@@ -73,7 +73,8 @@ export function parseOdsSettingsFreeze(settingsXml: string): Map<string, OdsFree
   let match: RegExpExecArray | null;
   ENTRY_RE.lastIndex = 0;
   while ((match = ENTRY_RE.exec(settingsXml)) !== null) {
-    const name = match[1];
+    // The name is read the way the file spells it; a sheet named `A"B` travels as `A&quot;B`.
+    const name = decodeXmlEntities(match[1]);
     const body = match[2];
     // Only a table entry carries split items; a view entry has no name of its own.
     if (!/SplitMode/.test(body)) continue;
@@ -103,20 +104,10 @@ export function parseOdsSettingsFromBuffer(buffer: ArrayBuffer): Map<string, Ods
     const xml = new TextDecoder().decode(
       entry.content instanceof Uint8Array ? entry.content : new Uint8Array(entry.content)
     );
-    return parseOdsSettingsFreeze(unescapeXml(xml));
+    return parseOdsSettingsFreeze(xml);
   } catch {
     return new Map();
   }
-}
-
-/** A settings.xml may name a sheet `A&lt;B`; the parser reads the file's characters, not its entities. */
-function unescapeXml(xml: string): string {
-  return xml
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&');
 }
 
 const decodeEntry = (content: ArrayBuffer | Uint8Array | Buffer): string =>
@@ -192,7 +183,7 @@ function updateSettingsTables(
   let entryMatch: RegExpExecArray | null;
   NAMED_ENTRY_RE.lastIndex = 0;
   while ((entryMatch = NAMED_ENTRY_RE.exec(match[2])) !== null) {
-    const name = entryMatch[1];
+    const name = decodeXmlEntities(entryMatch[1]);
     seen.add(name);
     const table = byName.get(name);
     rewritten += table ? tableEntryXml(table.name, table.rows, table.cols) : entryMatch[0];

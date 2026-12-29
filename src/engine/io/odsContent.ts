@@ -29,6 +29,17 @@ export function rewriteOdsContent(
 }
 
 /**
+ * A table as a whole: its opening tag, and its body unless it closed with the opening tag -
+ * the way LibreOffice writes a sheet that was never touched. The rows and columns of a table
+ * are tags of their own, and are not counted as tables. Every reader and writer of the content
+ * shares this one reading, so a table that closed with its opening tag never takes the body of
+ * the table behind it for its own.
+ */
+export const ODS_TABLE = /<table:table(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table>)/g;
+/** A row of a table the same way: one that closed with its opening tag has no body. */
+export const ODS_ROW = /<table:table-row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g;
+
+/**
  * Rewrites the tables of the content one sheet at a time: a table stands for a sheet,
  * in the order of the sheets. An editor that answers null leaves its table as it was.
  */
@@ -38,9 +49,9 @@ export function editOdsTables(
 ): string {
   let index = 0;
   return xml.replace(
-    /<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g,
-    (full: string, attrs: string, body: string) => {
-      const edited = edit(index++, attrs, body);
+    ODS_TABLE,
+    (full: string, attrs: string, body?: string) => {
+      const edited = edit(index++, attrs, body ?? '');
       return edited === null ? full : edited;
     }
   );

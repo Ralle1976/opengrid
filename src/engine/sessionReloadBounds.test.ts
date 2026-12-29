@@ -170,3 +170,21 @@ describe('session reload text literals and template bounds (#90, #93)', () => {
     expect(reOds.merges).toContainEqual({ minRow: 199, maxRow: 200, minCol: 0, maxCol: 1 });
   });
 });
+
+describe('a session or a file that holds a rule where it says it holds none', () => {
+  it('loads the workbook: a rule that is no rule is left out, whatever the sheets were renamed to', () => {
+    const engine = new WorkbookEngine();
+    const loaded = engine.loadWorkbook([
+      {
+        name: 'Q3?',
+        data: [['a']],
+        validations: [null, 'no rule', { type: 'list', formula1: 'Red,Green', minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 }],
+        conditionalFormats: [null, 7],
+      } as never,
+    ]);
+    expect(loaded.sheets.map((sheet) => sheet.name)).toEqual(['Q3_']);
+    expect(loaded.sheets[0].validations).toHaveLength(1);
+    expect(loaded.sheets[0].conditionalFormats).toEqual([]);
+    engine.destroy();
+  });
+});

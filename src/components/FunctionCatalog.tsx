@@ -102,7 +102,11 @@ export const FunctionCatalog: React.FC<FunctionCatalogProps> = ({ onClose, onIns
       className="og-fx-catalog"
       role="dialog"
       aria-label={t('formula.catalogAria')}
-      onMouseDown={(e) => e.preventDefault()}
+      // A press on the guide keeps the focus where it is, so the grid or the formula bar loses
+      // none of it; the search field is a field of its own and takes the pointer like any other.
+      onMouseDown={(e) => {
+        if (!(e.target as HTMLElement).closest('.og-fx-catalog-search')) e.preventDefault();
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();

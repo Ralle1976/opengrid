@@ -3,6 +3,7 @@
 // blob or a file on the user's disk never becomes a link, whichever way a file spells it.
 
 import { colIndexToLabel, parseRangeText, styleKey } from './address';
+import { FORBIDDEN_SHEET_CHARACTERS } from './sheetNames';
 import { sanitizeKeyed, setKeyed } from './cellMeta';
 import type { CellBounds, CellHyperlink, SheetMeta } from '../types/grid';
 
@@ -41,7 +42,7 @@ export function formatJump(target: Extract<HyperlinkTarget, { kind: 'cell' }>): 
 }
 
 /** `Sheet1!B4` or `'My Sheet'!B4:E9`, read down to the cell at the start of the range. */
-function readJump(text: string): HyperlinkTarget | null {
+function readJump(text: string): Extract<HyperlinkTarget, { kind: 'cell' }> | null {
   const match = JUMP.exec(text);
   if (!match) return null;
   const sheet = match[1] !== undefined ? unquote(match[1]) : match[2];
@@ -67,7 +68,11 @@ export function parseHyperlink(raw: string): HyperlinkParse {
   // A jump may be written without the hash a file puts before it, and the name of its
   // sheet may hold a blank, so it is read before the address is held to its letters.
   const bare = readJump(text);
-  if (bare) return stored(bare);
+  // No sheet holds a character a sheet name forbids, so a jump that seems to name one -
+  // `javascript:alert(1)!A1`, `file:///etc/passwd!A1` - is an address the grid refuses.
+  if (bare) {
+    return FORBIDDEN_SHEET_CHARACTERS.test(bare.sheet) ? { ok: false, reason: 'scheme' } : stored(bare);
+  }
   if (UNSEEN.test(text)) return { ok: false, reason: 'scheme' };
   if (WEB_ADDRESS.test(text) || MAIL_ADDRESS.test(text)) return stored({ kind: 'url', href: text });
   return { ok: false, reason: 'scheme' };
@@ -153,9 +158,12 @@ export function sanitizeHyperlinks(
   return sanitizeKeyed(raw, sheet, (value) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     const { target, tooltip } = value as CellHyperlink;
-    if (typeof target !== 'string' || !parseHyperlink(target).ok) return null;
+    if (typeof target !== 'string') return null;
+    const parsed = parseHyperlink(target);
+    if (!parsed.ok) return null;
     const tip = typeof tooltip === 'string' ? tooltip.trim().slice(0, MAX_LINK_TIP_LENGTH) : '';
-    return underSheetNames({ target: target.trim(), ...(tip ? { tooltip: tip } : {}) }, renames);
+    // The spelling the workbook keeps, never the text as it came: a jump carries its hash.
+    return underSheetNames({ target: parsed.stored, ...(tip ? { tooltip: tip } : {}) }, renames);
   });
 }
 

@@ -146,8 +146,11 @@ export class EngineSheets {
     });
   }
 
+  /** Takes a sheet away. A locked sheet stays: taking it away would take every locked cell with it. */
   public deleteSheet(sheetIndex: number): SheetMeta[] {
-    if (this.host.book.length <= 1 || !this.host.book.at(sheetIndex)) return this.host.book.all();
+    const sheet = this.host.book.at(sheetIndex);
+    if (this.host.book.length <= 1 || !sheet) return this.host.book.all();
+    if (isProtected(sheet)) throw new ProtectedSheetError();
     return this.host.recordWorkbook(() => {
       this.hf.removeSheet(this.host.sheetId(sheetIndex));
       this.host.book.removeAt(sheetIndex);

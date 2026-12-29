@@ -1,5 +1,6 @@
 import type { ValidationRule } from '../../types/validation';
 import { MAX_CELLS, MAX_COLUMNS, MAX_ROWS } from '../limits';
+import { ODS_TABLE } from './odsContent';
 import { ImportError } from './errors';
 import { parseOdsCondition } from './validationOdsFormat';
 import { decodeXmlEntities, getXmlAttr, parseOdfRepeat } from './xml';
@@ -128,10 +129,10 @@ export function parseOdsValidations(contentXml: string): Map<string, ValidationR
   }
   if (definitions.size === 0) return result;
 
-  for (const table of contentXml.matchAll(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g)) {
+  for (const table of contentXml.matchAll(ODS_TABLE)) {
     const sheet = getXmlAttr(table[1], 'table:name');
     if (!sheet) continue;
-    const runs = markedRuns(table[2], sheet);
+    const runs = markedRuns(table[2] ?? '', sheet);
     const rules: ValidationRule[] = [];
     for (const [name, fields] of definitions) {
       for (const rect of rectanglesOf(runs.get(name) ?? [])) rules.push({ ...rect, ...fields });

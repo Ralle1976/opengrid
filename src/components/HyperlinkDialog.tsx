@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { SuiteModal } from './SuiteModal';
 import type { CellHyperlink } from '../types/grid';
 import { parseHyperlink } from '../engine/hyperlinks';
+import { FORBIDDEN_SHEET_CHARACTERS } from '../engine/sheetNames';
 
 interface HyperlinkDialogProps {
   /** The current hyperlink on the cell, if any. */
@@ -35,27 +36,22 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
   returnFocusRef,
   t,
 }) => {
-  const [linkType, setLinkType] = useState<'url' | 'mailto' | 'cell'>('url');
-  const [url, setUrl] = useState('');
-  const [mailto, setMailto] = useState('');
-  const [cellRef, setCellRef] = useState('');
-  const [tooltip, setTooltip] = useState('');
+  // The kind of the link is read before the first frame, so the field of that kind is the one
+  // that mounts and takes the focus; focusing a field that unmounts in the same frame dropped the focus.
+  const [linkType, setLinkType] = useState<'url' | 'mailto' | 'cell'>(() =>
+    currentLink ? parseLink(currentLink.target).type : 'url'
+  );
+  const [url, setUrl] = useState(() => (currentLink && linkType === 'url' ? parseLink(currentLink.target).value : ''));
+  const [mailto, setMailto] = useState(() => (currentLink && linkType === 'mailto' ? parseLink(currentLink.target).value : ''));
+  const [cellRef, setCellRef] = useState(() => (currentLink && linkType === 'cell' ? parseLink(currentLink.target).value : ''));
+  const [tooltip, setTooltip] = useState(currentLink?.tooltip ?? '');
   const [error, setError] = useState<string | null>(null);
-  const urlInputRef = React.useRef<HTMLInputElement>(null);
+  // The field of the kind that is shown; only one of the three is mounted at a time.
+  const activeFieldRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (currentLink) {
-      const parsed = parseLink(currentLink.target);
-      setLinkType(parsed.type);
-      if (parsed.type === 'url') setUrl(parsed.value);
-      else if (parsed.type === 'mailto') setMailto(parsed.value);
-      else if (parsed.type === 'cell') setCellRef(parsed.value);
-      setTooltip(currentLink.tooltip ?? '');
-    }
-    if (urlInputRef.current) {
-      urlInputRef.current.focus();
-    }
-  }, [currentLink]);
+    activeFieldRef.current?.focus();
+  }, [linkType]);
 
   function parseLink(target: string): { type: 'url' | 'mailto' | 'cell'; value: string } {
     if (target.startsWith('mailto:')) {
@@ -91,7 +87,9 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
       case 'cell': {
         const v = cellRef.trim().replace(/^#/, '');
         const parsed = parseHyperlink(`#${v}`);
-        if (!v || !parsed.ok || parsed.target.kind !== 'cell') {
+        // A jump names a sheet: text that holds a character no sheet name holds is no jump, whatever
+        // the user chose, so `javascript:alert(1)!A1` is refused here as it is everywhere else.
+        if (!v || !parsed.ok || parsed.target.kind !== 'cell' || FORBIDDEN_SHEET_CHARACTERS.test(parsed.target.sheet)) {
           setError(t('hyperlink.error.invalidCell'));
           return null;
         }
@@ -154,7 +152,7 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
           <div className="og-hyperlink-field">
             <label htmlFor="hyperlink-url">{t('hyperlink.url')}</label>
             <input
-              ref={urlInputRef}
+              ref={activeFieldRef}
               id="hyperlink-url"
               type="url"
               value={url}
@@ -170,6 +168,7 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
           <div className="og-hyperlink-field">
             <label htmlFor="hyperlink-mailto">{t('hyperlink.email')}</label>
             <input
+              ref={activeFieldRef}
               id="hyperlink-mailto"
               type="email"
               value={mailto}
@@ -185,6 +184,7 @@ export const HyperlinkDialog: React.FC<HyperlinkDialogProps> = ({
           <div className="og-hyperlink-field">
             <label htmlFor="hyperlink-cell">{t('hyperlink.cellRef')}</label>
             <input
+              ref={activeFieldRef}
               id="hyperlink-cell"
               type="text"
               value={cellRef}

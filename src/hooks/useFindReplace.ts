@@ -31,6 +31,8 @@ interface FindReplaceOptions {
   changed: () => void;
   /** Shows a replaced cell's new content in the formula bar. */
   refreshFormulaBar: (addr: CellAddress) => void;
+  /** Shows why a replacement was refused - a locked cell, or a rule of the cell. */
+  report: (error: unknown) => void;
 }
 
 /** Find and replace across the active sheet or entire workbook (values, formulas, defined names). */
@@ -47,6 +49,7 @@ export function useFindReplace({
   syncFormulaBar,
   changed,
   refreshFormulaBar,
+  report,
 }: FindReplaceOptions) {
   const [showFind, setShowFind] = useState(false);
   const [showReplace, setShowReplace] = useState(false);
@@ -192,15 +195,20 @@ export function useFindReplace({
     const targetMatch = workbookMatches[safeIndex];
     if (!targetMatch || targetMatch.kind === 'name') return;
     const targetAddr: CellAddress = { row: targetMatch.row, col: targetMatch.col };
-    const replaced = replaceCellMatch(
-      engine,
-      targetMatch.sheetIndex,
-      targetAddr,
-      findQuery,
-      replaceText,
-      matchCase
-    );
-    if (!replaced) return;
+    try {
+      const replaced = replaceCellMatch(
+        engine,
+        targetMatch.sheetIndex,
+        targetAddr,
+        findQuery,
+        replaceText,
+        matchCase
+      );
+      if (!replaced) return;
+    } catch (error) {
+      report(error);
+      return;
+    }
     changed();
     if (syncFormulaBar) syncFormulaBar(targetMatch.sheetIndex, targetAddr);
     else refreshFormulaBar(targetAddr);
@@ -214,15 +222,19 @@ export function useFindReplace({
     const sheets = engine.getSheets();
     const indices = searchScope === 'workbook' ? sheets.map((_, i) => i) : [activeSheetIndex];
     let total = 0;
-    for (const sIdx of indices) {
-      total += replaceAllInSheet(
-        engine,
-        sIdx,
-        findQuery,
-        replaceText,
-        matchCase,
-        engine.effectiveHiddenRows(sIdx)
-      );
+    try {
+      for (const sIdx of indices) {
+        total += replaceAllInSheet(
+          engine,
+          sIdx,
+          findQuery,
+          replaceText,
+          matchCase,
+          engine.effectiveHiddenRows(sIdx)
+        );
+      }
+    } catch (error) {
+      report(error);
     }
     if (total > 0) {
       changed();

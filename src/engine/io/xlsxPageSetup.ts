@@ -1,9 +1,8 @@
 import type { CellBounds, PageSetup } from '../../types/grid';
 import type { WorkbookEngine } from '../workbookEngine';
 import { fileSheets } from './fileNames';
-import { insertConditionalFormats } from './xlsxFeatureXml';
 import { rewritePackage } from './xlsxFeatures';
-import { getXmlAttr } from './xml';
+import { decodeXmlEntities, getXmlAttr } from './xml';
 
 /**
  * The page setup of a sheet in an .xlsx: Excel keeps the margins and the paper in
@@ -82,7 +81,7 @@ export function injectXlsxPageSetup(
       // A file that already carries the two elements gets its own replaced, not doubled.
       xml = xml.replace(/<pageMargins\b[^>]*\/>/g, '').replace(/<pageSetup\b[^>]*\/>/g, '');
       if (setup.fit) xml = withFitFlag(xml);
-      xml = insertConditionalFormats(xml, pageSetupXml(setup));
+      xml = insertPageSetup(xml, pageSetupXml(setup));
       write(entry, xml);
       written++;
 
@@ -98,12 +97,46 @@ export function injectXlsxPageSetup(
 }
 
 /**
+ * Where the page of a sheet goes: behind the rules, the validations, the links and the print
+ * options, and in front of everything the schema names after it. A worksheet part that holds
+ * none of these gets the page in front of its end.
+ */
+function insertPageSetup(xml: string, block: string): string {
+  let at = xml.length;
+  for (const marker of [
+    '<headerFooter',
+    '<rowBreaks',
+    '<colBreaks',
+    '<customProperties',
+    '<cellWatches',
+    '<ignoredErrors',
+    '<smartTags',
+    '<drawing',
+    '<legacyDrawing',
+    '<picture',
+    '<oleObjects',
+    '<controls',
+    '<webPublishItems',
+    '<tableParts',
+    '<extLst',
+    '</worksheet>',
+  ]) {
+    const found = xml.indexOf(marker);
+    if (found !== -1 && found < at) at = found;
+  }
+  return xml.slice(0, at) + block + xml.slice(at);
+}
+
+/**
  * Excel only honours `fitToWidth`/`fitToHeight` when the sheet's properties ask for it.
  * The element stands first in the worksheet, so it is put in front of everything else.
  */
 function withFitFlag(xml: string): string {
-  const sheetPr = /<sheetPr\b([^>]*?)(\/?)>/.exec(xml);
   const flag = '<pageSetUpPr fitToPage="1"/>';
+  // A file that already carries the flag has its own replaced, not doubled.
+  const present = /<pageSetUpPr\b[^>]*\/>/.exec(xml);
+  if (present) return xml.replace(present[0], () => flag);
+  const sheetPr = /<sheetPr\b([^>]*?)(\/?)>/.exec(xml);
   if (!sheetPr) {
     const open = /<worksheet\b[^>]*>/.exec(xml);
     if (!open) return xml;
@@ -126,7 +159,9 @@ function putPrintArea(workbookXml: string, sheetIndex: number, definition: strin
   const existing = new RegExp(
     `<definedName name="_xlnm\\.Print_Area" localSheetId="${sheetIndex}"[^>]*>[\\s\\S]*?</definedName>`
   );
-  if (existing.test(workbookXml)) return workbookXml.replace(existing, entry);
+  // The replacement runs as a function: a sheet named `Profit$` would otherwise have the `$'`
+  // of its name read as the rest of the document.
+  if (existing.test(workbookXml)) return workbookXml.replace(existing, () => entry);
   const close = workbookXml.indexOf('</definedNames>');
   if (close !== -1) {
     return workbookXml.slice(0, close) + entry + workbookXml.slice(close);
@@ -137,6 +172,7 @@ function putPrintArea(workbookXml: string, sheetIndex: number, definition: strin
   return `${workbookXml.slice(0, at)}<definedNames>${entry}</definedNames>${workbookXml.slice(at)}`;
 }
 
+/** The text of an element: an apostrophe of a sheet name needs no entity there. */
 function escapeText(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -187,14 +223,10 @@ export function parseXlsxPrintAreas(workbookXml: string): Map<number, CellBounds
     if (getXmlAttr(match[1], 'name') !== '_xlnm.Print_Area') continue;
     const index = Number(getXmlAttr(match[1], 'localSheetId') ?? '-1');
     if (!Number.isInteger(index) || index < 0) continue;
-    const area = parseAreaRef(decodeEntities(match[2]));
+    const area = parseAreaRef(decodeXmlEntities(match[2]));
     if (area) areas.set(index, area);
   }
   return areas;
-}
-
-function decodeEntities(text: string): string {
-  return text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 }
 
 /** The range behind a print area, "$A$1:$F$8" after the sheet's name. */

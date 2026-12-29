@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from './workbookEngine';
-import type { CellBounds, CellRange } from '../types/grid';
+import type { CellBounds, CellRange, RawCellValue } from '../types/grid';
 
 const at = (row: number, col: number): CellBounds => ({ minRow: row, minCol: col, maxRow: row, maxCol: col });
 const block = (minRow: number, maxRow: number, minCol: number, maxCol: number): CellRange => ({
@@ -166,3 +166,46 @@ describe('the formulas around a move that read it', () => {
   });
 });
 
+describe('a range that names its sheet', () => {
+  const seededBook = (sheets: Array<[string, RawCellValue[][]]>) => {
+    const engine = new WorkbookEngine();
+    engine.loadSheets(sheets.map(([name, data]) => ({ name, data })));
+    return engine;
+  };
+
+  it('keeps the name in front of its first endpoint when the last one moves', () => {
+    const engine = seededBook([
+      ['Sheet1', [[1, 2], [3, 4]]],
+      ['Sheet2', [['=SUM(Sheet1!A1:B2)']]],
+    ]);
+    engine.movePayload(0, at(2, 2), engine.copyPayload(0, block(1, 1, 1, 1)), 0, block(1, 1, 1, 1));
+    expect(read(engine, 1, ['A1'])).toBe('=SUM(Sheet1!A1:C3)');
+    expect(values(engine, 1, ['A1'])).toBe('10');
+    engine.destroy();
+  });
+
+  it('carries the name when both endpoints land on another sheet, in front of the first endpoint only', () => {
+    const engine = seededBook([
+      ['Sheet1', [[1, 2], [3, 4]]],
+      ['Sheet3', [[null, null], [null, null]]],
+      ['Sheet2', [['=SUM(Sheet1!A1:B2)']]],
+    ]);
+    engine.movePayload(1, at(0, 0), engine.copyPayload(0, block(0, 1, 0, 1)), 0, block(0, 1, 0, 1));
+    expect(read(engine, 2, ['A1'])).toBe('=SUM(Sheet3!A1:B2)');
+    expect(values(engine, 2, ['A1'])).toBe('10');
+    engine.destroy();
+  });
+
+  it('reads a range on the sheet of the move the same way, endpoints that cross included', () => {
+    const engine = seededBook([
+      ['Sheet1', [[1, 2], [3, 4], ['=SUM(A1:B2)']]],
+      ['Sheet2', [['=SUM(Sheet1!A1:B2)']]],
+    ]);
+    engine.movePayload(0, at(3, 3), engine.copyPayload(0, block(0, 0, 0, 0)), 0, block(0, 0, 0, 0));
+    // A1 went to D4: the range reads B2 to D4 now, on the sheet of the formula and named from the other one.
+    expect(read(engine, 0, ['A3'])).toBe('=SUM(B2:D4)');
+    expect(read(engine, 1, ['A1'])).toBe('=SUM(Sheet1!B2:D4)');
+    expect(values(engine, 0, ['A3'])).toBe('5');
+    engine.destroy();
+  });
+});

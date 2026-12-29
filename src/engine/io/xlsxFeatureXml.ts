@@ -173,11 +173,20 @@ export function autoFilterXml(filter: AutoFilter): string {
 }
 
 /**
+ * A sheet without cells may close its `sheetData` in the opening tag; what goes between the
+ * two needs the pair, so the element is written out open and closed.
+ */
+export function expandSheetData(xml: string): string {
+  return xml.replace(/<sheetData\b([^>]*)\/>/, '<sheetData$1></sheetData>');
+}
+
+/**
  * Marks the rows the filter hides. The library leaves out a row without content, so a
  * hidden row of that kind is written in its place, in front of the first row behind it.
  */
 export function hideXlsxRows(xml: string, hidden: Set<number>): string {
   if (hidden.size === 0) return xml;
+  xml = expandSheetData(xml);
   const rows = [...xml.matchAll(/<row r="(\d+)"/g)];
   const written = new Set(rows.map((row) => Number(row[1])));
   const end = xml.indexOf('</sheetData>');

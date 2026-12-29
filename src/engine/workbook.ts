@@ -33,6 +33,7 @@ import {
   displayInputOf,
   extractSheetMatrixOf,
   extractTextCellsOf,
+  literalInputOf,
   rawInputOf,
   rowTextSamplesOf,
 } from './workbookRead';
@@ -71,6 +72,11 @@ export class Workbook extends WorkbookCore {
   /** The cell's content in the canonical spelling, the way the workbook stores it. */
   public getRawInput(sheetIndex: number, row: number, col: number): string {
     return rawInputOf(this.hf, this.book.live(), sheetIndex, row, col);
+  }
+
+  /** The cell's content the way a fill or a replacement reads it: a text literal keeps its apostrophe. */
+  public getLiteralInput(sheetIndex: number, row: number, col: number): string {
+    return literalInputOf(this.hf, this.book.live(), sheetIndex, row, col);
   }
 
   /** The cell's content as the interface shows it. */

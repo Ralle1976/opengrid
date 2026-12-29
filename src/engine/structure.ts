@@ -3,11 +3,12 @@ import { shiftFilter } from './autofilter';
 import { shiftConditionalRules } from './conditionalFormat';
 import { copyChart } from './chartFormat';
 import { placeAfterRemoval, removeKeyedLines, shiftKeyed } from './cellMeta';
+import { clampFreeze } from './freezePanes';
 import { shiftHidden } from './hidden';
 import { shiftMerges } from './merges';
 import { sheetSizeProblem } from './limits';
 import { shiftRules } from './validation';
-import type { CellAddress, SheetMeta } from '../types/grid';
+import type { CellAddress, CellBounds, SheetMeta } from '../types/grid';
 import type { SheetChart } from '../types/chart';
 
 export type StructureAxis = 'row' | 'col';
@@ -98,6 +99,27 @@ export function shiftCharts(
 }
 
 /**
+ * The frozen band and the print area follow the lines the way the merged blocks do: what
+ * lies behind the change moves with it, an edge inside a deleted span ends up in front of the
+ * span, and a print area whose cells all went prints the whole sheet again.
+ */
+function shiftView(sheet: SheetMeta, axis: StructureAxis, at: number, count: number, op: StructureOp): void {
+  const band = axis === 'row' ? 'frozenRows' : 'frozenCols';
+  const before = sheet[band];
+  // The band ends where its last frozen line ends: lines that come in behind that end leave it alone.
+  sheet[band] = op === 'insert' ? (at < before ? before + count : before) : at >= before ? before : Math.max(at, before - count);
+  // The sheet grew or shrank a moment ago, so the band is cut to what is left of the grid.
+  const freeze = clampFreeze(sheet.frozenRows, sheet.frozenCols, sheet);
+  sheet.frozenRows = freeze.rows;
+  sheet.frozenCols = freeze.cols;
+  const area = sheet.pageSetup?.area;
+  if (!area) return;
+  const [moved] = shiftConditionalRules([area], axis, at, count, op) as CellBounds[];
+  if (moved) sheet.pageSetup!.area = moved;
+  else delete sheet.pageSetup!.area;
+}
+
+/**
  * Inserts or deletes rows or columns: the formula engine moves the cells and rewrites the
  * references, the sheet meta moves the styles and the column widths with them. The visible
  * grid keeps at least one row and column, and an insert that would break a limit is refused
@@ -153,6 +175,7 @@ export function applyStructureOp(
   } else {
     sheet.cols = Math.max(1, sheet.cols + (op === 'insert' ? wanted : -moved));
   }
+  shiftView(sheet, axis, start, moved, op);
   return true;
 }
 
@@ -203,5 +226,6 @@ export function applyStructureRemoval(
   }
   if (axis === 'row') sheet.rows = Math.max(1, sheet.rows - gone.length);
   else sheet.cols = Math.max(1, sheet.cols - gone.length);
+  for (let index = runs.length - 1; index >= 0; index--) shiftView(sheet, axis, ...runs[index], 'delete');
   return gone.length;
 }

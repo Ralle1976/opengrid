@@ -78,7 +78,7 @@ describe('Wave G4 Excel Pro live integration', () => {
     render(<App />);
     // Add a second sheet
     fireEvent.click(screen.getByRole('button', { name: 'Add sheet' }));
-    const tabs = document.querySelectorAll('.og-sheet-tab');
+    const tabs = document.querySelectorAll('.og-sheet-tab-btn');
     fireEvent.click(tabs[0]);
 
     fireEvent.mouseDown(cellAt(0, 0));

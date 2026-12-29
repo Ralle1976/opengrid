@@ -115,12 +115,21 @@
   .og-sheet-tab {
     height: 44px;
     min-height: 44px;
+  }
+
+  .og-sheet-tab-btn {
     padding: 0 12px;
   }
 
   .og-sheet-add {
     width: 44px;
     height: 44px;
+  }
+
+  /* The status bar stacks its tabs above its telemetry here and grows to about 100px; the
+     word over the sheet tabs clears the stack instead of lying over the tabs. */
+  .og-notice-done {
+    bottom: 108px;
   }
 
   .og-sheet-pivot-refresh {

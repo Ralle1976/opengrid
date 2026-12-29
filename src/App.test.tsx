@@ -215,7 +215,8 @@ describe('OpenGrid Workbench UI', () => {
     expect(document.querySelector('[data-test="onboarding-tour"]')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
     expect(document.querySelector('[data-test="onboarding-tour"]')).toBeNull();
-    expect(window.localStorage.getItem('opengrid:tourSeen')).toBe('1');
+    // With the local copy off the tour leaves nothing behind, not even that it was seen.
+    expect(window.localStorage.length).toBe(0);
 
     // Switch Ribbon Tabs: Formulas -> quick SUM, View -> Gridlines toggle
     fireEvent.click(document.querySelector('[data-ribbon-tab="formulas"]') as HTMLElement);

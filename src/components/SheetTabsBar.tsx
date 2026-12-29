@@ -111,71 +111,69 @@ export const SheetTabsBar: React.FC<SheetTabsBarProps> = ({
         {sheets.map((sheet, idx) => {
           if (!visibleSet.has(idx)) return null;
           const isActive = idx === activeSheetIndex;
+          // The tab and the way to take the sheet away are two controls side by side, not one inside
+          // the other: a tab holds a name and nothing that can be pressed on its own.
           return (
-            <div
-              key={sheet.id}
-              role="tab"
-              aria-selected={isActive}
-              tabIndex={0}
-              className={`og-sheet-tab ${isActive ? 'is-active' : ''}`}
-              onClick={() => onSelectSheet(idx)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setTabMenu({ index: idx, anchor: { left: e.clientX, top: e.clientY } });
-              }}
-              onDoubleClick={() => {
-                setRenamingIndex(idx);
-                setRenameText(sheet.name);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
+            <div key={sheet.id} className={`og-sheet-tab ${isActive ? 'is-active' : ''}`}>
+              <div
+                role="tab"
+                aria-selected={isActive}
+                tabIndex={0}
+                className="og-sheet-tab-btn"
+                onClick={() => onSelectSheet(idx)}
+                onContextMenu={(e) => {
                   e.preventDefault();
-                  onSelectSheet(idx);
-                }
-              }}
-            >
-              {renamingIndex === idx ? (
-                <input
-                  type="text"
-                  autoFocus
-                  value={renameText}
-                  onChange={(e) => setRenameText(e.target.value)}
-                  onBlur={commitRename}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') commitRename();
-                    if (e.key === 'Escape') setRenamingIndex(null);
-                  }}
-                  style={{ width: 90, fontSize: 12, padding: '0 4px' }}
-                />
-              ) : (
-                <span className="og-sheet-name-wrap">
-                  {isProtected(sheet) && (
-                    <Lock size={11} className="og-sheet-lock" aria-hidden="true" />
-                  )}
-                  <span>{sheet.name}</span>
-                </span>
-              )}
+                  setTabMenu({ index: idx, anchor: { left: e.clientX, top: e.clientY } });
+                }}
+                onDoubleClick={() => {
+                  setRenamingIndex(idx);
+                  setRenameText(sheet.name);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectSheet(idx);
+                  }
+                }}
+              >
+                {renamingIndex === idx ? (
+                  <input
+                    type="text"
+                    autoFocus
+                    value={renameText}
+                    aria-label={t('tabs.renameAria', { name: sheet.name })}
+                    onChange={(e) => setRenameText(e.target.value)}
+                    onBlur={commitRename}
+                    onKeyDown={(e) => {
+                      // The keys belong to the name being typed: the tab under the field reads Space as its own.
+                      e.stopPropagation();
+                      if (e.key === 'Enter') commitRename();
+                      if (e.key === 'Escape') setRenamingIndex(null);
+                    }}
+                    style={{ width: 90, fontSize: 12, padding: '0 4px' }}
+                  />
+                ) : (
+                  <span className="og-sheet-name-wrap">
+                    {isProtected(sheet) && (
+                      <Lock size={11} className="og-sheet-lock" aria-hidden="true" />
+                    )}
+                    <span>{sheet.name}</span>
+                  </span>
+                )}
+              </div>
               {canDelete && (
-                <span
+                <button
+                  type="button"
                   className="og-sheet-close"
-                  role="button"
-                  tabIndex={0}
                   aria-label={t('tabs.deleteAria', { name: sheet.name })}
                   title={t('tabs.deleteAria', { name: sheet.name })}
                   onClick={(e) => {
                     e.stopPropagation();
                     onDeleteSheet(idx);
                   }}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter' && e.key !== ' ') return;
-                    // The tab is the focus target of the row; the delete is its own.
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onDeleteSheet(idx);
-                  }}
                 >
                   <X size={11} />
-                </span>
+                </button>
               )}
             </div>
           );

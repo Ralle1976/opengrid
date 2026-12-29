@@ -13,6 +13,7 @@ import { styleKey } from '../address';
 import { currencyCodeFromSymbol, isCurrencyCode } from '../currency';
 import { MAX_ROW_HEIGHT, MIN_ROW_HEIGHT } from '../gridDefaults';
 import { MAX_CELLS, MAX_COLUMNS, MAX_ROWS } from '../limits';
+import { ODS_TABLE } from './odsContent';
 import { ImportError } from './errors';
 import { getXmlAttr, odfLengthToPx, parseOdfRepeat, rgbFromOdfColor } from './xml';
 import type { OdsFreezeBand } from './odsSettings';
@@ -179,14 +180,12 @@ export function parseOdsContentXml(buffer: ArrayBuffer): Map<string, OdsSheetExt
       }
     }
 
-    const tableRe = /<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g;
-    let tMatch: RegExpExecArray | null;
-    while ((tMatch = tableRe.exec(xml)) !== null) {
+    for (const tMatch of xml.matchAll(ODS_TABLE)) {
       const sheetName = getXmlAttr(tMatch[1], 'table:name');
       if (!sheetName) continue;
       const tableStyleName = getXmlAttr(tMatch[1], 'table:style-name');
       const hidden = tableStyleName && hiddenTableStyles.has(tableStyleName) ? 'hidden' : undefined;
-      const tableBody = tMatch[2];
+      const tableBody = tMatch[2] ?? '';
       const colWidths: Record<number, number> = {};
       const rowHeights: Record<number, number> = {};
       const styles: Record<string, CellStyle> = {};

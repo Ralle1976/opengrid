@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import { hiddenRowsOf } from '../autofilter';
 import type { ConditionalFormatRule, SheetMeta } from '../../types/grid';
 import type { WorkbookEngine } from '../workbookEngine';
+import { ODS_TABLE } from './odsContent';
 import { getXmlAttr } from './xml';
 import { chartsXml } from './chartXml';
 import {
@@ -67,7 +68,7 @@ export function injectOdsFeatures(
     let content = decodeEntry(contentEntry.content);
 
     // The tables of the package stand in the order of the sheets of the workbook.
-    const tables = [...content.matchAll(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g)];
+    const tables = [...content.matchAll(ODS_TABLE)];
     const ranges: string[] = [];
     const named: Array<{ name: string; rule: ConditionalFormatRule }> = [];
     let ruleIndex = 0;
@@ -80,7 +81,7 @@ export function injectOdsFeatures(
       if (!table) continue;
       // The package may have renamed the sheet; its name is the one the address names.
       const tableName = getXmlAttr(table[1], 'table:name') ?? sheet.name;
-      let body = table[2];
+      let body = table[2] ?? '';
       const hiddenByHand = new Set<number>();
 
       // The rules of a table belong into the table, behind its rows.
@@ -167,7 +168,7 @@ export function injectOdsCharts(
     if (!contentEntry?.content) return bytes;
     let content = decodeEntry(contentEntry.content);
 
-    const tables = [...content.matchAll(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g)];
+    const tables = [...content.matchAll(ODS_TABLE)];
     // From the last table backwards, so that rewriting one does not move the tables
     // before it.
     for (let index = sheets.length - 1; index >= 0; index--) {
@@ -175,7 +176,7 @@ export function injectOdsCharts(
       const table = tables[index];
       if (charts.length === 0 || !table) continue;
       const head = `<table:table${table[1]}>`;
-      const body = `${table[2]}${chartsXml(charts)}`;
+      const body = `${table[2] ?? ''}${chartsXml(charts)}`;
       const at = table.index;
       content =
         content.slice(0, at) + head + body + '</table:table>' + content.slice(at + table[0].length);

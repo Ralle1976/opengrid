@@ -139,7 +139,8 @@ export class EngineTools {
           const row = box.minRow + offset;
           fields.forEach((field, index) => {
             const col = box.minCol + index;
-            const content = inputContent(field, sheet.styles[styleKey(row, col)]?.numFmt, this.host.locale());
+            const style = sheet.styles[styleKey(row, col)];
+            const content = inputContent(field, style?.numFmt, this.host.locale(), style?.formatCode);
             this.hf.setCellContents({ sheet: this.host.sheetId(sheetIndex), row, col }, [[content]]);
           });
         });

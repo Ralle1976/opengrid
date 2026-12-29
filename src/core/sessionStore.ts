@@ -15,7 +15,7 @@ import type {
 } from '../types/grid';
 import type { SheetChart } from '../types/chart';
 import type { PivotDefinition } from '../types/pivot';
-import { isKeepEnabled } from './keepSetting';
+import { currentWipeGeneration, isKeepEnabled } from './keepSetting';
 import {
   getIndexedDbFactory,
   idbDeleteEntry,
@@ -174,8 +174,14 @@ export function createLocalSessionStore<TPayload>(
 
     const idb = getIndexedDbFactory();
     if (idb) {
+      const generation = currentWipeGeneration();
       try {
         await idbPut(idb, dbName, storeName, storageKey, envelope);
+        // The copy was thrown away in this tab or another while this write was on its way:
+        // what it wrote goes again, so the wipe is not undone from behind.
+        if (generation !== currentWipeGeneration() || !isKeepEnabled()) {
+          await idbDeleteEntry(idb, dbName, storeName, storageKey);
+        }
       } catch {
         // Fallback to localStorage already completed
       }

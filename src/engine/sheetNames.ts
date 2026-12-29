@@ -4,8 +4,9 @@ export const SHEET_NAME_MAX_LENGTH = 31;
 const RESERVED_SHEET_NAMES = new Set(['history']);
 
 // No "g" flag here: a global regex keeps state between .test() calls.
-const FORBIDDEN_CHARACTERS = /[\\/?*\[\]:]/;
-const EVERY_FORBIDDEN_CHARACTER = new RegExp(FORBIDDEN_CHARACTERS.source, 'g');
+/** The characters no sheet name may hold, in the grid or in any of the file formats. */
+export const FORBIDDEN_SHEET_CHARACTERS = /[\\/?*\[\]:]/;
+const EVERY_FORBIDDEN_CHARACTER = new RegExp(FORBIDDEN_SHEET_CHARACTERS.source, 'g');
 const CONTROL_CHARACTERS = /[\u0000-\u001f]/;
 // A name a formula may carry without quotes: no dots, no leading digit — a dotted
 // or numeric name reads as a decimal number before the `!`, so it goes in quotes.
@@ -73,7 +74,7 @@ export function validateSheetName(
 ): SheetNameIssue | null {
   const name = proposed.trim();
   if (!name) return { code: 'empty' };
-  if (FORBIDDEN_CHARACTERS.test(name)) {
+  if (FORBIDDEN_SHEET_CHARACTERS.test(name)) {
     return { code: 'forbidden' };
   }
   if (CONTROL_CHARACTERS.test(name)) {
@@ -114,7 +115,9 @@ export function uniqueSheetNames(names: string[]): string[] {
   });
 }
 
-const REFERENCE_TOKEN = /"(?:[^"]|"")*"|'((?:[^']|'')*)'!|([A-Za-z_\\][A-Za-z0-9_.\\]*)!/g;
+// A bare name is the way the engine stores one: letters of every alphabet, digits, the underscore
+// and the dot, as in `Übersicht!A1` or `2025!B1` - the same reading as `formulaRefs.ts`.
+const REFERENCE_TOKEN = /"(?:[^"]|"")*"|'((?:[^']|'')*)'!|([\p{L}_0-9\\][\p{L}\p{N}_0-9.\\]*)!/gu;
 
 /** Points every sheet reference of a formula at the renamed sheet; string literals stay untouched. */
 export function rewriteSheetReferences(formula: string, renames: Map<string, string>): string {

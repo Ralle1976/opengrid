@@ -343,7 +343,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
           return null;
         }
         const items = cells.listValuesAt?.(cells.openListAt.row, cells.openListAt.col) ?? [];
-        const anchor = { left: rect.left, top: rect.bottom + 2, minWidth: rect.width };
+        const anchor = { left: rect.left, top: rect.bottom + 2, minWidth: rect.width, above: rect.top };
         return (
           <ValidationDropdownList
             cell={cells.openListAt}

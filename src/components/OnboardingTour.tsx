@@ -1,6 +1,6 @@
 // The first-visit tour: three steps in a small card, bottom right, that never
-// blocks the grid. Done/Skip hands over to the app and App marks the visit in
-// localStorage('opengrid:tourSeen').
+// blocks the grid. Done/Skip hands over to the app; nothing of the visit is written
+// to the browser, for the tour is offered again any time from Help.
 
 import React, { useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';

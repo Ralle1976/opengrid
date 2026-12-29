@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLocalSessionStore, type WorkbookSnapshot } from './sessionStore';
+import { countWipe } from './keepSetting';
 import {
   OPENGRID_SESSION_KEY,
   discardStoredWorkbookCopy,
@@ -281,5 +282,78 @@ describe('strict opt-in privacy gates', () => {
       if (originalIdb) Object.defineProperty(globalThis, 'indexedDB', originalIdb);
       else Reflect.deleteProperty(globalThis, 'indexedDB');
     }
+  });
+});
+
+describe('a save that was on its way when the copy was thrown away', () => {
+  const key = 'opengrid:test:race';
+  const snapshot: WorkbookSnapshot = {
+    sheets: [{ name: 'Budget', data: [['Item', 100]], colWidths: {}, styles: {} }],
+    activeSheetIndex: 0,
+    activeCell: { row: 0, col: 0 },
+    selection: { start: { row: 0, col: 0 }, end: { row: 0, col: 0 } },
+  };
+
+  /** A database of one store whose requests answer on the next tick, and whose put runs a hook first. */
+  function database(onPut: () => void) {
+    const deleted: unknown[] = [];
+    const request = (result?: unknown) => {
+      const req: Record<string, unknown> = {};
+      setTimeout(() => {
+        if (result !== undefined) req.result = result;
+        (req.onsuccess as (() => void) | undefined)?.();
+      }, 0);
+      return req;
+    };
+    const puts: unknown[] = [];
+    const store = {
+      put: (value: unknown) => {
+        puts.push(value);
+        onPut();
+        return request(value);
+      },
+      delete: (key: unknown) => {
+        deleted.push(key);
+        return request();
+      },
+    };
+    const db = {
+      close: () => undefined,
+      objectStoreNames: { contains: () => true },
+      transaction: () => ({ objectStore: () => store }),
+    };
+    const idb = {
+      open: () => request(db),
+      databases: async () => [{ name: 'open-suite-session' }],
+    };
+    return { idb, deleted, puts };
+  }
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    setKeepEnabled(true);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('takes back what it wrote to the database once the keep went off meanwhile', async () => {
+    const { idb, deleted, puts } = database(() => {
+      // Another tab, or this one, throws the copy away while the write to the database waits.
+      countWipe();
+      setKeepEnabled(false);
+    });
+    vi.stubGlobal('indexedDB', idb);
+    const store = createLocalSessionStore<WorkbookSnapshot>({ app: 'opengrid', schemaVersion: 1, storageKey: key });
+    await store.save('My Budget', snapshot);
+    expect(puts).toHaveLength(1);
+    expect(deleted).toEqual([key]);
+  });
+
+  it('keeps the copy when nothing came between the check and the write', async () => {
+    const { idb, deleted, puts } = database(() => undefined);
+    vi.stubGlobal('indexedDB', idb);
+    const store = createLocalSessionStore<WorkbookSnapshot>({ app: 'opengrid', schemaVersion: 1, storageKey: key });
+    await store.save('My Budget', snapshot);
+    expect(puts).toHaveLength(1);
+    expect(deleted).toEqual([]);
   });
 });

@@ -200,3 +200,18 @@ describe('the engine facade', () => {
     engine.destroy();
   });
 });
+
+describe('a block behind lines that were taken away', () => {
+  it('moves up as a whole, and shrinks only when the lines went inside it', () => {
+    const block = { minRow: 5, maxRow: 7, minCol: 0, maxCol: 1 };
+    expect(shiftMerges([block], 'row', 2, 1, 'delete')).toEqual([{ minRow: 4, maxRow: 6, minCol: 0, maxCol: 1 }]);
+    expect(shiftMerges([block], 'row', 0, 2, 'delete')).toEqual([{ minRow: 3, maxRow: 5, minCol: 0, maxCol: 1 }]);
+    expect(shiftMerges([block], 'row', 6, 1, 'delete')).toEqual([{ minRow: 5, maxRow: 6, minCol: 0, maxCol: 1 }]);
+    // A span that starts in front of the block and ends inside it takes its top rows.
+    expect(shiftMerges([block], 'row', 3, 3, 'delete')).toEqual([{ minRow: 3, maxRow: 4, minCol: 0, maxCol: 1 }]);
+    expect(shiftMerges([block], 'row', 8, 2, 'delete')).toEqual([block]);
+    // Both columns of the block gone, the block is no merge any more.
+    expect(shiftMerges([block], 'col', 0, 2, 'delete')).toEqual([]);
+    expect(shiftMerges([block], 'col', 0, 1, 'delete')).toEqual([{ minRow: 5, maxRow: 7, minCol: 0, maxCol: 0 }]);
+  });
+});

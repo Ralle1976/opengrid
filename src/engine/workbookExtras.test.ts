@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { snapshotOfWorkbook, restoreSnapshot, ORIGIN } from '../hooks/sessionRestore';
+import { replaceAllInSheet, replaceCellMatch } from './findReplace';
 import { WorkbookEngine } from './workbookEngine';
 import { ProtectedSheetError } from './protection';
 import { ValidationRejectedError } from './validation';
@@ -279,6 +280,84 @@ describe('the gate that holds what a user types', () => {
     ).toThrow(ValidationRejectedError);
     expect(engine.getEvaluatedValue(0, 2, 2)).toBe(10);
 
+    engine.destroy();
+  });
+});
+
+describe('a locked sheet and the writes that reached it', () => {
+  const lockedSheet = () => {
+    const engine = new WorkbookEngine();
+    engine.initEmpty('Keep');
+    engine.addSheet();
+    engine.setCellInput(1, 0, 0, 'open');
+    engine.setCellInput(1, 0, 1, 'shut');
+    engine.updateRangeStyle(1, at(0, 0), { locked: false, fillColor: 'FF0000' });
+    engine.mergeRange(1, rect(0, 2, 0, 3));
+    engine.setSheetProtection(1, { enabled: true });
+    return engine;
+  };
+
+  it('keeps its merged blocks: unmerging is refused the way merging is', () => {
+    const engine = lockedSheet();
+    expect(() => engine.unmergeRange(1, rect(0, 2, 0, 3))).toThrow(ProtectedSheetError);
+    expect(engine.getSheets()[1].merges).toHaveLength(1);
+    engine.destroy();
+  });
+
+  it('is not taken away', () => {
+    const engine = lockedSheet();
+    expect(() => engine.deleteSheet(1)).toThrow(ProtectedSheetError);
+    expect(engine.getSheets()).toHaveLength(2);
+    engine.destroy();
+  });
+
+  it('keeps the lock of its cells when a copy lays its look on them, the look itself included', () => {
+    const engine = lockedSheet();
+    engine.pastePayload(1, place(0, 1), engine.copyPayload(1, at(0, 0)), { mode: 'formats', transpose: false });
+    const pasted = engine.getSheets()[1].styles['0:1'];
+    expect(pasted?.fillColor).toBe('FF0000');
+    expect(pasted).not.toHaveProperty('locked', false);
+    expect(() => engine.setCellInput(1, 0, 1, 'BYPASSED')).toThrow(ProtectedSheetError);
+    expect(engine.getRawInput(1, 0, 1)).toBe('shut');
+    engine.destroy();
+  });
+});
+
+describe('a replacement over many cells', () => {
+  it('is held to the text format and the rule of its cells, the way a write into one cell is', () => {
+    const engine = new WorkbookEngine();
+    engine.initEmpty('S');
+    engine.updateRangeStyle(0, at(0, 0), { formatCode: '@' });
+    engine.setValidations(0, [
+      { type: 'list', formula1: 'Red,Green', minRow: 1, maxRow: 1, minCol: 0, maxCol: 0, errorStyle: 'stop' },
+    ]);
+    engine.setCells(0, [{ row: 0, col: 0, raw: '=1+1' }]);
+    expect(engine.isFormulaCell(0, 0, 0)).toBe(false);
+    expect(engine.cellDisplay(0, 0, 0)).toBe('=1+1');
+    // A value the rule of the cell refuses is written nowhere.
+    expect(() => engine.setCells(0, [{ row: 1, col: 0, raw: 'Blue' }, { row: 2, col: 0, raw: 'Kept' }])).toThrow(
+      ValidationRejectedError
+    );
+    expect(engine.getRawInput(0, 1, 0)).toBe('');
+    expect(engine.getRawInput(0, 2, 0)).toBe('');
+    engine.destroy();
+  });
+
+  it('keeps a text literal text when it is filled or replaced', () => {
+    const engine = new WorkbookEngine();
+    engine.loadSheets([{ name: 'S', data: [["'=1+1", null], ["'00123", null], [null, "'=foo"]] } as never]);
+    engine.fillRange(0, { start: { row: 0, col: 0 }, end: { row: 1, col: 0 } }, { start: { row: 2, col: 0 }, end: { row: 3, col: 0 } });
+    expect(engine.isFormulaCell(0, 2, 0)).toBe(false);
+    expect(engine.cellDisplay(0, 2, 0)).toBe('=1+1');
+    expect(engine.cellDisplay(0, 3, 0)).toBe('00123');
+    expect(engine.isTextLiteralCell(0, 3, 0)).toBe(true);
+
+    expect(replaceAllInSheet(engine, 0, 'foo', 'bar')).toBe(1);
+    expect(engine.isFormulaCell(0, 2, 1)).toBe(false);
+    expect(engine.cellDisplay(0, 2, 1)).toBe('=bar');
+    expect(replaceCellMatch(engine, 0, { row: 2, col: 1 }, 'bar', 'baz')).toBe(true);
+    expect(engine.isFormulaCell(0, 2, 1)).toBe(false);
+    expect(engine.cellDisplay(0, 2, 1)).toBe('=baz');
     engine.destroy();
   });
 });

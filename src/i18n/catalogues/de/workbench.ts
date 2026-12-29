@@ -48,6 +48,7 @@ export const workbenchDe: Record<keyof typeof workbenchEn, string> = {
   'tabs.aria': 'Blattregister',
   'tabs.add': 'Blatt hinzufügen',
   'tabs.deleteAria': '{name} löschen',
+  'tabs.renameAria': 'Blatt {name} umbenennen',
   'telemetry.aria': 'Auswahlstatistik',
   'status.ready': 'Bereit',
   'telemetry.count': 'Anzahl',

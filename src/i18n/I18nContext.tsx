@@ -12,8 +12,13 @@ const STORAGE_KEY = 'opengrid:locale';
 const DICTIONARIES: Record<Locale, Messages> = { de, en };
 
 function readStoredLocale(): Locale | null {
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  return raw === 'de' || raw === 'en' ? raw : null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw === 'de' || raw === 'en' ? raw : null;
+  } catch {
+    // Storage the browser refuses to open (a sandboxed frame, a strict mode): the app still starts.
+    return null;
+  }
 }
 
 /** The build's fixed choice, unless it says "auto" or is missing. */

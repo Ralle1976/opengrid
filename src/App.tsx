@@ -23,8 +23,6 @@ export const App: React.FC = () => (
   </I18nProvider>
 );
 
-const TOUR_SEEN_KEY = 'opengrid:tourSeen';
-
 const Workbench = () => {
   const { locale, setLocale, t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -67,10 +65,9 @@ const Workbench = () => {
   };
   const toggleHelp = () => openOverlay('help');
 
-  const finishTour = () => {
-    setTourStep(null);
-    window.localStorage.setItem(TOUR_SEEN_KEY, '1');
-  };
+  // The tour is offered again any time from Help, so it leaves nothing in the browser: with the
+  // local copy off, nothing of a visit is written, not even that the tour was seen.
+  const finishTour = () => setTourStep(null);
 
   const handleQuickFormula = (canonicalName: string) => {
     const localized = toLocalizedFormula(`=${canonicalName}()`, locale);

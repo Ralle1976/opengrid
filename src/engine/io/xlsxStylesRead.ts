@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import type { CellBorders, CellStyle } from '../../types/grid';
 import { styleKey } from '../address';
 import { currencyCodeFromExcelFormat, excelFormatDecimals, excelFormatToNumFmt } from './formats';
-import { decodeXmlEntities, getXmlAttr } from './xml';
+import { getXmlAttr } from './xml';
 
 /**
  * Reads the cell styles out of an .xlsx. The spreadsheet library hands over the fill of a
@@ -122,7 +122,7 @@ function parseNumFmts(stylesXml: string): Map<number, string> {
   for (const match of stylesXml.matchAll(/<numFmt\b([^>]*)\/?>/g)) {
     const id = Number(getXmlAttr(match[1], 'numFmtId'));
     const code = getXmlAttr(match[1], 'formatCode');
-    if (Number.isFinite(id) && code) formats.set(id, decodeXmlEntities(code));
+    if (Number.isFinite(id) && code) formats.set(id, code);
   }
   return formats;
 }
@@ -267,7 +267,8 @@ export function sheetPaths(read: (path: string) => string | null): Array<[string
       const id = getXmlAttr(match[1], 'r:id');
       if (!name) continue;
       const path = id ? relations.get(id) : undefined;
-      paths.push([decodeXmlEntities(name), path ?? `xl/worksheets/sheet${paths.length + 1}.xml`]);
+      // The attribute was decoded once already; a second time would turn a sheet literally named `A&lt;B` into `A<B`.
+      paths.push([name, path ?? `xl/worksheets/sheet${paths.length + 1}.xml`]);
     }
   }
   if (paths.length > 0) return paths;

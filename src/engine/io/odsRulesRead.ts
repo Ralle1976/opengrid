@@ -2,7 +2,7 @@ import { newRuleId } from '../conditionalFormat';
 import type { ConditionalFormatRule } from '../../types/grid';
 import { parseOdsRangeRef } from './odsFilterRead';
 import { ruleValueOfFormula } from './ruleLiteral';
-import { decodeXmlEntities, getXmlAttr, rgbFromOdfColor, unquoteText } from './xml';
+import { getXmlAttr, rgbFromOdfColor, unquoteText } from './xml';
 
 /**
  * The conditional formatting of an .ods, read back for every sheet that has one.
@@ -73,7 +73,7 @@ function parseCondition(
   value: string;
   value2?: string;
 } | undefined {
-  const text = decodeXmlEntities(value).trim();
+  const text = value.trim();
   const textMatch = /^(contains-text|begins-with|ends-with)\("?([\s\S]*?)"?\)$/.exec(text);
   // The writer escapes a backslash and a quote; the reader undoes exactly that.
   if (textMatch) {

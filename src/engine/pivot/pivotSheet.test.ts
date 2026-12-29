@@ -3,6 +3,7 @@
 // the target, and every operation is one step of the history.
 
 import { describe, expect, it } from 'vitest';
+import { ProtectedSheetError } from '../protection';
 import { definition, opened, grid, TABLE, STORED, steps } from './pivotSheetFixture';
 
 describe('the pivot sheets of a workbook', () => {
@@ -109,3 +110,28 @@ describe('the pivot sheets of a workbook', () => {
   });
 });
 
+describe('a locked pivot sheet', () => {
+  it('refuses the refresh, and a refresh leaves nothing of the old table on the sheet but the definition', () => {
+    const engine = opened();
+    engine.pivots.insert('Pivot', definition());
+    engine.setSheetProtection(1, { enabled: true });
+    expect(() => engine.pivots.refresh(1)).toThrow(ProtectedSheetError);
+    engine.setSheetProtection(1, undefined);
+
+    // What stood on the cells of the larger table goes when the smaller one is written.
+    engine.setCellComment(1, 3, 2, { text: 'on the old corner' });
+    engine.setCellHyperlink(1, 3, 2, { target: 'https://example.com' });
+    engine.addConditionalRule(1, { id: 'cf-old', minRow: 0, maxRow: 3, minCol: 0, maxCol: 3, kind: 'cellValue', operator: 'greaterThan', value: '1', fillColor: 'FF0000' });
+    engine.setCellInput(0, 2, 1, 'Apple');
+    engine.setCellInput(0, 3, 0, 'West');
+    engine.pivots.refresh(1);
+
+    const sheet = engine.getSheets()[1];
+    expect(sheet.comments).toBeUndefined();
+    expect(sheet.hyperlinks).toBeUndefined();
+    expect(sheet.conditionalFormats).toBeUndefined();
+    expect(sheet.merges).toEqual([]);
+    expect(sheet.pivot).toEqual(STORED);
+    engine.destroy();
+  });
+});

@@ -2,6 +2,7 @@ import type { PivotDefinition } from '../../types/pivot';
 import type { WorkbookEngine } from '../workbookEngine';
 import { sanitizePivot } from '../pivot/pivotDefinition';
 import { CHART_NS } from './chartXml';
+import { ODS_TABLE } from './odsContent';
 import { rewritePackage } from './xlsxFeatures';
 import { escapeXmlText, getXmlAttr } from './xml';
 
@@ -14,9 +15,6 @@ import { escapeXmlText, getXmlAttr } from './xml';
 
 // Not the extension the charts travel in: a list of extensions names each of them once.
 const PIVOT_EXT_URI = '{8E4F2A61-7C3D-4B9E-9A52-3F1D6C0B7E24}';
-
-// A table of the content of an .ods: its opening tag, and its body.
-const TABLE = /<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g;
 
 const decodeEntry = (content: ArrayBuffer | Uint8Array): string =>
   new TextDecoder().decode(content instanceof Uint8Array ? content : new Uint8Array(content));
@@ -123,11 +121,11 @@ export function insertPivotsXlsx(xml: string, definition: PivotDefinition): stri
  * not know. The tables stand in the order of the sheets of the workbook.
  */
 export function insertPivotsOds(content: string, index: number, definition: PivotDefinition): string {
-  const table = [...content.matchAll(TABLE)][index];
+  const table = [...content.matchAll(ODS_TABLE)][index];
   if (!table) return content;
   return (
     content.slice(0, table.index) +
-    `<table:table${table[1]}>${table[2]}${pivotsXml(definition)}</table:table>` +
+    `<table:table${table[1]}>${table[2] ?? ''}${pivotsXml(definition)}</table:table>` +
     content.slice(table.index + table[0].length)
   );
 }

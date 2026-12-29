@@ -8,6 +8,7 @@ import {
 import type { CellRange, DefinedName, ParsedDefinedName, SheetMeta } from '../types/grid';
 import { parseRangeText } from './address';
 import { toCanonicalFormula } from './formulaLocale';
+import { inspectFormula } from './io/formulaSafety';
 import { absolutizeExpression, keyOf, nameProblem, type NameInput, type NameRefusal, usesColumnSpan } from './nameRules';
 import { rewriteSheetReferences } from './sheetNames';
 
@@ -173,7 +174,12 @@ export function prepareName(
   if (usesColumnSpan(expression)) return { refused: 'expression.columns' };
   if (!hf.validateFormula(expression)) return { refused: 'expression.parse' };
   return {
-    name: { name, expression, sheetId: input.sheetId, comment: input.comment?.trim() || undefined },
+    name: {
+      name,
+      expression,
+      sheetId: input.sheetId,
+      comment: typeof input.comment === 'string' ? input.comment.trim() || undefined : undefined,
+    },
   };
 }
 
@@ -199,12 +205,18 @@ export function loadNames(
         renames && renames.size > 0 && trimmed
           ? `=${rewriteSheetReferences(toCanonicalFormula(trimmed.startsWith('=') ? trimmed : `=${trimmed}`).slice(1), renames)}`
           : entry.expression;
+      // A name whose expression would make another program act is not given to the engine: a cell
+      // that reads it would be armed again. The names of cells are held to the same reading.
+      if (!inspectFormula(trimmed.startsWith('=') ? trimmed : `=${trimmed}`).safe) {
+        refused.push(entry.name);
+        continue;
+      }
       const prepared = prepareName(hf, sheets, {
         name: entry.name,
         expression,
         sheetId: sheet?.id,
         contextSheetId: sheet?.id ?? sheets[0]?.id,
-        comment: entry.comment,
+        comment: typeof entry.comment === 'string' ? entry.comment : undefined,
       });
       // The engine keeps an expression it cannot parse as an error and loses the text,
       // so the name is taken out again rather than shown broken.

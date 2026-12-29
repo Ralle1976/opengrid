@@ -123,3 +123,16 @@ describe('isBareSheetName', () => {
     expect(isBareSheetName('Übersicht')).toBe(false);
   });
 });
+
+describe('a sheet whose name stands bare in a formula', () => {
+  it('is renamed when spelled in any alphabet or with a digit in front', () => {
+    const renames = new Map([
+      ['Übersicht', 'Summary'],
+      ['2025', 'FY25'],
+    ]);
+    expect(rewriteSheetReferences('Übersicht!A1 + 2025!B1', renames)).toBe('Summary!A1 + FY25!B1');
+    // The quoted spelling of the same names follows, and a text that looks like a reference stays.
+    expect(rewriteSheetReferences("'2025'!B1 + Übersicht!A1", renames)).toBe("'FY25'!B1 + Summary!A1");
+    expect(rewriteSheetReferences('"Übersicht!A1"', renames)).toBe('"Übersicht!A1"');
+  });
+});

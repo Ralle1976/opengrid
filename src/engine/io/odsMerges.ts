@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import type { MergeRect } from '../../types/grid';
 import type { WorkbookEngine } from '../workbookEngine';
+import { ODS_TABLE } from './odsContent';
 import { getXmlAttr } from './xml';
 
 /**
@@ -25,11 +26,11 @@ export function injectOdsMerges(
     const sheetsMeta = engine.getSheets();
     let sheetIdx = 0;
     let changed = false;
-    xml = xml.replace(/<table:table\b([^>]*)>([\s\S]*?)<\/table:table>/g, (full, tAttrs, tBody) => {
+    xml = xml.replace(ODS_TABLE, (full, tAttrs, tBody?: string) => {
       const meta = sheetsMeta[sheetIdx++];
       if (!meta || meta.merges.length === 0) return full;
-      const rebuilt = rebuildTableBody(String(tBody), meta.merges);
-      if (rebuilt === String(tBody)) return full;
+      const rebuilt = rebuildTableBody(tBody ?? '', meta.merges);
+      if (rebuilt === (tBody ?? '')) return full;
       changed = true;
       return `<table:table${String(tAttrs)}>${rebuilt}</table:table>`;
     });

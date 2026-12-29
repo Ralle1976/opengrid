@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import type { WorkbookEngine } from '../workbookEngine';
 import { a1ToOdfFormula, a1ToOdfRange, sheetInOdfAddress } from './odsFormula';
 import { fileNames, fileSheets, type FileDefinedName } from './fileNames';
+import { ODS_TABLE } from './odsContent';
 import { escapeXmlText, getXmlAttr } from './xml';
 import { inspectFormula } from './formulaSafety';
 
@@ -15,9 +16,6 @@ import { inspectFormula } from './formulaSafety';
 // The namespace the charts of this app travel in; a comment of a name travels there too,
 // as the format has no place for it.
 const NAMESPACE = 'https://opengrid.app/ns/1.0';
-// A table as a whole: its opening tag, and its body unless it closed with the opening tag.
-// The rows and columns of a table are tags of their own, and are not counted as tables.
-const TABLE = /<table:table(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table>)/g;
 // Where the names of the workbook stand: before the ranges of the filters, or at the end.
 const SPREADSHEET_END = /<table:database-ranges\b|<\/office:spreadsheet>/;
 const SHEET_REFERENCE = /(?:'((?:[^']|'')*)'|([A-Za-z_][A-Za-z0-9_]*))!/;
@@ -98,7 +96,7 @@ export function injectOdsNames(
     if (!contentEntry?.content) return bytes;
     let content = decodeEntry(contentEntry.content);
 
-    const tables = [...content.matchAll(TABLE)];
+    const tables = [...content.matchAll(ODS_TABLE)];
     const { finalNames } = fileSheets(sheetNames);
     // The tables of the package stand in the order of the sheets of the workbook. The package
     // may spell a sheet by another name than the workbook does; its name is the one an address names.

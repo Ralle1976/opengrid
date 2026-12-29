@@ -51,17 +51,35 @@ export async function idbDatabaseNames(idb: IDBFactory): Promise<string[] | null
  *
  * A deletion that another connection holds up is not a deletion: the request
  * waits for that connection to close and then goes through. The promise ends
- * when the database is really gone.
+ * when the database is really gone, or - when another tab holds it open - when
+ * its entries have gone out from under that tab; the empty database follows
+ * once the last connection closes.
  */
-export function deleteSessionDb(idb: IDBFactory, dbName: string): Promise<void> {
+export function deleteSessionDb(idb: IDBFactory, dbName: string, storeName: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const req = idb.deleteDatabase(dbName);
     req.onsuccess = () => resolve();
     req.onerror = () => reject(req.error ?? new Error('Failed to delete IndexedDB database'));
-    // The request stays pending while a connection holds it up: it goes through
-    // as soon as that connection closes.
-    req.onblocked = () => undefined;
+    req.onblocked = () => {
+      void clearStore(idb, dbName, storeName).then(resolve, reject);
+    };
   });
+}
+
+/** Empties the one store of the database while other connections still hold it open. */
+async function clearStore(idb: IDBFactory, dbName: string, storeName: string): Promise<void> {
+  const db = await openSessionDb(idb, dbName, storeName);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('IndexedDB clear failed'));
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB clear failed'));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function idbGet<T>(
@@ -129,7 +147,7 @@ export async function idbDelete(
  * Opens an existing database without creating an empty one if it does not exist yet.
  * Aborting the initial upgrade transaction prevents IndexedDB from persisting a brand-new DB.
  */
-function openExistingSessionDb(idb: IDBFactory, dbName: string): Promise<IDBDatabase | null> {
+function openExistingSessionDb(idb: IDBFactory, dbName: string, storeName: string): Promise<IDBDatabase | null> {
   return new Promise((resolve, reject) => {
     let created = false;
     const req = idb.open(dbName);
@@ -146,7 +164,7 @@ function openExistingSessionDb(idb: IDBFactory, dbName: string): Promise<IDBData
       db.onversionchange = () => db.close();
       if (created) {
         db.close();
-        void deleteSessionDb(idb, dbName).catch(() => undefined);
+        void deleteSessionDb(idb, dbName, storeName).catch(() => undefined);
         resolve(null);
         return;
       }
@@ -181,7 +199,7 @@ export async function idbDeleteEntry(
     await idbDelete(idb, dbName, storeName, key);
     return;
   }
-  const db = await openExistingSessionDb(idb, dbName);
+  const db = await openExistingSessionDb(idb, dbName, storeName);
   if (!db) return;
   try {
     if (!db.objectStoreNames.contains(storeName)) return;

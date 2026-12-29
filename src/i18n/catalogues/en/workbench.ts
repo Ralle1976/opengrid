@@ -46,6 +46,7 @@ export const workbenchEn = {
   'tabs.aria': 'Workbook sheets',
   'tabs.add': 'Add sheet',
   'tabs.deleteAria': 'Delete {name}',
+  'tabs.renameAria': 'Rename sheet {name}',
   'telemetry.aria': 'Selection statistics',
   'status.ready': 'Ready',
   'telemetry.count': 'Count',

@@ -191,6 +191,7 @@ export function useWorkbookController(options: UseWorkbookControllerOptions) {
     syncFormulaBar,
     changed,
     refreshFormulaBar: (addr) => syncFormulaBar(activeSheetIndex, addr),
+    report,
   });
 
   const sheetTools = useSheetTools({

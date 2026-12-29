@@ -40,6 +40,24 @@ export function rawInputOf(
   return valueTextOf(hf, address);
 }
 
+/**
+ * The cell's content for a fill or a replacement, which write back what they read: a text
+ * literal keeps the apostrophe the engine stores it with, so `'=1+1` does not become a formula
+ * and `'00123` not a number on the way back.
+ */
+export function literalInputOf(
+  hf: HyperFormula,
+  sheets: SheetMeta[],
+  sheetIndex: number,
+  row: number,
+  col: number
+): string {
+  const address = { sheet: sheetIdOf(hf, sheets, sheetIndex), row, col };
+  const raw = rawInputOf(hf, sheets, sheetIndex, row, col);
+  const serialized = hf.getCellSerialized(address);
+  return typeof serialized === 'string' && serialized.startsWith("'") && !raw.startsWith("'") ? `'${raw}` : raw;
+}
+
 /** The cell's content as the interface shows it. */
 export function displayInputOf(
   hf: HyperFormula,

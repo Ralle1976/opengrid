@@ -170,20 +170,23 @@ function rewriteFormula(
     if (!landing && !lastLanding) continue;
     const firstSpan = spanOfRef(ref);
     const lastSpan = spanOfRef(last);
-    const newFirst = landing ? landingPrefix + tokenAt(landing, parts) : ref.text;
-    const newLast = lastLanding ? landingPrefix + tokenAt(lastLanding, lastParts!) : last.text;
     // Endpoints that cross through the rewrite are read smaller address first.
     const a = landing ?? cell;
     const b = lastLanding ?? lastCell;
-    if (a.row > b.row || (a.row === b.row && a.col > b.col)) {
-      rewritten[i] = { ...firstSpan, text: newLast };
-      rewritten[i + 1] = { ...lastSpan, text: newFirst };
-      changed = true;
-      i += 1;
-      continue;
-    }
-    rewritten[i] = { ...firstSpan, text: newFirst };
-    rewritten[i + 1] = { ...lastSpan, text: newLast };
+    const crossed = a.row > b.row || (a.row === b.row && a.col > b.col);
+    const left = crossed ? b : a;
+    const right = crossed ? a : b;
+    const leftLanding = crossed ? lastLanding : landing;
+    const leftParts = crossed ? lastParts! : parts;
+    const rightParts = crossed ? parts : lastParts!;
+    // A range names its sheet in front of its first endpoint only: the sheet that endpoint
+    // stands on now - the one it landed on, or the one the range named before the move.
+    const prefix = leftLanding ? landingPrefix : formula.slice(firstSpan.start, ref.start);
+    rewritten[i] = {
+      start: firstSpan.start,
+      end: lastSpan.end,
+      text: `${prefix}${tokenAt(left, leftParts)}:${tokenAt(right, rightParts)}`,
+    };
     changed = true;
     i += 1;
   }

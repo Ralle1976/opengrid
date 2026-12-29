@@ -8,6 +8,7 @@ import {
   cfRuleXml,
   countDxfs,
   dxfXml,
+  expandSheetData,
   hideXlsxCols,
   hideXlsxRows,
   insertConditionalFormats,
@@ -93,7 +94,8 @@ export function injectXlsxAutoFilter(
         } else if (/<autoFilter\b[^>]*>/.test(patched)) {
           patched = patched.replace(/<autoFilter\b[^>]*>[\s\S]*?<\/autoFilter>/, () => element);
         } else {
-          patched = patched.replace('</sheetData>', () => `</sheetData>${element}`);
+          // A sheet without cells closes its `sheetData` in the opening tag, which is opened here first.
+          patched = expandSheetData(patched).replace('</sheetData>', () => `</sheetData>${element}`);
         }
         // The filter is on, so the sheet says so.
         if (!/<sheetPr\b/.test(patched)) {

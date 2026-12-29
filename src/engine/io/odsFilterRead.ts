@@ -76,7 +76,7 @@ export function parseOdsAutoFilter(contentXml: string): Map<string, AutoFilter> 
         );
         raw.push({
           field,
-          op: decodeXmlEntities(getXmlAttr(condition[1], 'table:operator') ?? ''),
+          op: getXmlAttr(condition[1], 'table:operator') ?? '',
           value: getXmlAttr(condition[1], 'table:value'),
           items,
           inOr,
@@ -107,7 +107,7 @@ export function parseOdsAutoFilter(contentXml: string): Map<string, AutoFilter> 
             conditions.length = 0;
             break;
           }
-          conditions.push({ op, value: decodeXmlEntities(entry.value ?? '') });
+          conditions.push({ op, value: entry.value ?? '' });
         }
         if (conditions.length > 0) {
           const joinedByOr = comparable.length >= 2 && comparable.every((entry) => entry.inOr);
