@@ -73,7 +73,23 @@ describe('what a formula would make another program do (G2-12)', () => {
     expect(inspectFormula('="a_x007c_b"')).toEqual({ safe: true });
   });
 
-  it.each(['EXEC', 'CALL', 'REGISTER', 'REGISTER.ID', 'HALT', 'EVALUATE'])('reads the macro function %s', (name) => {
+  it.each([
+    'EXEC',
+    'CALL',
+    'REGISTER',
+    'REGISTER.ID',
+    'HALT',
+    'EVALUATE',
+    'FILE.DELETE',
+    'SEND.MAIL',
+    'OPEN.LINKS',
+    'RUN',
+    'ON.TIME',
+    'FORMULA',
+    'SET.VALUE',
+    'POKE',
+    'WAIT',
+  ])('reads the macro function %s', (name) => {
     expect(inspectFormula(`=1+${name.toLowerCase()}(A1)`)).toEqual(unsafe('macro4', 3));
   });
 
@@ -88,8 +104,62 @@ describe('what a formula would make another program do (G2-12)', () => {
     'IMPORTRANGE',
     'FILTERXML',
     'IMAGE',
+    'STOCKHISTORY',
   ])('reads the network function %s', (name) => {
     expect(inspectFormula(`=${name}("x")`)).toEqual(unsafe('network', 1));
+  });
+
+  // A file of a newer version, or of another program, writes a function with a prefix and reads
+  // what stands behind it: `_xlfn.FILE.DELETE` is `FILE.DELETE`. No prefix hides a name.
+  it.each([
+    'EXEC',
+    'CALL',
+    'REGISTER',
+    'REGISTER.ID',
+    'HALT',
+    'EVALUATE',
+    'FILE.DELETE',
+    'SEND.MAIL',
+    'OPEN.LINKS',
+    'RUN',
+    'ON.TIME',
+    'FORMULA',
+    'SET.VALUE',
+    'POKE',
+    'WAIT',
+  ])('reads the macro function %s behind the prefix of a newer file', (name) => {
+    const verdict = inspectFormula(`=_xlfn.${name}(A1)`);
+    expect(verdict.safe).toBe(false);
+    expect(verdict).toEqual(unsafe('macro4', 1));
+  });
+
+  it.each([
+    'HYPERLINK',
+    'WEBSERVICE',
+    'RTD',
+    'IMPORTDATA',
+    'IMPORTXML',
+    'IMPORTHTML',
+    'IMPORTFEED',
+    'IMPORTRANGE',
+    'FILTERXML',
+    'IMAGE',
+    'STOCKHISTORY',
+  ])('reads the network function %s behind the prefix of a newer file', (name) => {
+    const verdict = inspectFormula(`=_xlfn.${name}("x")`);
+    expect(verdict.safe).toBe(false);
+    expect(verdict).toEqual(unsafe('network', 1));
+  });
+
+  it.each(['_xlws.', '_xludf.', 'org.openoffice.', 'com.microsoft.', '_xlfn._xlws.'])(
+    'reads a dotted macro function behind the prefix %s',
+    (prefix) => {
+      expect(inspectFormula(`=${prefix}FILE.DELETE("x")`)).toEqual(unsafe('macro4', 1));
+    }
+  );
+
+  it('reads a DDE function behind the prefix of a newer file', () => {
+    expect(inspectFormula('=_xlfn.DDE("cmd","/C calc","A0")')).toEqual(unsafe('dde', 1));
   });
 
   it('names the construct that comes first', () => {

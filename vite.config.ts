@@ -4,6 +4,20 @@ import { readBuildMeta } from './buildMeta';
 
 const buildMeta = readBuildMeta();
 
+/**
+ * The policy of the page is for the bundle that ships. The dev server injects a script of its
+ * own into the page, which `script-src 'self'` refuses, so it is left out while serving.
+ */
+function dropPolicyInDev(): Plugin {
+  return {
+    name: 'opengrid-drop-policy-in-dev',
+    apply: 'serve',
+    transformIndexHtml(html) {
+      return html.replace(/[ \t]*<meta http-equiv="Content-Security-Policy"[^>]*>\r?\n/, '');
+    },
+  };
+}
+
 function emitBuildMeta(): Plugin {
   return {
     name: 'opengrid-emit-build-meta',
@@ -27,7 +41,7 @@ function emitBuildMeta(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), emitBuildMeta()],
+  plugins: [react(), dropPolicyInDev(), emitBuildMeta()],
   // The import worker is a module worker, so the build has to leave it in module shape.
   worker: { format: 'es' },
   define: {

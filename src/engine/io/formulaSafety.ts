@@ -17,7 +17,23 @@ export interface FormulaTravel {
 }
 
 // The functions of Excel's macro sheets. A file can still carry them, and Excel still runs them.
-const MACRO_FUNCTIONS = new Set(['EXEC', 'CALL', 'REGISTER', 'REGISTER.ID', 'HALT', 'EVALUATE']);
+const MACRO_FUNCTIONS = new Set([
+  'EXEC',
+  'CALL',
+  'REGISTER',
+  'REGISTER.ID',
+  'HALT',
+  'EVALUATE',
+  'FILE.DELETE',
+  'SEND.MAIL',
+  'OPEN.LINKS',
+  'RUN',
+  'ON.TIME',
+  'FORMULA',
+  'SET.VALUE',
+  'POKE',
+  'WAIT',
+]);
 // The functions that fetch, or run, from the network the moment a spreadsheet opens the file.
 const NETWORK_FUNCTIONS = new Set([
   'HYPERLINK',
@@ -30,9 +46,14 @@ const NETWORK_FUNCTIONS = new Set([
   'IMPORTRANGE',
   'FILTERXML',
   'IMAGE',
+  'STOCKHISTORY',
 ]);
 // The program of the text document spells a DDE call as a function: `DDE("cmd";"/C calc";"A0")`.
 const DDE_FUNCTIONS = new Set(['DDE']);
+
+// The prefixes a spreadsheet program writes in front of a function name — `_xlfn.` for one too new
+// for the file's version, `org.openoffice.` and `com.microsoft.` for one of its own — once or several times over.
+const FUNCTION_PREFIX = /^(?:_XLFN\.|_XLWS\.|_XLUDF\.|ORG\.OPENOFFICE\.|COM\.MICROSOFT\.)+/;
 
 // A character XML does not hold is written as `_xHHHH_`, and read back as that character whatever stands
 // around it — so a pipe, a bracket or a line break can hide in such a run. Excel reads the formulas of its files so.
@@ -80,11 +101,13 @@ function isBlank(code: number): boolean {
 }
 
 function riskOf(name: string): FormulaRisk | undefined {
-  // A function too new for a file's version is written with a prefix: `_xlfn.WEBSERVICE` is `WEBSERVICE`.
+  // A function too new for a file's version, or one another program adds, is written with a
+  // prefix: `_xlfn.WEBSERVICE` is `WEBSERVICE`, and `_xlfn.FILE.DELETE` is `FILE.DELETE`.
   const bare = name.slice(name.lastIndexOf('.') + 1);
-  if (DDE_FUNCTIONS.has(name) || DDE_FUNCTIONS.has(bare)) return 'dde';
-  if (MACRO_FUNCTIONS.has(name) || MACRO_FUNCTIONS.has(bare)) return 'macro4';
-  if (NETWORK_FUNCTIONS.has(name) || NETWORK_FUNCTIONS.has(bare)) return 'network';
+  const names = [name, bare, name.replace(FUNCTION_PREFIX, '')];
+  if (names.some((spelled) => DDE_FUNCTIONS.has(spelled))) return 'dde';
+  if (names.some((spelled) => MACRO_FUNCTIONS.has(spelled))) return 'macro4';
+  if (names.some((spelled) => NETWORK_FUNCTIONS.has(spelled))) return 'network';
   return undefined;
 }
 

@@ -35,7 +35,7 @@ The risks are denial of service in the tab (a hang, exhausted memory), losing th
 | `Referrer-Policy` | `no-referrer` |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
 
-The policy is set by the web server; the `index.html` in this repository carries no CSP of its own, so a page served elsewhere starts without one. The widths the app uses: inline style attributes (the grid, like most React pages, writes them directly on the elements) need `style-src 'unsafe-inline'`, and the favicon in `index.html` is a `data:` URL, so `img-src` takes `data:` and `blob:`. The `build-meta.json` beside the page names the commit the bundle was built from; the status bar shows the same badge.
+The policy is sent by the web server, and `index.html` carries the same policy in a `<meta>` element, so a page served elsewhere does not start without one. `frame-ancestors` stands in the server header alone: a `<meta>` element cannot hold it, and a browser complains about one that tries. The widths the app uses: inline style attributes (the grid, like most React pages, writes them directly on the elements) need `style-src 'unsafe-inline'`, and the favicon in `index.html` is a `data:` URL, so `img-src` takes `data:` and `blob:`. The `build-meta.json` beside the page names the commit the bundle was built from; the status bar shows the same badge.
 
 Storage on the demo follows the privacy gate below: with the "Keep local copy" switch off — its state at every start — nothing of a workbook is written to the browser's storage, and the "Delete all" button removes the open workbook and everything the browser keeps of it.
 
