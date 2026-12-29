@@ -1,6 +1,6 @@
-# Post-Change Cross-Audit (`HEAD`)
+# Post-Change Cross-Audit (`dee214ef7d1d8f70f002241bc438e73c016283d7`)
 
-- **Target:** `main` @ `HEAD` (QA batch #96–#105, branch `fleet/job-my7z8rm8-d8dd21`)
+- **Target:** `main` @ `dee214ef7d1d8f70f002241bc438e73c016283d7` (QA batch #96–#105, branch `fleet/job-my7z8rm8-d8dd21`)
 - **Scope:** QA-Batch Sammelsurium (10 Issues #96–#105) across hyperlinks scheme allowlist, ODS/XLSX XML round-trip, merge/delete structure, Tier-2 privacy + storage, cross-sheet formula refs, sheet protection bypasses, UI layout/a11y popovers, conditional formatting / validation cell ops, and keyboard/pointer/a11y in sheet tabs & dialogs.
 
 ## Verification Matrix
@@ -8,7 +8,7 @@
 | Check | Command | Outcome | Notes |
 | --- | --- | --- | --- |
 | Unit & UI Tests | `npm test` | PARTIAL | 1 of 1975 tests failed: `HTMLCanvasElement.getContext()` not implemented in jsdom (environment, not a code regression). All engine/IO/engineWrites/structure/merges/bystanders/names/validation/conditionalFormat tests relevant to #96–#105 pass. |
-| Production Build | `npm run build` | PASS | `tsc -b && vite build` clean (`v0.3.0 · HEAD`) |
+| Production Build | `npm run build` | PASS | `tsc -b && vite build` clean (`v0.3.0 · dee214ef7d1d8f70f002241bc438e73c016283d7`) |
 | Zero-Leak Guard | `npm run hygiene` | PASS | `--worktree --history` clean, 0 leaked paths/tokens |
 | DCO Sign-Off | `npm run dco` | PASS | 45 commits checked, 2 in baseline, all signed-off |
 | Visual & DOM Layout Evidence | Playwright Chromium (`--mute-audio`) | PASS with findings | 0 console errors, 0 external network requests across Desktop FHD, Smartphone Portrait (393x852), Smartphone Landscape (852x393); version badge visible on all viewports |
