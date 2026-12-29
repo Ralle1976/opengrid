@@ -30,11 +30,13 @@ import { metadataExtent, sanitizeColWidths, sanitizeStyles } from './workbookSan
 
 export { sanitizeColWidths, sanitizeStyles };
 
-/** What loading leaves behind: an engine that holds the sheets and the names, and the names it could not take. */
+/** What loading leaves behind: an engine that holds the sheets and the names, the names it could not take, and the cells it kept as text. */
 export interface LoadedEngine {
   hf: HyperFormula;
   sheets: SheetMeta[];
   refusedNames: string[];
+  /** How many cells that were formulas until now are kept as text, because the formula reaches out of the workbook. */
+  keptCells: number;
 }
 
 const MAX_GRID = { rows: MAX_ROWS, cols: MAX_COLUMNS };
@@ -48,11 +50,11 @@ export function buildWorkbook(source: ParsedSheetData[], definedNames: ParsedDef
   const hf = HyperFormula.buildEmpty({ licenseKey: 'gpl-v3', precisionRounding: 14 });
   try {
     const { renames } = planSheetNames(source);
-    const sheets = fillWorkbook(hf, source);
+    const { sheets, keptCells } = fillWorkbook(hf, source);
     const refusedNames = loadNames(hf, sheets, definedNames, renames);
     // Loading is the first entry of the new history; undoing it would empty every sheet.
     hf.clearUndoStack();
-    return { hf, sheets, refusedNames };
+    return { hf, sheets, refusedNames, keptCells };
   } catch (error) {
     // Only half filled, so the engine is dropped.
     hf.destroy();
@@ -91,7 +93,11 @@ function planSheetNames(source: ParsedSheetData[]): { names: string[]; renames: 
 }
 
 /** Fills a fresh formula engine from the given sheets; throws before returning anything unusable. */
-export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): SheetMeta[] {
+export function fillWorkbook(
+  hf: HyperFormula,
+  source: ParsedSheetData[]
+): Pick<LoadedEngine, 'sheets' | 'keptCells'> {
+  let keptCells = 0;
   if (source.length > MAX_SHEETS) {
     throw new Error(
       `The workbook has ${source.length} sheets, which is more than the ${MAX_SHEETS} sheets supported.`
@@ -101,7 +107,7 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
   const { names, renames } = planSheetNames(source);
   const stamp = Date.now();
 
-  return source.map((sheetData, index) => {
+  const sheets = source.map((sheetData, index) => {
     const name = names[index];
     if (!sheetData || !Array.isArray(sheetData.data) || sheetData.data.some((row) => !Array.isArray(row))) {
       throw new Error(`Sheet "${name}" is not a table of rows and columns.`);
@@ -131,9 +137,12 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
         sheetData.data.map((row, r) =>
           row.map((cell, c) => {
             const key = styleKey(r, c);
-            const isUnsafe =
-              unsafeCellSet.has(key) ||
-              (typeof cell === 'string' && cell.startsWith('=') && !inspectFormula(cell).safe);
+            const reachesOut =
+              typeof cell === 'string' && cell.startsWith('=') && !inspectFormula(cell).safe;
+            const isUnsafe = unsafeCellSet.has(key) || reachesOut;
+            // A formula that was one until now is text from here on, and the start says so; a cell a file
+            // brought as text was said of when the file opened.
+            if (reachesOut && !unsafeCellSet.has(key) && !textCellSet.has(key)) keptCells += 1;
             const keepText =
               !isUnsafe &&
               (textCellSet.has(key) || sheetData.styles?.[key]?.formatCode === '@');
@@ -215,4 +224,5 @@ export function fillWorkbook(hf: HyperFormula, source: ParsedSheetData[]): Sheet
       ...(sheetData.hidden ? { hidden: sheetData.hidden } : {}),
     };
   });
+  return { sheets, keptCells };
 }

@@ -6,6 +6,14 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Fixed — QA Audit Batch 11 (#94, #95)
+
+- **C2 external-reference screening (`C2`):** `inspectFormula` reads a quoted sheet name to the quote that stands alone (a quote written twice no longer ends it), and a blank in front of the `!` or the `#` of a link, behind a literal or behind a bracket, no longer hides the link — on import, on export and in the screening of names and validation formulas (#95).
+- **Reload notice for kept formulas (`AT-67`):** a formula typed into the grid that reaches out of the workbook comes back as text when a kept copy opens, as before; the start now says how many cells it kept that way — in the language of the interface, from the copy read at once and from the newer one the browser held — for as long as the saved copy holds them as formulas; a copy written after a change holds them as text, and the start over it is quiet (#94).
+- **Rules and filters past the grid (`K1`):** a validation rule, a conditional rule or an auto-filter that lies past the sheet altogether is left out where a file or a saved copy brings it, instead of being moved to the sheet's last row — which stretched a one-row sheet to the whole grid (#94).
+- **ODS validation export (`AT-74`):** rows behind the same marks are written as one band the format repeats, so rules over whole columns reach the last row however many columns they cover; the cap of 100,000 marked cells, which stopped fifteen whole-column rules at row 6667, is gone (#94).
+- **Auto-filter readers (`AT-36`):** a `<filterColumn>` that closes itself and an `.ods` database range that closes itself are no longer read as the opening of the column or the sheet behind them (#94).
+
 ### Fixed — QA Audit Batch 10 (#90–#93)
 
 - **Kept session reload text-literal & C2 formula guard (`C2`):** `snapshotOfWorkbook` persists explicit text-literal cells (`textCells`) extracted via `extractTextCellsOf`, and `fillWorkbook` adds defense-in-depth `inspectFormula` neutralization so C2-neutralized unsafe formulas and user-entered literal `'=...'` text stay text across browser reloads and subsequent exports (#90).

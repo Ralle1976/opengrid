@@ -131,6 +131,8 @@ export function useWorkbookDocument(options: UseWorkbookDocumentOptions) {
     setTitle: setDocTitle,
     report,
     dismissNotice,
+    showNotice: show,
+    t,
   });
 
   const {

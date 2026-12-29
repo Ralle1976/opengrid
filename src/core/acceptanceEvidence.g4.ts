@@ -10,6 +10,7 @@ export const G4_EVIDENCE: Record<string, AcceptanceEntry> = {
       '/src/engine/validation.test.ts',
       '/src/engine/io/xlsxValidation.ts',
       '/src/engine/io/odsValidation.ts',
+      '/src/engine/io/odsValidationRoundtrip.test.ts',
       '/src/engine/io/validationFormat.ts',
       '/src/components/ValidationDialog.tsx',
       '/src/components/ValidationRuleEditor.tsx',

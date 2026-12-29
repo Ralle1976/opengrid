@@ -61,12 +61,12 @@ Storage on the demo follows the privacy gate below: with the "Keep local copy" s
 - CSV export neutralises formula injection: any formatted cell display starting with `=`, `+`, `@`, tab, carriage return or newline — also after leading spaces, including numeric cells with custom number formats — is written with a leading apostrophe. Leading `-` is likewise neutralised unless the underlying value is a number formatted as a strictly safe negative number, currency, percentage or scientific value (K6).
 - Sheet names are validated on rename and made valid and unique, 31 characters at most, on import and export, so no format's writer receives a name it cannot store, and XML-significant characters in sheet addresses are escaped in exported packages (K7, K8).
 - ODS export declares every column once with a style that is defined, and decodes XML entities exactly once (K9, K10, M1).
-- Data validation formulas (list sources and bounds), cell formulas, defined names and conditional formatting rules are screened by the C2 formula safety guard on import, session restore and export; ODS repeat counts are bounded against `MAX_ROWS`, `MAX_COLUMNS` and `MAX_CELLS`.
+- Data validation formulas (list sources and bounds), cell formulas, defined names and conditional formatting rules are screened by the C2 formula safety guard on import, session restore and export — a quote written twice in the name of a sheet and a blank in front of the `!` or the `#` of a link do not hide the link (#95); ODS repeat counts are bounded against `MAX_ROWS`, `MAX_COLUMNS` and `MAX_CELLS`.
 
 ### Session data
 
 - The workbook is stored only in the browser's own storage, and only after the first change. Nothing is written before the user changes something, so a stored workbook that cannot be opened is not overwritten by merely looking at the sample one.
-- Saved snapshots preserve explicit text-literal cells (`textCells`), and `fillWorkbook` screens cell formulas through `inspectFormula` on restore so C2-neutralized formulas and literal `'=...'` text cannot re-arm across browser reloads.
+- Saved snapshots preserve explicit text-literal cells (`textCells`), and `fillWorkbook` screens cell formulas through `inspectFormula` on restore so C2-neutralized formulas and literal `'=...'` text cannot re-arm across browser reloads. A formula typed into the grid that reaches out of the workbook comes back as text as well, and the start says how many cells it kept as text, for as long as the saved copy holds them as formulas (#94).
 
 ### Dependencies
 

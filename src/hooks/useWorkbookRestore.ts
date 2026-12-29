@@ -2,6 +2,7 @@ import { useEffect, type MutableRefObject } from 'react';
 import { currentWipeGeneration, isKeepEnabled } from '../core/keepSetting';
 import type { LocalSessionStore, WorkbookSnapshot } from '../core/sessionStore';
 import type { WorkbookEngine } from '../engine/workbookEngine';
+import { restoreSaid, type FileTexts } from './fileMessages';
 import { refusalReason } from './useNotice';
 import { restoreSnapshot, type WorkbookStart, type WorkbookView } from './sessionRestore';
 import { useWorkbookSession } from './useWorkbookSession';
@@ -24,6 +25,9 @@ interface UseWorkbookRestoreOptions {
   report: (error: unknown) => void;
   /** Takes the notice of the start off the screen. */
   dismissNotice: () => void;
+  /** Says what the copy that was opened held as formulas that reach out of the workbook. */
+  showNotice: (text: string) => void;
+  t: FileTexts;
 }
 
 /**
@@ -54,8 +58,13 @@ export function useWorkbookRestore(options: UseWorkbookRestoreOptions) {
       if (start.savedSession && loaded.updatedAt <= start.savedSession.updatedAt) return;
       try {
         options.setTitle(loaded.title);
-        options.showView(restoreSnapshot(engine, loaded.payload));
+        const view = restoreSnapshot(engine, loaded.payload);
+        options.showView(view);
         options.dismissNotice();
+        // What was said spoke of the workbook that was open; a formula the copy held and the load kept
+        // as text is said of the one that is open now.
+        const said = restoreSaid(view.keptCells, options.t);
+        if (said) options.showNotice(said);
       } catch (error) {
         options.report(
           `A newer saved copy of the workbook could not be opened: ${refusalReason(error)} The workbook that is open now stays as it is.`

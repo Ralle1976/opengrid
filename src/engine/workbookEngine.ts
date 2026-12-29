@@ -23,7 +23,7 @@ import {
 } from './sort';
 import { headerLinesOfRegion } from './sortStructure';
 import { forceNames, readNames } from './names';
-import { buildWorkbook } from './workbookLoad';
+import { buildWorkbook, type LoadedEngine } from './workbookLoad';
 import { Workbook } from './workbook';
 import { WorkbookNames } from './workbookNames';
 import { EngineSheets, type SheetHost } from './engineSheets';
@@ -117,19 +117,20 @@ export class WorkbookEngine extends Workbook {
 
   /**
    * Replaces the whole workbook, names and all. A sheet that is refused leaves the open
-   * workbook as it was; a name the engine cannot make sense of is left out and told apart.
+   * workbook as it was; a name the engine cannot make sense of is left out and told apart, and
+   * so is how many cells are kept as text because their formulas reach out of the workbook.
    */
   public loadWorkbook(
     parsedSheets: ParsedSheetData[],
     definedNames: ParsedDefinedName[] = []
-  ): { sheets: SheetMeta[]; refusedNames: string[] } {
+  ): Pick<LoadedEngine, 'sheets' | 'refusedNames' | 'keptCells'> {
     const source = parsedSheets.length > 0 ? parsedSheets : [{ name: 'Sheet1', data: [] }];
     const next = buildWorkbook(source, definedNames);
     this.hf.destroy();
     this.hf = next.hf;
     this.book.setAll(next.sheets);
     this.history.clear();
-    return { sheets: this.getSheets(), refusedNames: next.refusedNames };
+    return { sheets: this.getSheets(), refusedNames: next.refusedNames, keptCells: next.keptCells };
   }
 
   public loadSampleLedger(): SheetMeta[] {

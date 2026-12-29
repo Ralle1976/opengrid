@@ -17,6 +17,7 @@ import {
   snapshotOfWorkbook,
   type WorkbookStart,
 } from './sessionRestore';
+import { restoreSaid, type FileTexts } from './fileMessages';
 import { useNotice } from './useNotice';
 
 /**
@@ -25,7 +26,7 @@ import { useNotice } from './useNotice';
  * counts the changes, and the small actions every part of the workbench shares — a change
  * to announce, a cell to select, the formula bar to keep in step.
  */
-export function useWorkbookState(locale: Locale) {
+export function useWorkbookState(locale: Locale, t: FileTexts) {
   const bootRef = useRef<
     { sessionStore: LocalSessionStore<WorkbookSnapshot>; start: WorkbookStart } | undefined
   >(undefined);
@@ -37,7 +38,10 @@ export function useWorkbookState(locale: Locale) {
   const { sessionStore, start } = bootRef.current;
   const { engine } = start;
 
-  const { notice, show, confirm, report, dismissDone, dismiss: dismissNotice } = useNotice(start.notice);
+  // A refusal of the start speaks first; then what the saved copy held as formulas that are text now.
+  const { notice, show, confirm, report, dismissDone, dismiss: dismissNotice } = useNotice(
+    start.notice ?? restoreSaid(start.view.keptCells, t)
+  );
 
   const [docTitle, setDocTitle] = useState(start.title);
   const [sheets, setSheets] = useState<SheetMeta[]>(start.view.sheets);

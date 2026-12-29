@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { WorkbookEngine } from '../workbookEngine';
+import { MAX_ROWS } from '../limits';
 import { buildOdsBytes, parseWorkbookBuffer } from './index';
-import { readZipEntry, toBuffer } from './testFixtures';
+import { injectOdsValidations } from './odsValidation';
+import { patchZipEntry, readZipEntry, toBuffer, workbookBytes } from './testFixtures';
 
 function assertWellFormedXml(xml: string): void {
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
@@ -106,5 +108,57 @@ describe('ODS validation and sparse style round trips (#91, #92)', () => {
     expect(reloaded.styles?.['0:3']).toEqual({ fillColor: '112233' });
     expect(reloaded.styles?.['0:5']).toEqual({ fillColor: 'FFEEAA', bold: true });
     expect(reloaded.styles?.['0:2']).toBeUndefined();
+  });
+
+  it('writes whole-column rules to the last row, however many columns they cover, and reads them back whole (#94)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets([{ name: 'Sheet1', data: [['Start']] }]);
+    engine.setValidations(
+      0,
+      Array.from({ length: 15 }, (_, col) => ({
+        minRow: 0,
+        maxRow: MAX_ROWS - 1,
+        minCol: col,
+        maxCol: col,
+        type: 'list',
+        formula1: `opt${col}`,
+      }))
+    );
+    const bytes = buildOdsBytes(engine, ['Sheet1']);
+    engine.destroy();
+
+    const contentXml = readZipEntry(bytes, 'content.xml');
+    assertWellFormedXml(contentXml);
+    // Rows behind the same marks are one band of the format, not one element per row.
+    expect(contentXml.match(/<table:table-row\b/g)).toHaveLength(2);
+    const [reloaded] = parseWorkbookBuffer(toBuffer(bytes), 'fifteen-bands.ods');
+    expect(reloaded.validations).toHaveLength(15);
+    for (const [col, rule] of (reloaded.validations ?? []).entries()) {
+      expect(rule).toMatchObject({ minRow: 0, maxRow: MAX_ROWS - 1, minCol: col, maxCol: col });
+    }
+  });
+
+  it('writes the marked rows of a band the file repeats as one band too, and reads them back as one rectangle (#94)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets([{ name: 'Data', data: [['Head']] }]);
+    engine.setValidations(0, [{ minRow: 0, maxRow: 6, minCol: 0, maxCol: 0, type: 'list', formula1: 'Yes,No' }]);
+    // Six equal empty rows behind the first, the way the program of the text document writes the rows a sheet does not use.
+    const band = '<table:table-row table:number-rows-repeated="6"><table:table-cell/></table:table-row>';
+    const bytes = patchZipEntry(workbookBytes('ods', [['Data', [['Head']]]]), 'content.xml', (xml) =>
+      xml.replace(/<table:table-row\b[^>]*>[\s\S]*?<\/table:table-row>/, (row) => row + band)
+    );
+
+    const marked = injectOdsValidations(new Uint8Array(toBuffer(bytes)), engine);
+    engine.destroy();
+
+    const contentXml = readZipEntry(marked, 'content.xml');
+    assertWellFormedXml(contentXml);
+    expect(contentXml.match(/<table:table-row\b/g)).toHaveLength(2);
+    expect(contentXml).toContain(
+      '<table:table-row table:number-rows-repeated="6"><table:table-cell table:content-validation-name="og_val1"/></table:table-row>'
+    );
+
+    const [reloaded] = parseWorkbookBuffer(toBuffer(marked), 'repeated-band.ods');
+    expect(reloaded.validations).toMatchObject([{ minRow: 0, maxRow: 6, minCol: 0, maxCol: 0, type: 'list', formula1: 'Yes,No' }]);
   });
 });

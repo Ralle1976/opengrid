@@ -3,7 +3,9 @@
  * proven. The spec ids of docs/G2_BLUEPRINT.md ride along in the document; these are the
  * acceptance ids this wave reserved for them, each entry atomic with its evidence.
  */
-export const G2_EVIDENCE: Record<string, { evidence: string[]; description: string }> = {
+import type { AcceptanceEntry } from './acceptanceEvidence';
+
+export const G2_EVIDENCE: Record<string, AcceptanceEntry> = {
   'AT-57': {
     evidence: ['/src/engine/workbookFreeze.test.ts', '/src/App.freeze.test.tsx'],
     description:
@@ -101,6 +103,10 @@ export const G2_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/scripts/lib/pivotProof.mjs',
       '/scripts/lib/waveObjections.mjs',
     ],
+    markers: {
+      '/src/engine/io/formulaSafety.test.ts': ['(#95)'],
+      '/src/engine/io/formulaGuard.test.ts': ['(#95)'],
+    },
     description:
       'A formula that reaches out of the workbook is written as a text cell, marked in the grid and counted in a notice that stands before the download; a defined name that carries one is left out of the file and named.',
   },
@@ -112,11 +118,17 @@ export const G2_EVIDENCE: Record<string, { evidence: string[]; description: stri
       '/src/engine/io/importGuard.test.ts',
       '/src/engine/nameFiles.test.ts',
       '/src/hooks/fileMessages.test.ts',
+      '/src/engine/sessionReloadBounds.test.ts',
+      '/src/hooks/sessionRestore.notice.test.tsx',
       '/scripts/lib/pivotProof.mjs',
       '/scripts/lib/waveObjections.mjs',
     ],
+    markers: {
+      '/src/engine/sessionReloadBounds.test.ts': ['(#94)'],
+      '/src/hooks/sessionRestore.notice.test.tsx': ['(#94)'],
+    },
     description:
-      'The same constructs arrive from a file as text with the grid marker and a notice that says what was kept, and a defined name that carries one is not taken over.',
+      'The same constructs arrive from a file as text with the grid marker and a notice that says what was kept, a defined name that carries one is not taken over, and a saved copy brings a typed formula back as text with a notice that says how many, for as long as a copy holds them as formulas.',
   },
   'AT-68': {
     evidence: [

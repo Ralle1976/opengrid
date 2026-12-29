@@ -11,6 +11,8 @@ export interface WorkbookView {
   activeSheetIndex: number;
   activeCell: CellAddress;
   selection: CellRange;
+  /** How many cells that were formulas until the load are kept as text now, for their formulas reach out of the workbook. */
+  keptCells?: number;
 }
 
 export type WorkbookCursor = Pick<WorkbookView, 'activeSheetIndex' | 'activeCell' | 'selection'>;
@@ -110,7 +112,8 @@ export function restoreSnapshot(engine: WorkbookEngine, snapshot: WorkbookSnapsh
     throw new Error('The saved workbook has no sheets.');
   }
   const names = Array.isArray(snapshot.definedNames) ? snapshot.definedNames : undefined;
-  const sheets = engine.loadWorkbook(snapshot.sheets, names).sheets;
+  const loaded = engine.loadWorkbook(snapshot.sheets, names);
+  const sheets = loaded.sheets;
   const requested = Math.min(toIndex(snapshot.activeSheetIndex) ?? 0, sheets.length - 1);
   const activeSheetIndex = sheets[requested]?.hidden ? firstVisibleSheetIndex(sheets) : requested;
   const sheet = sheets[activeSheetIndex];
@@ -123,6 +126,8 @@ export function restoreSnapshot(engine: WorkbookEngine, snapshot: WorkbookSnapsh
       start: clampToSheet(toCell(field(snapshot.selection, 'start'), activeCell), sheet),
       end: clampToSheet(toCell(field(snapshot.selection, 'end'), activeCell), sheet),
     },
+    // A formula typed into the grid that reaches out of the workbook comes back as text; the view says how many.
+    ...(loaded.keptCells > 0 ? { keptCells: loaded.keptCells } : {}),
   };
 }
 

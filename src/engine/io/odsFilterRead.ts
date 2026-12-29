@@ -53,7 +53,8 @@ const ODS_TO_OPS: Record<string, FilterCriteriaOperator> = {
  */
 export function parseOdsAutoFilter(contentXml: string): Map<string, AutoFilter> {
   const result = new Map<string, AutoFilter>();
-  const blockRe = /<table:database-range\b([^>]*)>([\s\S]*?)<\/table:database-range>/g;
+  // A range that says nothing of its conditions closes itself; its attributes are not the opening of the range behind it.
+  const blockRe = /<table:database-range\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:database-range>)/g;
   let match: RegExpExecArray | null;
   while ((match = blockRe.exec(contentXml)) !== null) {
     if (getXmlAttr(match[1], 'table:display-filter-buttons') !== 'true') continue;
@@ -84,7 +85,7 @@ export function parseOdsAutoFilter(contentXml: string): Map<string, AutoFilter> 
       }
     };
     // The or-groups first: the conditions they hold count as joined by "or".
-    const orless = match[2].replace(/<table:filter-or\b[^>]*>[\s\S]*?<\/table:filter-or>/g, (group) => {
+    const orless = (match[2] ?? '').replace(/<table:filter-or\b[^>]*>[\s\S]*?<\/table:filter-or>/g, (group) => {
       scan(group, true);
       return '';
     });

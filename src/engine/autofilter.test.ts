@@ -139,5 +139,13 @@ describe('the auto-filter of a sheet', () => {
 
   it('drops a filter that does not fit the sheet', () => {
     expect(sanitizeFilter({ minRow: 4, maxRow: 4, minCol: 0, maxCol: 1, columns: [] }, { rows: 10, cols: 5 })).toBeUndefined();
+    // A filter past the sheet altogether is left out; one that reaches over its edge is cut (#94).
+    expect(sanitizeFilter({ minRow: 0, maxRow: 3, minCol: 9, maxCol: 12, columns: [] }, { rows: 10, cols: 5 })).toBeUndefined();
+    expect(sanitizeFilter({ minRow: 1, maxRow: 3, minCol: 3, maxCol: 12, columns: [] }, { rows: 10, cols: 5 })).toMatchObject({
+      minRow: 1,
+      maxRow: 3,
+      minCol: 3,
+      maxCol: 4,
+    });
   });
 });

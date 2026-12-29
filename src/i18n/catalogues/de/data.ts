@@ -36,6 +36,8 @@ export const dataDe: Record<keyof typeof dataEn, string> = {
   'export.keptOne': '1 Zelle hält eine Formel, die aus der Mappe reicht; sie wurde als Text geschrieben.',
   'export.keptNames': 'Die Namen {names} wurden nicht in die Datei geschrieben, denn was sie vertreten, reicht aus ihr heraus; Formeln, die sie verwenden, zeigen dort #NAME?.',
   'export.keptNamesOne': 'Der Name {names} wurde nicht in die Datei geschrieben, denn was er vertritt, reicht aus ihr heraus; Formeln, die ihn verwenden, zeigen dort #NAME?.',
+  'restore.kept': '{n} Zellen der gesicherten Mappe hielten Formeln, die aus der Mappe herausreichen; sie sind jetzt Text, und eine Formel, die eine davon liest, zeigt diesen Text.',
+  'restore.keptOne': '1 Zelle der gesicherten Mappe hielt eine Formel, die aus der Mappe herausreicht; sie ist jetzt Text, und eine Formel, die sie liest, zeigt diesen Text.',
 
   'names.listAria': 'Definierte Namen',
   'names.listTitle': 'Zu einem Namen gehen, einen Namen definieren oder Namen verwalten',

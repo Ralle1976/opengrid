@@ -95,12 +95,18 @@ function riskOf(name: string): FormulaRisk | undefined {
 function sheetFollows(text: string, at: number): boolean {
   for (; at < text.length; at += 1) {
     const code = text.charCodeAt(at);
+    // A blank is no part of a reference; a reader that passes over it still reads the link.
+    if (isBlank(code)) continue;
     if (code === BANG) return true;
     if (code === SINGLE_QUOTE) {
-      // The name of a sheet is quoted where a blank or a sign is in it, a quote in it written twice.
+      // The name of a sheet is quoted where a blank or a sign is in it, a quote in it written twice:
+      // the name ends at a quote that stands alone, not at the second of a pair.
       at += 1;
       while (at < text.length && text.charCodeAt(at) !== SINGLE_QUOTE) at += 1;
-      if (text.charCodeAt(at + 1) === SINGLE_QUOTE) at += 1;
+      while (text.charCodeAt(at + 1) === SINGLE_QUOTE) {
+        at += 2;
+        while (at < text.length && text.charCodeAt(at) !== SINGLE_QUOTE) at += 1;
+      }
     } else if (!isNameChar(code) && code !== COLON && code < 0x80) {
       return false;
     }
@@ -139,9 +145,12 @@ function scan(text: string, inOds: boolean): FormulaVerdict | null {
       }
       quote = 0;
       // The prefix of a link names the workbook in brackets, and the sheet behind it; a spreadsheet of
-      // another make names the file in a literal and follows it with `#`. Nothing legitimate does either.
-      const next = text.charCodeAt(at + 1);
-      if (next === HASH || (bracketInLiteral && next === BANG)) {
+      // another make names the file in a literal and follows it with `#`. Nothing legitimate does either,
+      // and a blank in front of the sign hides the link from nobody.
+      let next = at + 1;
+      while (next < text.length && isBlank(text.charCodeAt(next))) next += 1;
+      const behind = text.charCodeAt(next);
+      if (behind === HASH || (bracketInLiteral && behind === BANG)) {
         return { safe: false, risk: 'external', at: literalAt };
       }
       continue;

@@ -35,7 +35,7 @@ interface UseWorkbookControllerOptions {
  */
 export function useWorkbookController(options: UseWorkbookControllerOptions) {
   const { onRequestImport, locale, t } = options;
-  const state = useWorkbookState(locale);
+  const state = useWorkbookState(locale, t);
   const {
     engine,
     start,

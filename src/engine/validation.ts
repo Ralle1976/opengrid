@@ -238,7 +238,7 @@ export function checkCell(
 
 /**
  * The rules that came from a file or a saved session: their rectangles are cut to the
- * sheet, and a rule without a condition the grid can read is left out.
+ * sheet, and a rule without a condition the grid can read, or past the sheet altogether, is left out.
  */
 export function sanitizeRules(
   rules: readonly ValidationRule[] | undefined,
@@ -265,10 +265,12 @@ export function sanitizeRules(
     ) {
       continue;
     }
-    const minRow = Math.max(0, Math.min(rule.minRow, sheet.rows - 1));
-    const maxRow = Math.min(sheet.rows - 1, Math.max(rule.maxRow, minRow));
-    const minCol = Math.max(0, Math.min(rule.minCol, sheet.cols - 1));
-    const maxCol = Math.min(sheet.cols - 1, Math.max(rule.maxCol, minCol));
+    // The part of the rectangle that lies on the sheet. A rule past it altogether is left out: moved to
+    // the last row, it would hold cells it never named and stretch a small sheet to the whole grid.
+    const minRow = Math.max(0, rule.minRow);
+    const maxRow = Math.min(sheet.rows - 1, rule.maxRow);
+    const minCol = Math.max(0, rule.minCol);
+    const maxCol = Math.min(sheet.cols - 1, rule.maxCol);
     if (maxRow < minRow || maxCol < minCol) continue;
     const word = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
     clean.push({

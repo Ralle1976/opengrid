@@ -169,4 +169,62 @@ describe('session reload text literals and template bounds (#90, #93)', () => {
     expect(reOds.rowHeights?.[200]).toBe(48);
     expect(reOds.merges).toContainEqual({ minRow: 199, maxRow: 200, minCol: 0, maxCol: 1 });
   });
+
+  it('tells of a formula typed into the grid that the reload keeps as text, and not of a cell a copy holds as text already (#94)', () => {
+    const engine = new WorkbookEngine('en');
+    engine.loadSheets([{ name: 'Links', data: [] }]);
+    engine.setCellInput(0, 0, 0, '=HYPERLINK("https://example.invalid", "x")');
+    engine.setCellInput(0, 1, 0, '=A1&"!"');
+    expect(engine.isFormulaCell(0, 0, 0)).toBe(true);
+    expect(engine.getEvaluatedValue(0, 1, 0)).toBe('x!');
+
+    const cursor = {
+      activeSheetIndex: 0,
+      activeCell: { row: 0, col: 0 },
+      selection: { start: { row: 0, col: 0 }, end: { row: 0, col: 0 } },
+    };
+    const snap = snapshotOfWorkbook(engine, cursor);
+    engine.destroy();
+
+    const reloaded = new WorkbookEngine('en');
+    const view = restoreSnapshot(reloaded, snap);
+    expect(reloaded.isFormulaCell(0, 0, 0)).toBe(false);
+    expect(reloaded.getEvaluatedValue(0, 1, 0)).toBe('=HYPERLINK("https://example.invalid", "x")!');
+    expect(view.keptCells).toBe(1);
+
+    // The cell is text in the copy that is saved from now on, so the next start has nothing more to say.
+    const again = restoreSnapshot(new WorkbookEngine('en'), snapshotOfWorkbook(reloaded, cursor));
+    expect(again.keptCells).toBeUndefined();
+    reloaded.destroy();
+  });
+
+  it('drops a rule that lies past the last row of the grid, and keeps one on that row (#94)', () => {
+    const engine = new WorkbookEngine('en');
+    const loaded = engine.loadWorkbook([
+      {
+        name: 'One',
+        data: [['only']],
+        validations: [
+          { minRow: MAX_ROWS, maxRow: MAX_ROWS + 4, minCol: 0, maxCol: 0, type: 'list', formula1: 'Yes,No' },
+          { minRow: MAX_ROWS - 1, maxRow: MAX_ROWS - 1, minCol: 1, maxCol: 1, type: 'list', formula1: 'Yes,No' },
+        ],
+      },
+    ]);
+    expect(loaded.sheets[0].validations).toEqual([
+      { minRow: MAX_ROWS - 1, maxRow: MAX_ROWS - 1, minCol: 1, maxCol: 1, type: 'list', formula1: 'Yes,No' },
+    ]);
+    // The sheet reaches the row of the rule it keeps.
+    expect(loaded.sheets[0].rows).toBe(MAX_ROWS);
+    engine.destroy();
+
+    const past = new WorkbookEngine('en').loadWorkbook([
+      {
+        name: 'One',
+        data: [['only']],
+        validations: [{ minRow: MAX_ROWS + 2, maxRow: MAX_ROWS + 2, minCol: 0, maxCol: 0, type: 'list', formula1: 'Yes,No' }],
+      },
+    ]);
+    expect(past.sheets[0].validations).toBeUndefined();
+    expect(past.sheets[0].rows).toBe(50);
+  });
 });

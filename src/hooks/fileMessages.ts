@@ -44,6 +44,12 @@ export function importSaid(imported: ImportedWorkbook, t: FileTexts): string {
   return said.join(' ');
 }
 
+/** What the start says of the saved copy it opened: the cells that were formulas until now and are text. */
+export function restoreSaid(kept: number | undefined, t: FileTexts): string | null {
+  if (kept === 1) return t('restore.keptOne');
+  return kept !== undefined && kept > 1 ? t('restore.kept', { n: kept }) : null;
+}
+
 /** What an export kept out of the file: the cells it wrote as text, and the names it left out. */
 export function exportSaid(told: ExportTold, t: FileTexts): string {
   const said: string[] = [];

@@ -214,11 +214,13 @@ export function sanitizeFilter(
   if (!filter || !Number.isInteger(filter.minRow) || !Number.isInteger(filter.maxRow)) {
     return undefined;
   }
-  const minRow = Math.max(0, Math.min(filter.minRow, sheet.rows - 1));
-  const maxRow = Math.min(sheet.rows - 1, Math.max(filter.maxRow, minRow));
+  // The part of the range on the sheet; a filter past it altogether is left out, not moved to its edge.
+  const minRow = Math.max(0, filter.minRow);
+  const maxRow = Math.min(sheet.rows - 1, filter.maxRow);
   if (maxRow <= minRow) return undefined;
-  const minCol = Math.max(0, Math.min(filter.minCol, sheet.cols - 1));
-  const maxCol = Math.min(sheet.cols - 1, Math.max(filter.maxCol, minCol));
+  const minCol = Math.max(0, filter.minCol);
+  const maxCol = Math.min(sheet.cols - 1, filter.maxCol);
+  if (maxCol < minCol) return undefined;
   const columns = (Array.isArray(filter.columns) ? filter.columns : [])
     .filter(
       (column) =>

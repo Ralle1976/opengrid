@@ -139,6 +139,15 @@ describe('the rules of the conditional formatting', () => {
     expect(clean[0]).toMatchObject({ minRow: 0, maxRow: 9, minCol: 0, maxCol: 4 });
   });
 
+  it('leaves out a rule that lies past the sheet, and cuts only one that reaches over its edge (#94)', () => {
+    const clean = sanitizeConditionalRules(
+      [rule({ minRow: 12, maxRow: 14 }), rule({ minRow: 0, maxRow: 4, minCol: 7, maxCol: 8 }), rule({ minRow: 8, maxRow: 14 })],
+      { rows: 10, cols: 5 }
+    );
+    expect(clean).toHaveLength(1);
+    expect(clean[0]).toMatchObject({ minRow: 8, maxRow: 9, minCol: 0, maxCol: 1 });
+  });
+
   it('drops a rule that paints nothing', () => {
     const clean = sanitizeConditionalRules(
       [rule({ fillColor: undefined, fontColor: undefined, bold: undefined })],

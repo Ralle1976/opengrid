@@ -1,5 +1,5 @@
 import type { ValidationRule } from '../../types/validation';
-import { MAX_CELLS, MAX_ROWS } from '../limits';
+import { MAX_ROWS } from '../limits';
 import { isSafeValidationRule } from '../validation';
 import type { WorkbookEngine } from '../workbookEngine';
 import { fileNames, fileSheets } from './fileNames';
@@ -11,11 +11,10 @@ import { escapeXmlText, getXmlAttr } from './xml';
 /**
  * Puts the validation rules of every sheet into the .ods. The format keeps a rule as
  * one named definition in front of the tables, and a name on every cell the rule holds;
- * the library writes neither. So the rows a rule reaches are rebuilt with one element
- * per marked cell - the way the merged blocks are - and a rule that reaches past the
- * last row of the file gets its rows written for it.
- * shortcut: a sheet keeps at most `MAX_CELLS` marked cells, the number of cells the grid
- * keeps; upgrade when a form is found that names a band of cells at once.
+ * the library writes neither. So the rows a rule reaches are rebuilt with the name on each
+ * of their cells, and a rule that reaches past the last row of the file gets its rows written
+ * for it. Rows behind the same marks are one band the format repeats, so rules over whole
+ * columns cost as many elements as the marks change, not one per row.
  */
 
 /** The cells of a sheet a rule marks: for every row that holds one, the name on each of its columns. */
@@ -43,18 +42,22 @@ function planMarks(rules: readonly ValidationRule[], nameOf: (index: number) => 
   const lastCol = Math.max(-1, ...rules.map((rule) => rule.maxCol));
   const lastRow = Math.min(MAX_ROWS - 1, Math.max(-1, ...rules.map((rule) => rule.maxRow)));
   const rows = new Map<number, (string | undefined)[]>();
-  let marked = 0;
+  // The marks of the row before, when it had any: a row marked the same shares them and is written in its band.
+  let before: (string | undefined)[] | undefined;
   for (let row = 0; row <= lastRow; row++) {
     const names: (string | undefined)[] = new Array(lastCol + 1).fill(undefined);
     rules.forEach((rule, index) => {
       if (row < rule.minRow || row > rule.maxRow) return;
       for (let col = rule.minCol; col <= rule.maxCol; col++) names[col] ??= nameOf(index);
     });
-    const count = names.filter((name) => name !== undefined).length;
-    if (count === 0) continue;
-    if (marked + count > MAX_CELLS) break;
-    marked += count;
-    rows.set(row, names);
+    if (!names.some((name) => name !== undefined)) {
+      before = undefined;
+      continue;
+    }
+    const prior = before;
+    const marks = prior !== undefined && names.every((name, col) => name === prior[col]) ? prior : names;
+    rows.set(row, marks);
+    before = marks;
   }
   return { rows, lastRow: rows.size === 0 ? -1 : Math.max(...rows.keys()) };
 }
@@ -83,8 +86,10 @@ const markAttr = (name: string | undefined): string =>
   name === undefined ? '' : ` table:content-validation-name="${name}"`;
 const repeatAttr = (length: number): string =>
   length > 1 ? ` table:number-columns-repeated="${length}"` : '';
+const rowsRepeat = (length: number): string =>
+  length > 1 ? ` table:number-rows-repeated="${length}"` : '';
 const plainRow = (length: number, template: RowTemplate | null): string => {
-  const repeat = length > 1 ? ` table:number-rows-repeated="${length}"` : '';
+  const repeat = rowsRepeat(length);
   if (!template || (template.selfClosing && template.attrs === '')) {
     return `<table:table-row${repeat}/>`;
   }
@@ -92,8 +97,8 @@ const plainRow = (length: number, template: RowTemplate | null): string => {
   return `<table:table-row${template.attrs}${repeat}>${template.cells}</table:table-row>`;
 };
 
-/** One row with the marks of its cells; a row the file holds keeps every cell it had. */
-function markRow(attrs: string, names: readonly (string | undefined)[], cells: string): string {
+/** One row, or a band of `length` equal ones, with the marks of its cells; a row the file holds keeps every cell it had. */
+function markRow(attrs: string, names: readonly (string | undefined)[], cells: string, length = 1): string {
   const parts: string[] = [];
   let col = 0;
   for (const match of cells.matchAll(CELL_RE)) {
@@ -108,7 +113,7 @@ function markRow(attrs: string, names: readonly (string | undefined)[], cells: s
   }
   // What the row does not reach is filled up to the last column a rule names.
   emitRun(parts, col, names.length - col, names, (name, length) => `<table:table-cell${markAttr(name)}${repeatAttr(length)}/>`);
-  return `<table:table-row${attrs}>${parts.join('')}</table:table-row>`;
+  return `<table:table-row${attrs}${rowsRepeat(length)}>${parts.join('')}</table:table-row>`;
 }
 
 /** The rows from one up to another: those a rule reaches are written out and marked, the rest stay one band. */
@@ -123,8 +128,12 @@ function bandRows(plan: MarkPlan, from: number, to: number, template: RowTemplat
     if (!names) continue;
     if (row > at) out += plainRow(row - at, template);
     // The row the file already holds keeps its cells; one written for a rule starts out empty.
-    out += markRow(rowAttrs, names, rowCells);
-    at = row + 1;
+    // Rows behind the same marks, within one band of the file, are one band of the format.
+    let end = row + 1;
+    while (end < stop && plan.rows.get(end) === names) end += 1;
+    out += markRow(rowAttrs, names, rowCells, end - row);
+    at = end;
+    row = end - 1;
   }
   if (to > at) out += plainRow(to - at, template);
   return out;

@@ -293,4 +293,27 @@ describe('the features in files other programs wrote', () => {
       },
     ]);
   });
+
+  it('leaves the column of a filter that says nothing alone, and reads the column behind it (#94)', () => {
+    const filter = parseXlsxAutoFilter(
+      '<autoFilter ref="A1:C9">' +
+        '<filterColumn colId="0" hiddenButton="1"/>' +
+        '<filterColumn colId="1"><filters><filter val="beta"/></filters></filterColumn>' +
+        '</autoFilter>'
+    );
+    expect(filter?.columns).toEqual([{ col: 1, values: ['beta'] }]);
+  });
+
+  it('reads an auto-filter of the text document that says nothing of its conditions, and the one behind it (#94)', () => {
+    const ranges =
+      '<table:database-ranges>' +
+      '<table:database-range table:name="a" table:target-range-address="Data.A1:Data.C9" table:display-filter-buttons="true"/>' +
+      '<table:database-range table:name="b" table:target-range-address="Other.A1:Other.C9" table:display-filter-buttons="true">' +
+      '<table:filter><table:filter-condition table:field-number="0" table:operator="=" table:value="x"/>' +
+      '</table:filter></table:database-range>' +
+      '</table:database-ranges>';
+    const filters = parseOdsAutoFilter(ranges);
+    expect(filters.get('Data')).toEqual({ minRow: 0, maxRow: 8, minCol: 0, maxCol: 2, columns: [] });
+    expect(filters.get('Other')?.columns).toEqual([{ col: 0, values: ['x'] }]);
+  });
 });

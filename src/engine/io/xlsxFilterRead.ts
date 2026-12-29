@@ -41,8 +41,9 @@ export function parseXlsxAutoFilter(sheetXml: string): AutoFilter | undefined {
   const bounds = parseRangeRef(getXmlAttr(attrs, 'ref'));
   if (!bounds) return undefined;
   const columns: AutoFilter['columns'] = [];
-  for (const match of (block?.[2] ?? '').matchAll(/<filterColumn\b([^>]*)>([\s\S]*?)<\/filterColumn>/g)) {
-    const body = match[2];
+  // A column that says nothing closes itself; its attributes are not the opening of the column behind it.
+  for (const match of (block?.[2] ?? '').matchAll(/<filterColumn\b([^>]*?)(?:\/>|>([\s\S]*?)<\/filterColumn>)/g)) {
+    const body = match[2] ?? '';
     const colId = Number(getXmlAttr(match[1], 'colId') ?? '0');
     const col = bounds.minCol + (Number.isFinite(colId) ? colId : 0);
     // A custom filter narrows by its conditions; an unknown comparison leaves the column open.

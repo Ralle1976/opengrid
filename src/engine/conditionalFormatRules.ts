@@ -80,10 +80,11 @@ export function sanitizeConditionalRules(
       if (typeof rule.value !== 'string') continue;
     }
 
-    const minRow = Math.max(0, Math.min(rule.minRow, sheet.rows - 1));
-    const maxRow = Math.min(sheet.rows - 1, Math.max(rule.maxRow, minRow));
-    const minCol = Math.max(0, Math.min(rule.minCol, sheet.cols - 1));
-    const maxCol = Math.min(sheet.cols - 1, Math.max(rule.maxCol, minCol));
+    // The part of the rectangle on the sheet; a rule past it altogether is left out, not moved to its edge.
+    const minRow = Math.max(0, rule.minRow);
+    const maxRow = Math.min(sheet.rows - 1, rule.maxRow);
+    const minCol = Math.max(0, rule.minCol);
+    const maxCol = Math.min(sheet.cols - 1, rule.maxCol);
     if (maxRow < minRow || maxCol < minCol) continue;
 
     let id = typeof rule.id === 'string' && rule.id ? rule.id : `cf-${clean.length + 1}`;

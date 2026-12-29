@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { de } from '../i18n/de';
 import { en } from '../i18n/en';
 import type { Messages } from '../i18n/messages';
-import { exportSaid, importSaid } from './fileMessages';
+import { exportSaid, importSaid, restoreSaid } from './fileMessages';
 
 /** The key of a sentence, and what was put into it. */
 const t = (key: string, vars?: Record<string, string | number>): string =>
@@ -72,6 +72,22 @@ describe('what an opened file says of what it left out', () => {
     expect(speak(en)('import.reachingName', { names: 'Call' })).toBe(
       'The name "Call" of the file was not taken over, for what it stands for reaches out of the workbook. Formulas that use it show #NAME?.'
     );
+  });
+});
+
+describe('what the start says of the saved copy it opened', () => {
+  it('says nothing of a copy that kept every formula a formula', () => {
+    expect(restoreSaid(undefined, t)).toBeNull();
+    expect(restoreSaid(0, t)).toBeNull();
+  });
+
+  it('speaks of one cell as one, and of many as many, in both languages', () => {
+    expect(restoreSaid(1, t)).toBe('restore.keptOne');
+    expect(restoreSaid(3, t)).toBe('restore.kept {"n":3}');
+    expect(speak(de)('restore.keptOne')).toBe(
+      '1 Zelle der gesicherten Mappe hielt eine Formel, die aus der Mappe herausreicht; sie ist jetzt Text, und eine Formel, die sie liest, zeigt diesen Text.'
+    );
+    expect(speak(en)('restore.kept', { n: 3 })).not.toContain('{');
   });
 });
 

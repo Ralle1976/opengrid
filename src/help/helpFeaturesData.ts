@@ -204,6 +204,10 @@ export const DATA_FEATURES: readonly HelpFeature[] = [
         en: 'A file is refused with a reason when it is too large, and a formula that would run a command, reach another file or call the network is made harmless.',
         de: 'Eine Datei wird mit einer Begründung abgelehnt, wenn sie zu groß ist, und eine Formel, die einen Befehl ausführen, eine andere Datei öffnen oder das Netz aufrufen würde, wird entschärft.',
       },
+      {
+        en: 'A formula like that typed into a cell stays a formula until a kept copy opens again: from then on it is text, and a notice at the start says how many cells it holds that way, until a change saves the copy with them as text.',
+        de: 'Eine solche, in eine Zelle getippte Formel bleibt eine Formel, bis eine gehaltene Kopie wieder geöffnet wird: von da an ist sie Text, und ein Hinweis beim Start sagt, wie viele Zellen er so hält, bis eine Änderung die Kopie mit ihnen als Text sichert.',
+      },
     ],
     acceptance: ['AT-16', 'AT-17', 'AT-18', 'AT-65', 'AT-67'],
     doc: 'Import-Export-XLSX-ODS',

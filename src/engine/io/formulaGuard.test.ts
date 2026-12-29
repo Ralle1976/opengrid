@@ -158,6 +158,37 @@ describe('a cell whose formula would make another program act (G2-12)', () => {
     expect(formulasIn(sheetPart(file.bytes, kind))).toHaveLength(0);
   });
 
+  // A link the guard did not see: a quote written twice in the name of the sheet, a blank in front of the
+  // `!` or the `#` (#95).
+  const SLIPS = ["[Book.xlsx]'Sheet''1'!A1", "'[Book.xlsx]Sheet1' !A1", "'http://evil/x.ods' #$Sheet1.A1"];
+
+  it.each(['xlsx', 'ods'] as const)('keeps a link behind a doubled quote or a blank as text, from a formula cell of an .%s (#95)', (kind) => {
+    // The fixture of the text document finds the cell by the text the library wrote for the formula.
+    const rows = [[1], ...SLIPS.map((formula) => [`=${formula}`])];
+    const cells: Array<[number, string]> = [[1, SLIPS[0]], [2, SLIPS[1]], [3, SLIPS[2]]];
+    const bytes = kind === 'xlsx' ? xlsxWithFormulas(rows, cells) : odsWithFormulas(rows, cells);
+    // The library reads the address of the text document without its dollar.
+    const read = kind === 'ods' ? SLIPS.map((formula) => formula.replace('#$', '#')) : SLIPS;
+
+    expect(parsedOf(bytes, `slips.${kind}`).sheets[0]).toMatchObject({
+      data: [[1], ...read.map((formula) => [`'=${formula}`])],
+      unsafeCells: [1, 2, 3].map((row) => ({ row, col: 0, risk: 'external' })),
+    });
+  });
+
+  it.each(['xlsx', 'ods'] as const)('keeps a link behind a doubled quote or a blank as text, typed into the grid, in an .%s (#95)', (kind) => {
+    const engine = new WorkbookEngine();
+    engine.loadSheets([{ name: 'Data', data: SLIPS.map(() => [1]) }]);
+    SLIPS.forEach((formula, row) => engine.setCellInput(0, row, 0, `=${formula}`));
+    const file = buildWorkbookFile(engine, ['Data'], kind);
+    engine.destroy();
+
+    expect(file.unsafe).toEqual([
+      { sheet: 'Data', cells: SLIPS.map((_, row) => ({ row, col: 0, risk: 'external' })) },
+    ]);
+    expect(formulasIn(sheetPart(file.bytes, kind))).toHaveLength(0);
+  });
+
   it('keeps a DDE function, a link of another alphabet and a feed as text, from a formula cell of an .xlsx', () => {
     const rows = [[1], ['x'], ['x'], ['x']];
     const bytes = xlsxWithFormulas(rows, [

@@ -34,6 +34,8 @@ export const dataEn = {
   'export.keptOne': '1 cell holds a formula that reaches out of the workbook; it was written as text.',
   'export.keptNames': 'The names {names} were not written into the file, for what they stand for reaches out of it; formulas that use them show #NAME? there.',
   'export.keptNamesOne': 'The name {names} was not written into the file, for what it stands for reaches out of it; formulas that use it show #NAME? there.',
+  'restore.kept': '{n} cells of the saved copy held formulas that reach out of the workbook; they are text now, and a formula that reads one shows that text.',
+  'restore.keptOne': '1 cell of the saved copy held a formula that reaches out of the workbook; it is text now, and a formula that reads it shows that text.',
 
   'names.listAria': 'Defined names',
   'names.listTitle': 'Go to a name, define a name or manage the names',

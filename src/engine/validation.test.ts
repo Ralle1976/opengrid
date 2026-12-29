@@ -162,6 +162,19 @@ describe('the rules a file or a saved session carries', () => {
     expect(sanitizeRules(undefined, sheet)).toEqual([]);
   });
 
+  it('leaves out a rule that lies past the sheet, and cuts only one that reaches over its edge (#94)', () => {
+    const clean = sanitizeRules(
+      [
+        rule({ type: 'whole', operator: 'equal', formula1: '1', minRow: 7, maxRow: 9 }),
+        rule({ type: 'whole', operator: 'equal', formula1: '1', minCol: 5, maxCol: 6 }),
+        rule({ type: 'whole', operator: 'equal', formula1: '1', minRow: 3, maxRow: 9 }),
+      ],
+      sheet
+    );
+    expect(clean).toHaveLength(1);
+    expect(clean[0]).toMatchObject({ minRow: 3, maxRow: 4, minCol: 0, maxCol: 2 });
+  });
+
   it('follow rows and columns that move, and go with the cells they all lost', () => {
     const rules = [
       rule({ type: 'whole', operator: 'equal', formula1: '1', minRow: 2, maxRow: 4, minCol: 1, maxCol: 1 }),

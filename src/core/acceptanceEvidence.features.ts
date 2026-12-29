@@ -83,6 +83,7 @@ export const FEATURE_EVIDENCE: Record<string, AcceptanceEntry> = {
       '/src/engine/io/xlsxFeaturesRead.ts',
       '/src/engine/io/odsFeatures.ts',
       '/src/engine/io/odsFeaturesRead.ts',
+      '/src/engine/io/featuresRead.test.ts',
       '/src/engine/io/featuresRoundtrip.test.ts',
       '/src/engine/io/featuresFilter.test.ts',
       '/src/engine/io/featuresRules.test.ts',
