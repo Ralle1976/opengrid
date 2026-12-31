@@ -4,6 +4,7 @@ import type { PivotDefinition, PivotRefusal, PivotTexts } from '../../types/pivo
 import type { SheetHost } from '../engineSheets';
 import { COLUMN_BUFFER, DEFAULT_COLS, DEFAULT_ROWS, ROW_BUFFER } from '../gridDefaults';
 import { MAX_COLUMNS, MAX_ROWS, MAX_SHEETS } from '../limits';
+import { isProtected, ProtectedSheetError } from '../protection';
 import { PIVOT_TEXTS } from './buildPivot';
 import { pivotEngineOf } from './createPivotEngine';
 import { copyPivot } from './pivotDefinition';
@@ -146,6 +147,8 @@ export class PivotSheets {
   public refresh(sheetIndex: number, texts: PivotTexts = PIVOT_TEXTS): SheetMeta[] {
     const sheet = this.host.book.at(sheetIndex);
     if (!sheet?.pivot) throw new Error(`Sheet ${sheetIndex + 1} is not the target of a pivot.`);
+    // A refresh overwrites the sheet whole; a locked sheet keeps what its cells hold.
+    if (isProtected(sheet)) throw new ProtectedSheetError();
     const plan = this.plan(null, sheet.pivot, texts);
     if ('code' in plan) throw new PivotRefusalError(plan);
     const { rows, cols, cells, styles } = plan.layout;

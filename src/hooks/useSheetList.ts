@@ -51,11 +51,16 @@ export function useSheetList(options: UseSheetListOptions) {
 
   const handleDeleteSheet = useCallback(
     (index: number) => {
-      const next = commit(engine.deleteSheet(index));
-      const candidate = Math.min(activeSheetIndex, next.length - 1);
-      selectSheet(next[candidate]?.hidden ? firstVisibleSheetIndex(next) : candidate);
+      try {
+        const next = commit(engine.deleteSheet(index));
+        const candidate = Math.min(activeSheetIndex, next.length - 1);
+        selectSheet(next[candidate]?.hidden ? firstVisibleSheetIndex(next) : candidate);
+      } catch (error) {
+        // A locked sheet is not deleted; the interface says so in its language.
+        report(error);
+      }
     },
-    [activeSheetIndex, commit, engine, selectSheet]
+    [activeSheetIndex, commit, engine, report, selectSheet]
   );
 
   const handleDuplicateSheet = useCallback(

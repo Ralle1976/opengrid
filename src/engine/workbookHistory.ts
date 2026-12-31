@@ -11,6 +11,7 @@ import {
   type CellMap,
   type HistoryEntry,
 } from './history';
+import { MAX_UNDO_STEPS } from './limits';
 import { readNames, reconcileNames, sameNames } from './names';
 import type { SheetBook } from './sheetBook';
 import type { DefinedName, SheetMeta } from '../types/grid';
@@ -91,6 +92,8 @@ export class WorkbookHistory {
       const top = this.undoStack[this.undoStack.length - 1];
       if (!coalesce || top?.coalesce !== coalesce || !mergeMetaSteps(top, entry)) {
         this.undoStack.push(entry);
+        // The history is bounded, so a long session of rapid steps does not grow without end.
+        if (this.undoStack.length > MAX_UNDO_STEPS) this.undoStack.shift();
       }
       this.redoStack = [];
     }

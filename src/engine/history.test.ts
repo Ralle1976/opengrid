@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_UNDO_STEPS } from './limits';
 import { WorkbookEngine } from './workbookEngine';
 
 const cell = (row: number, col: number) => ({ start: { row, col }, end: { row, col } });
@@ -160,6 +161,32 @@ describe('the undo history of the workbook', () => {
     engine.redo();
     expect(engine.getRawInput(0, 1, 0)).toBe('=A1*2');
     expect(engine.getEvaluatedValue(0, 1, 0)).toBe(6);
+    engine.destroy();
+  });
+
+  it('keeps a bounded number of steps, so a long session does not grow without end', () => {
+    // The reference spreadsheet keeps a hundred steps; the oldest leaves when a new one lands.
+    const engine = new WorkbookEngine();
+    engine.initEmpty('Undo');
+    const edits = MAX_UNDO_STEPS + 20;
+    for (let edit = 0; edit < edits; edit += 1) engine.setCellInput(0, 0, 0, String(edit));
+
+    let undone = 0;
+    while (engine.canUndo()) {
+      engine.undo();
+      undone += 1;
+    }
+    expect(undone).toBe(MAX_UNDO_STEPS);
+    // Twenty edits stand as they were made; the cell shows the one before the oldest kept step.
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe(edits - MAX_UNDO_STEPS - 1);
+
+    let redone = 0;
+    while (engine.canRedo()) {
+      engine.redo();
+      redone += 1;
+    }
+    expect(redone).toBe(MAX_UNDO_STEPS);
+    expect(engine.getEvaluatedValue(0, 0, 0)).toBe(edits - 1);
     engine.destroy();
   });
 });

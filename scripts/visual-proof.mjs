@@ -32,6 +32,7 @@ import { sortAcrossProof } from './lib/sortAcrossProof.mjs';
 import { proveFeatures } from './lib/featureProof.mjs';
 import { verifyVersionBadge } from './lib/buildBadge.mjs';
 import { pasteSpecialProof } from './lib/pasteSpecialProof.mjs';
+import { protectionProof } from './lib/protectionProof.mjs';
 import { paletteClipboardProof } from './lib/paletteClipboardProof.mjs';
 import { hiddenProof } from './lib/hiddenProof.mjs';
 import { hiddenChordProof } from './lib/hiddenChordProof.mjs';
@@ -208,6 +209,10 @@ async function main() {
     // The paste special asks what of a copy is written, and undoes its paste.
     await loadSample();
     await pasteSpecialProof(page, shoot, '', 'Desktop');
+    // A locked sheet stays when its tab is asked to delete it, and the notice says why. It added a
+    // sheet and locked one, so the palette below starts from the clean sample again.
+    await protectionProof(page, shoot, '', 'Desktop');
+    await loadSample();
     // The palette copies, cuts and pastes, and the keys come back to the sheet.
     await paletteClipboardProof(page, shoot, '', 'Desktop');
     // The hidden rows and columns show the marker that brings them back with their content.

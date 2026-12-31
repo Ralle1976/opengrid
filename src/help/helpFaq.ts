@@ -19,6 +19,17 @@ export const FAQ: readonly HelpFaq[] = [
     },
   },
   {
+    id: 'login-and-password',
+    question: {
+      en: 'Is there a login, and does sheet protection have a password?',
+      de: 'Gibt es einen Login, und hat der Blattschutz ein Kennwort?',
+    },
+    answer: {
+      en: 'No, and that is intended. OpenGrid has no server and no account: nothing is authenticated, because nothing leaves the device. Sheet protection guards against accidental changes; it does not lock the workbook against a person at the device, for whoever sits at it can take the protection off. Keep confidential workbooks on a device only you unlock.',
+      de: 'Nein, und das ist gewollt. OpenGrid hat keinen Server und kein Konto: Es wird nichts angemeldet, weil nichts das Gerät verlässt. Der Blattschutz schützt vor versehentlichen Änderungen; er sperrt die Arbeitsmappe nicht gegen eine Person am Gerät, denn wer davor sitzt, kann den Schutz abschalten. Vertrauliche Arbeitsmappen bleiben besser auf einem Gerät, das nur man selbst entsperrt.',
+    },
+  },
+  {
     id: 'name-error',
     question: { en: 'Why does my formula show #NAME??', de: 'Warum zeigt meine Formel #NAME? an?' },
     answer: {

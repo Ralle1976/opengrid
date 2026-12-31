@@ -3,6 +3,8 @@ export const MAX_ROWS = 10_000;
 export const MAX_COLUMNS = 256;
 export const MAX_CELLS = 100_000;
 export const MAX_SHEETS = 100;
+// The steps the undo history keeps; the oldest leaves when a new one lands, as in the reference.
+export const MAX_UNDO_STEPS = 100;
 export const IMPORT_MAX_FILE_MIB = 16;
 export const IMPORT_MAX_FILE_BYTES = IMPORT_MAX_FILE_MIB * 1024 * 1024;
 // Archives may inflate to far more than their file size; this bounds what the parser has to handle.

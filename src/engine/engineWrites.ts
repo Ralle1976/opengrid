@@ -210,7 +210,8 @@ export class EngineWrites {
     // A copy that is larger than the target reaches past it, so the step of the history
     // has to hold the cells that are really written.
     const written = pastedBounds(payload, target, request.transpose);
-    // A paste of the look alone writes no cell, so a locked sheet lets it pass.
+    // A paste of the look alone writes no cell, so a locked sheet lets it pass; the lock of each
+    // cell it lands on stays what it was (see pasteInto).
     if (request.mode !== 'formats') assertOpen(this.host.book.at(sheetIndex), written);
     this.host.gate.assertAllowedPayload(sheetIndex, target, payload, request);
     return this.host.recordCells(
@@ -291,8 +292,12 @@ export class EngineWrites {
     });
   }
 
-  /** Splits every merged block the selection touches back into single cells. */
+  /**
+   * Splits every merged block the selection touches back into single cells. A locked sheet refuses
+   * it over a locked cell, the way it refuses to make a block: the layout it froze stays frozen.
+   */
   public unmergeRange(sheetIndex: number, range: CellRange): SheetMeta[] {
+    assertOpen(this.host.book.at(sheetIndex), normalizeRange(range));
     return this.host.recordCells(sheetIndex, range, () => {
       this.host.book.unmerge(sheetIndex, range);
     });

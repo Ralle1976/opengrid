@@ -869,7 +869,7 @@
 <span class="feature-title">Blattschutz</span>
 </summary>
 <div class="feature-body">
-<p>Ein geschütztes Blatt nimmt Änderungen nur in entsperrten Zellen an, zeigt ein Schutz-Abzeichen an Blatt und Statusleiste und bleibt über .xlsx/.ods erhalten.</p>
+<p>Ein geschütztes Blatt nimmt Änderungen nur in entsperrten Zellen an, lässt sich nicht löschen und nicht durch eine Pivot-Aktualisierung neu aufbauen, behält die Sperre seiner Zellen beim Einfügen, zeigt ein Schutz-Abzeichen an Blatt und Statusleiste und bleibt über .xlsx/.ods erhalten. Es hat kein Kennwort: Es schützt vor versehentlichen Änderungen, nicht vor einer Person am Gerät.</p>
 <p class="where"><span class="label">Wo</span>Menüband ▸ Daten und die Befehlspalette</p>
 <p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">Im Wiki: Excel-Pro-Funktionen (G4)</a></p>
 </div>
@@ -959,6 +959,7 @@
 <ul class="faq">
 <li><details class="faq" id="question-where-is-my-file"><summary>Wo wird meine Arbeitsmappe gespeichert?</summary><p>In diesem Browser, und nur dort. Mit Lokale Kopie behalten hält der Browser die Arbeitsmappe und stellt sie beim nächsten Start wieder her. Um die Datei anderswo zu haben, exportiert man sie als XLSX, ODS oder CSV.</p></details></li>
 <li><details class="faq" id="question-any-network"><summary>Sendet OpenGrid etwas an einen Server?</summary><p>Nein. Die App, ihre Hilfe und ihre Videos kommen von derselben Seite, und danach stellt die App keine Anfrage mehr. Dateien werden auf diesem Gerät gelesen und geschrieben.</p></details></li>
+<li><details class="faq" id="question-login-and-password"><summary>Gibt es einen Login, und hat der Blattschutz ein Kennwort?</summary><p>Nein, und das ist gewollt. OpenGrid hat keinen Server und kein Konto: Es wird nichts angemeldet, weil nichts das Gerät verlässt. Der Blattschutz schützt vor versehentlichen Änderungen; er sperrt die Arbeitsmappe nicht gegen eine Person am Gerät, denn wer davor sitzt, kann den Schutz abschalten. Vertrauliche Arbeitsmappen bleiben besser auf einem Gerät, das nur man selbst entsperrt.</p></details></li>
 <li><details class="faq" id="question-name-error"><summary>Warum zeigt meine Formel #NAME? an?</summary><p>Die Formel nennt etwas, das die Engine nicht kennt: eine falsch geschriebene Funktion, ein Name, der nicht definiert ist, oder ein Name, den eine Datei nicht liefern konnte. Der Funktionskatalog zeigt die richtige Schreibweise in beiden Sprachen.</p></details></li>
 <li><details class="faq" id="question-function-language"><summary>Deutsche oder englische Funktionsnamen?</summary><p>Beide, zugleich. =SUMME(A1:A3) und =SUM(A1:A3) sind dieselbe Formel, egal welche Sprache die Oberfläche hat.</p></details></li>
 <li><details class="faq" id="question-excel-files"><summary>Kann ich meine Excel-Dateien öffnen?</summary><p>Dateien in .xlsx und .ods öffnen, und ebenso .csv und Text mit Trennzeichen. Eine Datei wird nach ihren Bytes gelesen, nicht nach ihrem Namen. Makros laufen nicht, externe Links werden nicht verfolgt, und eine Formel, die als Befehl wirken könnte, bleibt als Text stehen.</p></details></li>

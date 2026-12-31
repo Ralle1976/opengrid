@@ -4,7 +4,7 @@
 // its style opens it.
 
 import { styleKey } from './address';
-import type { CellBounds, SheetMeta, SheetProtection } from '../types/grid';
+import type { CellBounds, CellStyle, SheetMeta, SheetProtection } from '../types/grid';
 
 /** What a write into a locked cell is refused with; the grid shows the refusal in the words of its language. */
 export class ProtectedSheetError extends Error {
@@ -41,6 +41,26 @@ export function assertOpen(sheet: SheetMeta | undefined, bounds: CellBounds): vo
 function inRange(key: string, bounds: CellBounds): boolean {
   const [row, col] = key.split(':').map(Number);
   return row >= bounds.minRow && row <= bounds.maxRow && col >= bounds.minCol && col <= bounds.maxCol;
+}
+
+/**
+ * Writes the look of a copy into a cell of a locked sheet. The lock of the cell stays what it was,
+ * whichever cells the copy came from: a paste of the look never opens a cell and never closes one.
+ * The lock of a cell changes through the format of the cell alone, a step the user takes on purpose.
+ */
+export function setLookUnderLock(sheet: SheetMeta, key: string, look: CellStyle | undefined): void {
+  const lock = sheet.styles[key]?.locked;
+  if (lock === undefined) {
+    if (!look) {
+      delete sheet.styles[key];
+      return;
+    }
+    const without = { ...look };
+    delete without.locked;
+    sheet.styles[key] = without;
+    return;
+  }
+  sheet.styles[key] = { ...look, locked: lock };
 }
 
 /** Locks the sheet, or opens it again; the lock of each cell stays as its style says. */

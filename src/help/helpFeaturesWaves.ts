@@ -150,8 +150,8 @@ export const WAVE_FEATURES: readonly HelpFeature[] = [
     status: 'live',
     title: { en: 'Sheet protection', de: 'Blattschutz' },
     summary: {
-      en: 'A locked sheet accepts changes only in cells marked as unlocked, shows a protection badge on the tab and status bar, and survives .xlsx/.ods round-trips.',
-      de: 'Ein geschütztes Blatt nimmt Änderungen nur in entsperrten Zellen an, zeigt ein Schutz-Abzeichen an Blatt und Statusleiste und bleibt über .xlsx/.ods erhalten.',
+      en: 'A locked sheet accepts changes only in cells marked as unlocked, refuses to be deleted or rebuilt by a pivot refresh, keeps the lock of its cells under a paste, shows a protection badge on the tab and status bar, and survives .xlsx/.ods round-trips. It has no password: it guards against accidental changes, not against a person at the device.',
+      de: 'Ein geschütztes Blatt nimmt Änderungen nur in entsperrten Zellen an, lässt sich nicht löschen und nicht durch eine Pivot-Aktualisierung neu aufbauen, behält die Sperre seiner Zellen beim Einfügen, zeigt ein Schutz-Abzeichen an Blatt und Statusleiste und bleibt über .xlsx/.ods erhalten. Es hat kein Kennwort: Es schützt vor versehentlichen Änderungen, nicht vor einer Person am Gerät.',
     },
     where: { en: 'Ribbon ▸ Data, and the command palette', de: 'Menüband ▸ Daten und die Befehlspalette' },
     commandIds: ['data.protection.toggle'],

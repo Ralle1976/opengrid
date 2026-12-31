@@ -23,7 +23,7 @@ Wave G4 delivers desktop spreadsheet pro capabilities across Ribbon (`Home`, `In
 | Remove duplicates and text to columns | Remove duplicates keeps the first of equal rows; text to columns splits cell text at a delimiter into the columns beside it, with live preview and one-step undo. | Ribbon ▸ Data, and the command palette | — |
 | Goal seek | Finds the input value for a changing cell at which a formula cell reaches the target value, with one-step undo. | Ribbon ▸ Data, and the command palette | — |
 | Number format in depth | Sets underline, strikethrough, vertical alignment (top/middle/bottom), scientific and accounting formats, and per-cell lock state for sheet protection. | Ribbon ▸ Home, context menu, and the command palette | — |
-| Sheet protection | A locked sheet accepts changes only in cells marked as unlocked, shows a protection badge on the tab and status bar, and survives .xlsx/.ods round-trips. | Ribbon ▸ Data, and the command palette | — |
+| Sheet protection | A locked sheet accepts changes only in cells marked as unlocked, refuses to be deleted or rebuilt by a pivot refresh, keeps the lock of its cells under a paste, shows a protection badge on the tab and status bar, and survives .xlsx/.ods round-trips. It has no password: it guards against accidental changes, not against a person at the device. | Ribbon ▸ Data, and the command palette | — |
 | A grid that draws only what is in view | Large sheets window only visible rows plus overscan with top and bottom spacers, keeping scrolling, keyboard jumps and frozen bands fast. | Automatic on sheets above 80 rows | — |
 <!-- opengrid:features:end -->
 

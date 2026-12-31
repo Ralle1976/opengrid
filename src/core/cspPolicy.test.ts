@@ -35,7 +35,8 @@ describe('the policy of the page itself (sec-key:csp-meta)', () => {
 });
 
 describe('the headers of the deploy template (sec-key:csp-headers)', () => {
-  const conf = read('deploy/nginx.conf');
+  // A Windows checkout ends every line with a carriage return; the lines are read without it.
+  const conf = read('deploy/nginx.conf').replace(/\r\n/g, '\n');
 
   it('sends the directive the page cannot carry, and the headers beside it', () => {
     expect(conf).toContain("frame-ancestors 'none';");
@@ -43,6 +44,17 @@ describe('the headers of the deploy template (sec-key:csp-headers)', () => {
     expect(conf).toContain('X-Frame-Options "DENY"');
     expect(conf).toContain('Referrer-Policy "no-referrer"');
     expect(conf).toContain('Permissions-Policy');
+  });
+
+  it('throttles one address, and answers a flood with 429', () => {
+    // The app is a static page, so the web server is the only place a request limit belongs. The
+    // zone is counted per address in a table the server keeps; a burst lets a page load with its
+    // chunks and videos through, and what comes faster than that is refused with the status named.
+    const zone = conf.match(/^limit_req_zone \$binary_remote_addr zone=([\w-]+):\d+[mk] rate=\d+r\/s;$/m)?.[1];
+    expect(zone).toBeTruthy();
+    // The location names the zone the server block's file defines; a name it does not define would not start.
+    expect(conf).toMatch(new RegExp(`^\\s*limit_req zone=${zone} burst=\\d+ nodelay;$`, 'm'));
+    expect(conf).toContain('limit_req_status 429;');
   });
 
   it('holds them where every page of the deploy answers', () => {

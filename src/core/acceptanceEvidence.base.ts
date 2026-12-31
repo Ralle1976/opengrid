@@ -58,7 +58,10 @@ export const BASE_EVIDENCE: Record<string, AcceptanceEntry> = {
     description: 'Selection Chart Summary SVG sparkline & bar mode',
   },
   'AT-14': {
-    evidence: ['/src/App.tsx', '/src/engine/io/index.ts'],
+    evidence: ['/src/App.tsx', '/src/engine/io/index.ts', '/src/core/authSurface.test.ts'],
+    markers: {
+      '/src/core/authSurface.test.ts': ['connect-src', 'sendBeacon'],
+    },
     description: 'Offline-Private Guarantee (zero external network calls)',
   },
   'AT-15': {

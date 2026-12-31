@@ -27,6 +27,7 @@ import { fillProofMobile } from './fillProof.mjs';
 import { fillForm, pivotProof, shootForm, shootRefused } from './pivotProof.mjs';
 import { openPrintDialog } from './printProof.mjs';
 import { conditionalG3Proof } from './conditionalG3Proof.mjs';
+import { protectionProof } from './protectionProof.mjs';
 import { loadSample as loadLedger } from './topBar.mjs';
 
 // The same guard the proof itself holds: nothing the browser logged may stand.
@@ -113,6 +114,8 @@ export async function mobileProof(browser, server, shoot, shootList, errors) {
     await loadLedger(phone);
     await phone.waitForSelector(LEDGER_TOTAL);
     await conditionalG3Proof(phone, shoot, 'mobile-', 'Mobile');
+    // A locked sheet stays when its tab is asked to delete it, on a phone too.
+    await protectionProof(phone, shoot, 'mobile-', 'Mobile');
     errors.push(...phoneErrors);
     await phoneContext.close();
   return { phoneChartPicture, phonePivotSaid };

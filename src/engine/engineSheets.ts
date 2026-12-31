@@ -147,7 +147,10 @@ export class EngineSheets {
   }
 
   public deleteSheet(sheetIndex: number): SheetMeta[] {
-    if (this.host.book.length <= 1 || !this.host.book.at(sheetIndex)) return this.host.book.all();
+    const sheet = this.host.book.at(sheetIndex);
+    if (this.host.book.length <= 1 || !sheet) return this.host.book.all();
+    // A locked sheet keeps what its cells hold; taking it away would take every one of them.
+    if (isProtected(sheet)) throw new ProtectedSheetError();
     return this.host.recordWorkbook(() => {
       this.hf.removeSheet(this.host.sheetId(sheetIndex));
       this.host.book.removeAt(sheetIndex);

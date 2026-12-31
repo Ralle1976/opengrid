@@ -27,7 +27,10 @@ export function pngSize(bytes) {
 export const inkOf = (page, bytes) =>
   page.evaluate(
     async ({ base64, width, dark }) => {
-      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+      // The bytes reach the page as a blob of their own. The page carries its content security policy
+      // since #108, and that policy lets a picture come from a blob and nothing fetch a data: address.
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = Math.round((bitmap.height * width) / bitmap.width);

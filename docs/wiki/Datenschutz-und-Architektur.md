@@ -37,6 +37,8 @@ OpenGrid is local-first: the app, its files and its formulas work in your browse
 In this browser, and only there. With Keep local copy on, the browser keeps the workbook and restores it at the next start. To have the file somewhere else, export it as XLSX, ODS or CSV.
 **Does OpenGrid send anything to a server?**  
 No. The app, its help and its videos come from the same site, and after that the app makes no request. Files are read and written on this device.
+**Is there a login, and does sheet protection have a password?**  
+No, and that is intended. OpenGrid has no server and no account: nothing is authenticated, because nothing leaves the device. Sheet protection guards against accidental changes; it does not lock the workbook against a person at the device, for whoever sits at it can take the protection off. Keep confidential workbooks on a device only you unlock.
 **Why does my formula show #NAME??**  
 The formula names something the engine does not know: a misspelt function, a name that is not defined, or a name a file could not deliver. The function catalogue shows the right spelling in both languages.
 **German or English function names?**  

@@ -6,6 +6,15 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Fixed — Security Audit Batch (#112–#114)
+
+- **Ways around the lock of a sheet (`AT-78`):** on a locked sheet a pivot refresh, the deletion of the sheet and the split of a merged block are refused before anything is written (`ProtectedSheetError`), as a plain write always was; the tab's close button says the refusal in the words of the interface instead of throwing out of its handler (#112).
+- **The lock of a cell under a paste (`AT-78`):** a paste that lands on a locked sheet — a paste of the look alone included — keeps the lock of every cell it lands on (`setLookUnderLock`), so a copy from an unlocked sheet no longer opens locked cells as a side effect, and a copy without an open cell no longer closes an open one; the lock changes through Format Cells alone (#112).
+- **Bounded undo history:** `WorkbookHistory` keeps `MAX_UNDO_STEPS` steps (100, the number of the reference spreadsheet) and lets the oldest go, so a long session of rapid steps no longer grows without end (#113).
+- **Request limit of the deploy template:** `deploy/nginx.conf` counts the requests of one address (`limit_req_zone`, ten a second) and answers what comes faster than a burst of forty with `429` (`limit_req_status`); `cspPolicy.test.ts` holds the zone, its reference and the status to each other (#113).
+- **No authentication, by design, and held by a gate (`AT-14`):** OpenGrid is a static page with no server, so there is nothing to authenticate against and no role to assign. `authSurface.test.ts` keeps it so — no `EventSource`, `sendBeacon`, cookie or credential-store primitive, no credential-named storage key, form field or authorization header, and a `connect-src` of `'self'` on the page and the deploy — and `SECURITY.md` and the FAQ of the help say why (#114, #112).
+- **Picture proof under the policy of the page (found while verifying, `BV-28`):** `scripts/lib/picture.mjs` reads a saved PNG as a blob of its own bytes instead of fetching a `data:` address inside the page, which the policy the page has carried since #108 refuses; the buyer veto overrules BV-28 again (41 of 41), and the picture checks of the visual proof run on the same helper.
+
 ### Fixed — QA Audit Batch 10 (#90–#93)
 
 - **Kept session reload text-literal & C2 formula guard (`C2`):** `snapshotOfWorkbook` persists explicit text-literal cells (`textCells`) extracted via `extractTextCellsOf`, and `fillWorkbook` adds defense-in-depth `inspectFormula` neutralization so C2-neutralized unsafe formulas and user-entered literal `'=...'` text stay text across browser reloads and subsequent exports (#90).

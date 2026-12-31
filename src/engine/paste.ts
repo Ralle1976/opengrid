@@ -5,6 +5,7 @@ import { shiftFormulaRefs } from './formulaShift';
 import { transposeFormulaRefs } from './formulaTranspose';
 import { moveFormulaRefs, type MoveFollow } from './moveFormulas';
 import { rangeTouchesMerge } from './merges';
+import { isProtected, setLookUnderLock } from './protection';
 import type { CellBounds, SheetMeta } from '../types/grid';
 import type { ClipboardPayload } from './clipboard';
 import type { CellContent } from './history';
@@ -265,7 +266,9 @@ export function pasteInto(
       }
       if (mode !== 'values' && sheet) {
         const key = styleKey(placement.targetRow, placement.targetCol);
-        if (source.style) sheet.styles[key] = { ...source.style };
+        // The look lands on a locked sheet too; the lock of the cell it lands on stays what it was.
+        if (isProtected(sheet)) setLookUnderLock(sheet, key, source.style);
+        else if (source.style) sheet.styles[key] = { ...source.style };
         else delete sheet.styles[key];
         // A link lands with a copy the way the look does; a note lands only with a
         // move, the way a spreadsheet leaves a note where it was written.

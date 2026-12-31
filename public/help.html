@@ -869,7 +869,7 @@
 <span class="feature-title">Sheet protection</span>
 </summary>
 <div class="feature-body">
-<p>A locked sheet accepts changes only in cells marked as unlocked, shows a protection badge on the tab and status bar, and survives .xlsx/.ods round-trips.</p>
+<p>A locked sheet accepts changes only in cells marked as unlocked, refuses to be deleted or rebuilt by a pivot refresh, keeps the lock of its cells under a paste, shows a protection badge on the tab and status bar, and survives .xlsx/.ods round-trips. It has no password: it guards against accidental changes, not against a person at the device.</p>
 <p class="where"><span class="label">Where</span>Ribbon ▸ Data, and the command palette</p>
 <p class="links"><a href="https://github.com/Ralle1976/opengrid/wiki/Excel-Pro-Features-G4" target="_blank" rel="noopener noreferrer">In the wiki: Excel Pro features (G4)</a></p>
 </div>
@@ -959,6 +959,7 @@
 <ul class="faq">
 <li><details class="faq" id="question-where-is-my-file"><summary>Where is my workbook stored?</summary><p>In this browser, and only there. With Keep local copy on, the browser keeps the workbook and restores it at the next start. To have the file somewhere else, export it as XLSX, ODS or CSV.</p></details></li>
 <li><details class="faq" id="question-any-network"><summary>Does OpenGrid send anything to a server?</summary><p>No. The app, its help and its videos come from the same site, and after that the app makes no request. Files are read and written on this device.</p></details></li>
+<li><details class="faq" id="question-login-and-password"><summary>Is there a login, and does sheet protection have a password?</summary><p>No, and that is intended. OpenGrid has no server and no account: nothing is authenticated, because nothing leaves the device. Sheet protection guards against accidental changes; it does not lock the workbook against a person at the device, for whoever sits at it can take the protection off. Keep confidential workbooks on a device only you unlock.</p></details></li>
 <li><details class="faq" id="question-name-error"><summary>Why does my formula show #NAME??</summary><p>The formula names something the engine does not know: a misspelt function, a name that is not defined, or a name a file could not deliver. The function catalogue shows the right spelling in both languages.</p></details></li>
 <li><details class="faq" id="question-function-language"><summary>German or English function names?</summary><p>Both, at the same time. =SUMME(A1:A3) and =SUM(A1:A3) are the same formula, whichever language the interface has.</p></details></li>
 <li><details class="faq" id="question-excel-files"><summary>Can I open my Excel files?</summary><p>Files in .xlsx and .ods open, and .csv and delimited text as well. A file is read by its bytes, not by its name. Macros do not run, external links are not followed, and a formula that could act as a command is kept as text.</p></details></li>
