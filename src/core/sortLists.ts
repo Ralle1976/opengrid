@@ -122,7 +122,7 @@ const isList = (value: unknown): value is string[] =>
 export function readOwnLists(): string[][] {
   // A list can be taken from the cells of a sheet, so it can hold their values.
   // Without the user's go-ahead none of it is read either.
-  if (!isKeepEnabled()) return [];
+  if (!keepIsEnabled()) return [];
   try {
     const raw = storage()?.getItem(STORAGE_KEY);
     const stored: unknown = raw ? JSON.parse(raw) : [];
@@ -138,7 +138,7 @@ export function readOwnLists(): string[][] {
  */
 export function storeOwnLists(lists: readonly (readonly string[])[]): boolean {
   // The lists can hold the values of cells; they are kept only with the user's go-ahead.
-  if (!isKeepEnabled()) return false;
+  if (!keepIsEnabled()) return false;
   try {
     const place = storage();
     if (!place) return false;
@@ -153,7 +153,7 @@ export function storeOwnLists(lists: readonly (readonly string[])[]): boolean {
 export function discardOwnLists(): void {
   // If keeping is currently enabled, do not discard the lists — the user may have
   // turned the switch back on while a wipe was pending (issue #118).
-  if (!keepIsEnabled()) return;
+  if (keepIsEnabled()) return;
   try {
     storage()?.removeItem(STORAGE_KEY);
   } catch {
