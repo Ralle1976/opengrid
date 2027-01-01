@@ -183,6 +183,37 @@ describe('the other ways of sorting in the running app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   });
 
+  it('sorts by a list of the user made without the go-ahead, and finds it again while the page is open', () => {
+    render(<App />);
+    editCell(10, 10, 'High');
+    editCell(11, 10, 'Low');
+    editCell(12, 10, 'Medium');
+
+    // Without the go-ahead the list is not written; the dialog says so, and the sort goes by it.
+    openSortDialog(10, 10);
+    fireEvent.change(screen.getByLabelText('Order of level 1'), { target: { value: 'list:new' } });
+    fireEvent.change(screen.getByLabelText('List entries'), { target: { value: 'Low\nMedium\nHigh' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this list' }));
+    expect(dialog()?.textContent).toContain('The browser did not keep the list');
+    fireEvent.click(sortButton());
+    expect(texts(10, [10, 11, 12])).toEqual(['Low', 'Medium', 'High']);
+    expect(notice()).toBe('Sorted 3 rows by column K, by the list Low, Medium, High.');
+    expect(stored()).toBeNull();
+
+    // The dialog that opens again on the same page offers the list, and the next sort goes by it.
+    editCell(10, 10, 'Medium');
+    editCell(11, 10, 'High');
+    editCell(12, 10, 'Low');
+    openSortDialog(10, 10);
+    const order = screen.getByLabelText('Order of level 1') as HTMLSelectElement;
+    expect(within(order).getByRole('option', { name: 'Low, Medium, High' })).toBeTruthy();
+    fireEvent.change(order, { target: { value: 'list:o0' } });
+    fireEvent.click(sortButton());
+    expect(texts(10, [10, 11, 12])).toEqual(['Low', 'Medium', 'High']);
+    expect(notice()).toBe('Sorted 3 rows by column K, by the list Low, Medium, High.');
+    expect(stored()).toBeNull();
+  });
+
   it('sorts by a list that comes with the grid, in the language of the interface', () => {
     render(<App />);
     editCell(10, 11, 'Mar');

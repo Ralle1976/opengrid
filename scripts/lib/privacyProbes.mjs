@@ -176,3 +176,25 @@ export async function makeListFromCells(page, entries) {
   await panel.waitFor({ state: 'detached' });
   return said.map((text) => text.trim());
 }
+
+/**
+ * The dialog closed, and opens again on the same page: the list made before stands among the
+ * orders - kept or not, it lasts as long as the page is open. Says which orders level 1 offers;
+ * `whileOpen` runs with the dialog open and the orders read, for a picture of it.
+ */
+export async function ordersOfferedOnReopen(page, whileOpen) {
+  await cell(page, 0, 0).click();
+  await page.locator('[data-ribbon-tab="data"]').click();
+  await page.locator('button[aria-label="Open the sort dialog"]').click();
+  const panel = page.locator('.og-sort-panel');
+  await panel.waitFor({ state: 'visible' });
+  const labels = await page
+    .getByLabel('Order of level 1')
+    .locator('option')
+    .allTextContents()
+    .then((texts) => texts.map((text) => text.trim()));
+  if (whileOpen) await whileOpen(labels);
+  await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await panel.waitFor({ state: 'detached' });
+  return labels;
+}

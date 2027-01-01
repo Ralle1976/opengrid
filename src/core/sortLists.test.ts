@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   builtInLists,
   discardOwnLists,
@@ -11,9 +11,15 @@ import {
 describe('the lists a sort can go by', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    // A list the browser did not keep lasts as long as the page; a test starts without one.
+    discardOwnLists();
     // A list can be taken from the cells of a sheet, so keeping one in the browser
     // needs the user's go-ahead. The tests here check the lists themselves.
     window.localStorage.setItem('opengrid:keepLocalCopy', '1');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('brings the four lists of the reference spreadsheet, in the language of the interface', () => {
@@ -75,6 +81,40 @@ describe('the lists a sort can go by', () => {
     expect(readOwnLists()).toEqual([]);
     expect(storeOwnLists([['To do', 'Done']])).toBe(false);
     expect(window.localStorage.getItem('opengrid:sortLists')).not.toContain('To do');
+  });
+
+  it('holds the lists of the user for this page while the go-ahead for keeping is off', () => {
+    window.localStorage.removeItem('opengrid:keepLocalCopy');
+    expect(storeOwnLists([['Low', 'High'], ['To do', 'Done']])).toBe(false);
+    // The page offers them, and the browser holds nothing of them.
+    expect(readOwnLists()).toEqual([['Low', 'High'], ['To do', 'Done']]);
+    expect(window.localStorage.getItem('opengrid:sortLists')).toBeNull();
+    // What the page hands out is a copy: a change to it does not reach the lists.
+    readOwnLists()[0].push('Changed');
+    expect(readOwnLists()).toEqual([['Low', 'High'], ['To do', 'Done']]);
+    // A list the user deleted is gone from the page as well.
+    expect(storeOwnLists([['To do', 'Done']])).toBe(false);
+    expect(readOwnLists()).toEqual([['To do', 'Done']]);
+    // Thrown away with the copy of the workbook, the page lets go of them too.
+    discardOwnLists();
+    expect(readOwnLists()).toEqual([]);
+  });
+
+  it('offers the lists the page made when the browser refused them, not the ones it held before', () => {
+    window.localStorage.setItem('opengrid:sortLists', JSON.stringify([['Old', 'List']]));
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The storage is full.', 'QuotaExceededError');
+    });
+    expect(storeOwnLists([['Low', 'High']])).toBe(false);
+    // The storage still holds what it held, and is not read over the lists the user made.
+    expect(JSON.parse(window.localStorage.getItem('opengrid:sortLists') ?? 'null')).toEqual([['Old', 'List']]);
+    expect(readOwnLists()).toEqual([['Low', 'High']]);
+
+    // A write the browser takes hands the lists to the storage again, as for every page of the origin.
+    vi.restoreAllMocks();
+    expect(storeOwnLists([['Low', 'High']])).toBe(true);
+    window.localStorage.setItem('opengrid:sortLists', JSON.stringify([['From', 'Another Tab']]));
+    expect(readOwnLists()).toEqual([['From', 'Another Tab']]);
   });
 
   it('removes the lists of the user from the browser, whatever the go-ahead for keeping is', () => {
