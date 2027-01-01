@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from './App';
-import { storeOwnLists } from './core/sortLists';
+import { discardOwnLists, storeOwnLists } from './core/sortLists';
 
 const SESSION_KEY = 'opengrid:workbook:v1';
 const KEEP_KEY = 'opengrid:keepLocalCopy';
@@ -49,6 +49,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 250));
 describe('privacy of the workbench', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    // A list the browser did not keep lasts as long as the page; a test starts without one.
+    discardOwnLists();
   });
 
   it('keeps nothing in the browser while the keep is off, even after edits', async () => {
@@ -153,7 +155,7 @@ describe('privacy of the workbench', () => {
     expect(window.localStorage.getItem(LISTS_KEY)).toBeNull();
   });
 
-  it('takes a list made from the cells only while the keep is on, and takes it back with the keep', async () => {
+  it('holds a list made from the cells for the page without the keep, keeps it only with the keep, and takes it back', async () => {
     // The way of the audit: three values in a column become a custom list, taken from the cells.
     const { unmount } = render(<App />);
     editCell(0, 0, 'Payroll Alpha');
@@ -171,12 +173,27 @@ describe('privacy of the workbench', () => {
     expect(window.localStorage.getItem(LISTS_KEY)).toBeNull();
     fireEvent.click(withinSortDialog('Cancel'));
 
-    // 2. With the go-ahead on, the same list is kept - and holds the three cell values.
+    // 1b. The page still offers the list when the dialog opens again: it lasts as long as the page is open.
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(toolbarButton('Open the sort dialog'));
+    expect(
+      within(screen.getByLabelText('Order of level 1')).getByRole('option', {
+        name: 'Payroll Alpha, Payroll Beta, Payroll Gamma',
+      })
+    ).toBeTruthy();
+    expect(window.localStorage.getItem(LISTS_KEY)).toBeNull();
+    fireEvent.click(withinSortDialog('Cancel'));
+
+    // 2. With the go-ahead on, that list is the one that is kept - and holds the three cell values.
     fireEvent.click(screen.getByTitle(/Click to turn on\./));
     fireEvent.mouseDown(cellAt(0, 0));
     fireEvent.click(toolbarButton('Open the sort dialog'));
     fireEvent.change(screen.getByLabelText('Order of level 1'), { target: { value: 'list:new' } });
-    fireEvent.click(withinSortDialog('Import'));
+    fireEvent.change(screen.getByLabelText('Your lists'), { target: { value: '0' } });
+    expect(screen.getByLabelText('List entries')).toHaveProperty(
+      'value',
+      'Payroll Alpha\nPayroll Beta\nPayroll Gamma'
+    );
     fireEvent.click(withinSortDialog('Use this list'));
     expect(JSON.parse(window.localStorage.getItem(LISTS_KEY) ?? 'null')).toEqual([
       ['Payroll Alpha', 'Payroll Beta', 'Payroll Gamma'],
@@ -195,6 +212,28 @@ describe('privacy of the workbench', () => {
     render(<App />);
     await waitFor(() => expect(window.localStorage.getItem(LISTS_KEY)).toBeNull());
     expect(contentKeysLeft()).toEqual([]);
+  });
+
+  it('takes a list made without the keep with Delete all: the page lets go of it too', async () => {
+    render(<App />);
+    editCell(0, 0, 'Payroll Alpha');
+    editCell(1, 0, 'Payroll Beta');
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(toolbarButton('Open the sort dialog'));
+    fireEvent.change(screen.getByLabelText('Order of level 1'), { target: { value: 'list:new' } });
+    fireEvent.click(withinSortDialog('Import'));
+    fireEvent.click(withinSortDialog('Use this list'));
+    expect(screen.getByText(/The browser did not keep the list/)).toBeTruthy();
+    fireEvent.click(withinSortDialog('Cancel'));
+
+    fireEvent.click(screen.getByTitle('Delete the open workbook and everything kept in this browser'));
+    await waitFor(() => expect(screen.getByDisplayValue('Untitled Workbook')).toBeTruthy());
+
+    // The list came from the cells of the workbook that is gone: the editor of the lists starts empty.
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(toolbarButton('Open the sort dialog'));
+    fireEvent.change(screen.getByLabelText('Order of level 1'), { target: { value: 'list:new' } });
+    expect(within(screen.getByLabelText('Your lists')).getAllByRole('option')).toHaveLength(1);
   });
 
   it('deletes everything in one click: storage emptied, workbook back to a clean blank sheet', async () => {

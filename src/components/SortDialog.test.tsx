@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { I18nProvider } from '../i18n/I18nContext';
+import { discardOwnLists } from '../core/sortLists';
 import type { SortRequest } from '../engine/sort';
 import type { CellAddress, CellRange } from '../types/grid';
 import { SortDialog } from './SortDialog';
@@ -53,6 +54,8 @@ describe('the sort dialog', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.localStorage.setItem('opengrid:locale', 'en');
+    // A list the browser did not keep lasts as long as the page; a test starts without one.
+    discardOwnLists();
     onApply.mockClear();
     onClose.mockClear();
   });
@@ -224,29 +227,56 @@ describe('the sort dialog', () => {
     expect(stored()).toBeNull();
   });
 
-  it('says when the browser did not keep a list; it lasts as long as the page is open', () => {
+  it('says when the browser did not keep a list, and offers it again while the page is open', () => {
+    // With the go-ahead on, and a browser that refuses the write.
+    window.localStorage.setItem('opengrid:keepLocalCopy', '1');
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('The storage is full.', 'QuotaExceededError');
     });
-    open();
+    const first = open();
     startNewList();
     fireEvent.change(screen.getByLabelText('List entries'), { target: { value: 'Low\nHigh' } });
     fireEvent.click(screen.getByRole('button', { name: 'Use this list' }));
-    expect(screen.getByText(/The browser did not keep the list/)).toBeTruthy();
+    expect(screen.getByText(/The browser did not keep the list: it lasts as long as this page is open/)).toBeTruthy();
     expect(field('Order of level 1').value).toBe('list:o0');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    first.unmount();
+
+    // The dialog that opens again is a new one: the list is still among the orders.
+    open();
+    expect(stored()).toBeNull();
+    expect(option('Order of level 1', 'Low, High')).toBeTruthy();
   });
 
-  it('keeps no list in the browser while the go-ahead for keeping is off', () => {
-    open();
+  it('keeps no list in the browser while the go-ahead for keeping is off; the page keeps it', () => {
+    const first = open();
     startNewList();
     fireEvent.change(screen.getByLabelText('List entries'), { target: { value: 'Low\nHigh' } });
     fireEvent.click(screen.getByRole('button', { name: 'Use this list' }));
 
-    // The list holds what the user wrote, and it lasts as long as this page is open.
+    // The list holds what the user wrote, and the browser does not.
     expect(stored()).toBeNull();
     expect(screen.getByText(/The browser did not keep the list/)).toBeTruthy();
-    // The list still sorts: it is in the page, not in the browser.
     expect(field('Order of level 1').value).toBe('list:o0');
+    fireEvent.click(screen.getByRole('button', { name: 'Sort' }));
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({ keys: [{ by: 2, direction: 'asc', list: ['Low', 'High'] }] })
+    );
+    first.unmount();
+
+    // It lasts as long as the page is open: the dialog that opens again offers it, and sorts by it.
+    open();
+    expect(option('Order of level 1', 'Low, High')).toBeTruthy();
+    fireEvent.change(field('Order of level 1'), { target: { value: 'list:o0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sort' }));
+    expect(onApply).toHaveBeenLastCalledWith({
+      range,
+      keys: [{ by: 2, direction: 'asc', list: ['Low', 'High'] }],
+      hasHeader: true,
+      orientation: 'topToBottom',
+      caseSensitive: false,
+    });
+    expect(stored()).toBeNull();
   });
 
   it('says what is wrong with the range, in the words of the way its lines run', () => {
