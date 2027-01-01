@@ -23,6 +23,7 @@ import {
   idbSessionProbe,
   makeListFromCells,
   markTourSeen,
+  ordersOfferedOnReopen,
   seedLegacyRemains,
   waitForDatabaseGone,
   waitForKeptTitle,
@@ -39,6 +40,8 @@ const DELETE_ALL_BUTTON = '[data-privacy-delete-all]';
 const TITLE_INPUT = 'input[aria-label="Workbook title"]';
 // The values of a column that become a custom list, the way the audit took them.
 const LIST_CELLS = ['Payroll Alpha', 'Payroll Beta', 'Payroll Gamma'];
+// How the orders of a level name that list: its entries, three at the most.
+const LIST_LABEL = LIST_CELLS.join(', ');
 const noContentKeys = (left, stage) =>
   check(left.length === 0, `${stage}: content keys of the workbench are still in localStorage: ${JSON.stringify(left)}`);
 
@@ -58,6 +61,21 @@ async function main() {
     const file = path.join(ARTIFACTS_DIR, `proof-privacy-${name}.png`);
     await page.screenshot({ path: file, fullPage: false });
     screenshots.push(path.relative(ROOT, file).split(String.fromCharCode(92)).join("/"));
+  };
+
+  // The dialog opens again on the same page and must offer the list made before - kept or not,
+  // it lasts as long as the page is open. With a picture, the list is chosen as the order of level 1.
+  const offeredOnReopen = async (page, picture) => {
+    const offered = await ordersOfferedOnReopen(page, async (labels) => {
+      if (!picture || !labels.includes(LIST_LABEL)) return;
+      await page.getByLabel('Order of level 1').selectOption({ label: LIST_LABEL });
+      await shoot(page, picture);
+    });
+    check(
+      offered.includes(LIST_LABEL),
+      `The list made on this page is not offered when the dialog opens again: ${JSON.stringify(offered)}`
+    );
+    return offered;
   };
 
   // The discard runs at the boot of the app; a load after the seeded one shows
@@ -151,6 +169,8 @@ async function main() {
         evidence.keptSortLists === JSON.stringify([LIST_CELLS]),
         `With the keep on, the list taken from the cells was not kept: ${evidence.keptSortLists}`
       );
+      // Kept, the dialog that opens again offers the list as a matter of course.
+      evidence.keptOrdersOnReopen = await offeredOnReopen(page);
       await shoot(page, 'desktop-kept');
       errors.push(...pageErrors);
       noBrowserErrors('desktop keep');
@@ -245,6 +265,8 @@ async function main() {
         evidence.noKeepListSaid.some((text) => /did not keep the list/i.test(text)),
         `Without a keep the list was not said to last for this page only: ${JSON.stringify(evidence.noKeepListSaid)}`
       );
+      // It lasts as long as the page is open: the dialog that opens again offers it, and choosing it writes nothing.
+      evidence.noKeepOrdersOnReopen = await offeredOnReopen(page, 'desktop-list-offered-again');
       evidence.noKeepSortLists = await page.evaluate((key) => window.localStorage.getItem(key), SORT_LISTS_KEY);
       check(evidence.noKeepSortLists === null, 'Without a keep, a list taken from the cells was stored');
       evidence.noKeepContentKeys = await contentKeysLeft(page);
@@ -301,6 +323,16 @@ async function main() {
         );
       }
       await shoot(page, 'mobile-discard');
+
+      // A list made from the cells without a keep lasts as long as the page on a phone too, and is written nowhere.
+      evidence.mobileListSaid = await makeListFromCells(page, LIST_CELLS);
+      check(
+        evidence.mobileListSaid.some((text) => /did not keep the list/i.test(text)),
+        `On a phone, without a keep the list was not said to last for this page only: ${JSON.stringify(evidence.mobileListSaid)}`
+      );
+      evidence.mobileOrdersOnReopen = await offeredOnReopen(page, 'mobile-list-offered-again');
+      evidence.mobileSortLists = await page.evaluate((key) => window.localStorage.getItem(key), SORT_LISTS_KEY);
+      check(evidence.mobileSortLists === null, 'On a phone, a list taken from the cells was stored without a keep');
 
       // The keep turns on from a phone just the same, and says so.
       await page.locator(KEEP_BUTTON).click();

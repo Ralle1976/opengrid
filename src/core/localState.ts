@@ -39,6 +39,8 @@ export async function discardStoredWorkbookCopy(): Promise<void> {
  * and the whole session database. Other origins' storage is not touched.
  */
 export async function wipeAllSuiteLocalState(): Promise<void> {
+  // A list made without a stored copy lives in the page alone; it is content, and goes with the rest.
+  discardOwnLists();
   removeSuiteLocalKeys();
   const idb = getIndexedDbFactory();
   if (!idb) return;
