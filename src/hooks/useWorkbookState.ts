@@ -5,6 +5,7 @@ import {
   type WorkbookSnapshot,
 } from '../core/sessionStore';
 import { isKeepEnabled, KEEP_SETTING_KEY } from '../core/keepSetting';
+import { discardOwnLists } from '../core/sortLists';
 import { formatRangeRef, styleKey } from '../engine/address';
 import { currentRegion } from '../engine/blockEdge';
 import { computeSelectionStats, extractSelectionSeries } from '../engine/selectionStats';
@@ -79,8 +80,10 @@ export function useWorkbookState(locale: Locale) {
 
   useEffect(() => {
     // Without the user's go-ahead nothing of the workbook stays in the browser,
-    // not even what an earlier version put there.
+    // not even what an earlier version put there. A list taken from the cells of
+    // a sheet is content as well, and goes the same way.
     discardStoredWorkbookAtStart(sessionStore);
+    if (!isKeepEnabled()) discardOwnLists();
   }, [sessionStore]);
 
   useEffect(() => {

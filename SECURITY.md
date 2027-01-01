@@ -37,7 +37,7 @@ The risks are denial of service in the tab (a hang, exhausted memory), losing th
 
 The policy is sent by the web server, and `index.html` carries the same policy in a `<meta>` element, so a page served elsewhere does not start without one. `frame-ancestors` stands in the server header alone: a `<meta>` element cannot hold it, and a browser complains about one that tries. The widths the app uses: inline style attributes (the grid, like most React pages, writes them directly on the elements) need `style-src 'unsafe-inline'`, and the favicon in `index.html` is a `data:` URL, so `img-src` takes `data:` and `blob:`. The `build-meta.json` beside the page names the commit the bundle was built from; the status bar shows the same badge.
 
-Storage on the demo follows the privacy gate below: with the "Keep local copy" switch off — its state at every start — nothing of a workbook is written to the browser's storage, and the "Delete all" button removes the open workbook and everything the browser keeps of it.
+Storage on the demo follows the privacy gate below: with the "Keep local copy" switch off — its state at every start — nothing of a workbook is written to the browser's storage, and the "Delete all" button removes the open workbook and everything the browser keeps of it. Custom sort lists count as workbook content, since they can be taken from the cells of a sheet: they are written only while the switch is on, removed when it is turned off, and discarded at a start that finds it off.
 
 ## Hardening
 
@@ -66,6 +66,7 @@ Storage on the demo follows the privacy gate below: with the "Keep local copy" s
 ### Session data
 
 - The workbook is stored only in the browser's own storage, and only after the first change. Nothing is written before the user changes something, so a stored workbook that cannot be opened is not overwritten by merely looking at the sample one.
+- Custom sort lists (`opengrid:sortLists`) can be taken from the cells of a sheet, so they are treated as content and not as a setting: written only while "Keep local copy" is on, removed by `discardStoredWorkbookCopy()` when the switch goes off, and removed at a start that finds the switch off (`App.privacy.test.tsx` and `scripts/privacy-proof.mjs` hold no content key of the workbench to that allowlist).
 - Saved snapshots preserve explicit text-literal cells (`textCells`), and `fillWorkbook` screens cell formulas through `inspectFormula` on restore so C2-neutralized formulas and literal `'=...'` text cannot re-arm across browser reloads.
 
 ### Dependencies

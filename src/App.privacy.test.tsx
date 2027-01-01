@@ -1,10 +1,27 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from './App';
 import { storeOwnLists } from './core/sortLists';
 
 const SESSION_KEY = 'opengrid:workbook:v1';
 const KEEP_KEY = 'opengrid:keepLocalCopy';
+const LISTS_KEY = 'opengrid:sortLists';
+
+/**
+ * The keys that hold no content and may stay while nothing is kept: the language, and that the
+ * first tour was seen. Every other key of the workbench is content, and must be gone.
+ */
+const PREFERENCE_KEYS = new Set(['opengrid:locale', 'opengrid:tourSeen']);
+
+/** The content keys of the workbench that are still in localStorage; empty when nothing is kept. */
+function contentKeysLeft(): string[] {
+  const left: string[] = [];
+  for (let i = 0; i < window.localStorage.length; i += 1) {
+    const key = window.localStorage.key(i);
+    if (key?.startsWith('opengrid:') && !PREFERENCE_KEYS.has(key)) left.push(key);
+  }
+  return left;
+}
 
 const storedWorkbook = () => JSON.parse(window.localStorage.getItem(SESSION_KEY) ?? 'null');
 
@@ -106,19 +123,78 @@ describe('privacy of the workbench', () => {
     await waitFor(() => expect(storedWorkbook()?.title).toBe('Wrote Before The Keep'));
   });
 
-  it('keeps the language and the lists of the user when the keep is turned off', async () => {
+  it('keeps the language when the keep is turned off, and takes the lists of the user with it', async () => {
     render(<App />);
     // Written after the start, so the interface stays in the language of the test.
     window.localStorage.setItem('opengrid:locale', 'de');
-    window.localStorage.setItem('opengrid:sortLists', '[["Priority"]]');
+    // A list can be taken from the cells of a sheet, so it can hold their values: it is content.
+    window.localStorage.setItem(LISTS_KEY, '[["Payroll Alpha","Payroll Beta"]]');
 
     fireEvent.click(screen.getByTitle(/Click to turn on\./));
     fireEvent.click(screen.getByTitle(/Click to turn off\./));
 
     await waitFor(() => expect(window.localStorage.getItem(KEEP_KEY)).toBeNull());
-    // These are not the workbook: the switch off does not take them with it.
+    await waitFor(() => expect(contentKeysLeft()).toEqual([]));
+    // The language is not the workbook: the switch off leaves it where it is.
     expect(window.localStorage.getItem('opengrid:locale')).toBe('de');
-    expect(window.localStorage.getItem('opengrid:sortLists')).toBe('[["Priority"]]');
+    expect(window.localStorage.getItem(LISTS_KEY)).toBeNull();
+  });
+
+  it('throws away the sort lists an earlier version left behind at a start without the go-ahead', async () => {
+    seedLegacySession();
+    window.localStorage.setItem('opengrid:locale', 'de');
+    window.localStorage.setItem(LISTS_KEY, '[["Payroll Alpha","Payroll Beta"]]');
+
+    render(<App />);
+
+    // Nothing that can hold the values of cells survives the start; only the language does.
+    await waitFor(() => expect(contentKeysLeft()).toEqual([]));
+    expect(window.localStorage.getItem('opengrid:locale')).toBe('de');
+    expect(window.localStorage.getItem(LISTS_KEY)).toBeNull();
+  });
+
+  it('takes a list made from the cells only while the keep is on, and takes it back with the keep', async () => {
+    // The way of the audit: three values in a column become a custom list, taken from the cells.
+    const { unmount } = render(<App />);
+    editCell(0, 0, 'Payroll Alpha');
+    editCell(1, 0, 'Payroll Beta');
+    editCell(2, 0, 'Payroll Gamma');
+
+    // 1. Without the go-ahead the list works for this page and is not written.
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(toolbarButton('Open the sort dialog'));
+    fireEvent.change(screen.getByLabelText('Order of level 1'), { target: { value: 'list:new' } });
+    expect(screen.getByLabelText('From the cells')).toHaveProperty('value', 'A1:A3');
+    fireEvent.click(withinSortDialog('Import'));
+    fireEvent.click(withinSortDialog('Use this list'));
+    expect(screen.getByText(/The browser did not keep the list/)).toBeTruthy();
+    expect(window.localStorage.getItem(LISTS_KEY)).toBeNull();
+    fireEvent.click(withinSortDialog('Cancel'));
+
+    // 2. With the go-ahead on, the same list is kept - and holds the three cell values.
+    fireEvent.click(screen.getByTitle(/Click to turn on\./));
+    fireEvent.mouseDown(cellAt(0, 0));
+    fireEvent.click(toolbarButton('Open the sort dialog'));
+    fireEvent.change(screen.getByLabelText('Order of level 1'), { target: { value: 'list:new' } });
+    fireEvent.click(withinSortDialog('Import'));
+    fireEvent.click(withinSortDialog('Use this list'));
+    expect(JSON.parse(window.localStorage.getItem(LISTS_KEY) ?? 'null')).toEqual([
+      ['Payroll Alpha', 'Payroll Beta', 'Payroll Gamma'],
+    ]);
+    fireEvent.click(withinSortDialog('Cancel'));
+
+    // 3. The go-ahead off takes the list with the copy of the workbook.
+    fireEvent.click(screen.getByTitle(/Click to turn off\./));
+    await waitFor(() => expect(window.localStorage.getItem(KEEP_KEY)).toBeNull());
+    await waitFor(() => expect(contentKeysLeft()).toEqual([]));
+    expect(window.localStorage.getItem(LISTS_KEY)).toBeNull();
+
+    // 4. A new start without the go-ahead: what an earlier version may have left is gone too.
+    window.localStorage.setItem(LISTS_KEY, '[["Left from an earlier version"]]');
+    unmount();
+    render(<App />);
+    await waitFor(() => expect(window.localStorage.getItem(LISTS_KEY)).toBeNull());
+    expect(contentKeysLeft()).toEqual([]);
   });
 
   it('deletes everything in one click: storage emptied, workbook back to a clean blank sheet', async () => {
@@ -169,6 +245,26 @@ function cellAt(row: number, col: number): HTMLElement {
   if (!cell) throw new Error(`no cell at row ${row} col ${col}`);
   return cell as HTMLElement;
 }
+
+/** A toolbar button by its label; the Data tab is opened when the button sits on it. */
+function toolbarButton(label: string): HTMLElement {
+  const findBtn = () =>
+    [...document.querySelectorAll('.og-toolbar button')].find(
+      (element) => element.getAttribute('aria-label') === label
+    );
+  let button = findBtn();
+  if (!button) {
+    const dataTab = document.querySelector('[data-ribbon-tab="data"]') as HTMLElement | null;
+    if (dataTab) fireEvent.click(dataTab);
+    button = findBtn();
+  }
+  if (!button) throw new Error(`no toolbar button ${label}`);
+  return button as HTMLElement;
+}
+
+/** A button of the open sort dialog by its name. */
+const withinSortDialog = (name: string): HTMLElement =>
+  within(document.querySelector('.og-sort-panel') as HTMLElement).getByRole('button', { name });
 
 const viewport = () => document.querySelector('.og-grid-viewport') as HTMLElement;
 

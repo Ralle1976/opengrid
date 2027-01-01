@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   builtInLists,
+  discardOwnLists,
   listLabel,
   parseList,
   readOwnLists,
@@ -74,5 +75,19 @@ describe('the lists a sort can go by', () => {
     expect(readOwnLists()).toEqual([]);
     expect(storeOwnLists([['To do', 'Done']])).toBe(false);
     expect(window.localStorage.getItem('opengrid:sortLists')).not.toContain('To do');
+  });
+
+  it('removes the lists of the user from the browser, whatever the go-ahead for keeping is', () => {
+    window.localStorage.setItem('opengrid:sortLists', JSON.stringify([['Low', 'Mid', 'High']]));
+    discardOwnLists();
+    expect(window.localStorage.getItem('opengrid:sortLists')).toBeNull();
+
+    // What an earlier version left behind with the go-ahead off goes the same way.
+    window.localStorage.removeItem('opengrid:keepLocalCopy');
+    window.localStorage.setItem('opengrid:sortLists', JSON.stringify([['Payroll Alpha', 'Payroll Beta']]));
+    discardOwnLists();
+    expect(window.localStorage.getItem('opengrid:sortLists')).toBeNull();
+    // Nothing of the list comes back on a read.
+    expect(readOwnLists()).toEqual([]);
   });
 });

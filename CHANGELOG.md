@@ -6,6 +6,10 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Fixed — QA Audit Batch 11 (#115)
+
+- **Custom sort lists follow the keep switch (`R2` / `R3`):** a custom sort list can be taken from the cells of a sheet, so it can hold user content — but `opengrid:sortLists` was written only while "Keep local copy" was on and then left standing when the switch went off, and at every start that found the switch off; only "Delete all" removed it. `discardOwnLists()` now removes the key on the "keep off" path (`discardStoredWorkbookCopy()`) and at a start without the go-ahead, the way the stored workbook goes. The two tests that pinned the old behaviour (`App.privacy.test.tsx`, `sessionStore.test.ts`) were turned around, a guided workflow takes a list from the cells with the keep off, on and off again, and `scripts/privacy-proof.mjs` drives the same list in a real Chromium and holds the workbench to a content-key allowlist (#115).
+
 ### Fixed — QA Audit Batch 10 (#90–#93)
 
 - **Kept session reload text-literal & C2 formula guard (`C2`):** `snapshotOfWorkbook` persists explicit text-literal cells (`textCells`) extracted via `extractTextCellsOf`, and `fillWorkbook` adds defense-in-depth `inspectFormula` neutralization so C2-neutralized unsafe formulas and user-entered literal `'=...'` text stay text across browser reloads and subsequent exports (#90).

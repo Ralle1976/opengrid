@@ -35,8 +35,8 @@ export function usePrivacyControls(options: UsePrivacyControlsOptions) {
       return;
     }
     countWipe();
-    // The copy of the workbook goes away, and only that: the language and the
-    // lists of the user are not the workbook and stay.
+    // The copy of the workbook goes away, and the lists of the user with it: a list
+    // can be taken from the cells of a sheet. The language is not the workbook and stays.
     await afterPending(() => discardStoredWorkbookCopy());
     confirm(t('privacy.keptOffDone'));
   }, [keepLocalCopy, setKeepLocalCopy, t, confirm, afterPending, saveNow]);

@@ -6,6 +6,7 @@
 
 import { deleteSessionDb, getIndexedDbFactory, idbDeleteEntry } from './idbStorage';
 import { removeSuiteLocalKeys } from './keepSetting';
+import { discardOwnLists } from './sortLists';
 
 export const OPENGRID_SESSION_KEY = 'opengrid:workbook:v1';
 export const OPENGRID_DB_NAME = 'open-suite-session';
@@ -13,10 +14,12 @@ export const OPENGRID_STORE_NAME = 'sessions';
 
 /**
  * The stored copy of the workbook goes away: its entry in localStorage and its
- * entry in the session database. The other settings of the workbench stay as
- * they are, and so does the rest of the database.
+ * entry in the session database, and the lists of the user with them - a list can
+ * be taken from the cells of a sheet, so it is content and not a setting. The other
+ * settings of the workbench stay as they are, and so does the rest of the database.
  */
 export async function discardStoredWorkbookCopy(): Promise<void> {
+  discardOwnLists();
   try {
     window.localStorage.removeItem(OPENGRID_SESSION_KEY);
   } catch {

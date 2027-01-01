@@ -14,9 +14,9 @@ OpenGrid is local-first: the app, its files and its formulas work in your browse
 
 ## Privacy
 
-- **Nothing is kept unless you ask.** The "Keep local copy" switch (German: "Lokal speichern") is off at every start. With it off, no workbook data is written to the browser's storage. Remains of an older version are thrown away at the first start.
-- **With the switch on**, the browser keeps the workbook under the name `opengrid:workbook:v1`, in its IndexedDB, or in its local storage where IndexedDB is not at hand. It is this browser on this device; another browser or another device does not see it.
-- **Always kept** are four small settings in local storage: the language, whether the local copy is on, your own sort lists, and that the first tour was seen.
+- **Nothing is kept unless you ask.** The "Keep local copy" switch (German: "Lokal speichern") is off at every start. With it off, no workbook data is written to the browser's storage. Remains of an older version are thrown away at the first start. The same goes for custom sort lists, which can be taken from the cells of a sheet: with the switch off they last as long as the page is open.
+- **With the switch on**, the browser keeps the workbook under the name `opengrid:workbook:v1`, in its IndexedDB, or in its local storage where IndexedDB is not at hand. It is this browser on this device; another browser or another device does not see it. Your own sort lists are kept beside it, under `opengrid:sortLists`.
+- **Always kept** are three small settings in local storage: the language, whether the local copy is on, and that the first tour was seen. Your own sort lists are not among them: a list can be taken from the cells of a sheet, so it counts as content. Turning the switch off takes the lists with the workbook, and a start that finds the switch off throws away any list left behind.
 - **One click deletes everything.** The "Delete all" button (German: "Alles löschen") resets the workbook and removes everything the browser keeps of it.
 - **Zero upload.** After the page has loaded the app makes no network call. Files are parsed in the tab. The CSV export neutralises formula injection, and a refused import leaves the open workbook untouched.
 - **The help makes no call either.** The help center, the manual pages and the walkthrough videos come from the same site as the app and load nothing from another site.
