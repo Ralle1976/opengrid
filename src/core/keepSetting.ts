@@ -17,6 +17,13 @@ export function isKeepEnabled(): boolean {
   }
 }
 
+/** Check whether keeping is currently enabled. Used by discard paths to avoid
+  * removing sort lists if the user has turned the switch back on while a wipe
+  * was pending. */
+export function keepIsEnabled(): boolean {
+  return isKeepEnabled();
+}
+
 export function setKeepEnabled(on: boolean): void {
   try {
     if (on) window.localStorage.setItem(KEEP_SETTING_KEY, '1');

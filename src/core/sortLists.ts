@@ -1,4 +1,4 @@
-import { isKeepEnabled } from './keepSetting';
+import { keepIsEnabled } from './keepSetting';
 
 /** The most one entry of a list may be long, as in the reference spreadsheet. */
 export const MAX_ENTRY_LENGTH = 255;
@@ -151,6 +151,9 @@ export function storeOwnLists(lists: readonly (readonly string[])[]): boolean {
 
 /** Removes the lists of the user from the storage of the browser. */
 export function discardOwnLists(): void {
+  // If keeping is currently enabled, do not discard the lists — the user may have
+  // turned the switch back on while a wipe was pending (issue #118).
+  if (!keepIsEnabled()) return;
   try {
     storage()?.removeItem(STORAGE_KEY);
   } catch {

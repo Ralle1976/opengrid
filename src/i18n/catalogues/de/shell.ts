@@ -50,7 +50,7 @@ export const shellDe: Record<keyof typeof shellEn, string> = {
   'privacy.deleteAll': 'Alles löschen',
   'privacy.deleteAllTitle': 'Die offene Arbeitsmappe und alles in diesem Browser Gespeicherte löschen',
   'privacy.keptOnDone': 'Lokales Speichern ist an: Änderungen werden in diesem Browser gespeichert.',
-  'privacy.keptOffDone': 'Lokales Speichern ist aus; die gespeicherte Kopie wurde gelöscht.',
+  'privacy.keptOffDone': 'Lokales Speichern ist aus; die gespeicherte Kopie und deine benutzerdefinierten Sortierlisten wurden gelöscht.',
   'privacy.wipedDone': 'Gelöscht: Die Arbeitsmappe wurde zurückgesetzt, dieser Browser behält nichts davon.',
   'toolbar.aria': 'Formatierung',
   'toolbar.undo': 'Rückgängig',

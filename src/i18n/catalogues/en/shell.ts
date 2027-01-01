@@ -48,7 +48,7 @@ export const shellEn = {
   'privacy.deleteAll': 'Delete all',
   'privacy.deleteAllTitle': 'Delete the open workbook and everything kept in this browser',
   'privacy.keptOnDone': 'Keeping a local copy is on: changes are stored in this browser.',
-  'privacy.keptOffDone': 'Keeping a local copy is off; the stored copy was deleted.',
+  'privacy.keptOffDone': 'Keeping a local copy is off; the stored copy and your custom sort lists were deleted.',
   'privacy.wipedDone': 'Deleted: the workbook was reset and this browser keeps nothing of it.',
   'toolbar.aria': 'Formatting',
   'toolbar.undo': 'Undo',
