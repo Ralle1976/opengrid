@@ -170,18 +170,19 @@ describe('strict opt-in privacy gates', () => {
     expect(window.localStorage.getItem('opengrid:locale')).toBeNull();
   });
 
-  it('throws the copy of the workbook away and leaves the other settings of the workbench', async () => {
+  it('throws the copy of the workbook away, and the lists of the user with it; the language stays', async () => {
     window.localStorage.setItem(OPENGRID_SESSION_KEY, '{"left":"over"}');
     window.localStorage.setItem('opengrid:locale', 'de');
-    window.localStorage.setItem('opengrid:sortLists', '[["Priority"]]');
+    // A list can be taken from the cells of a sheet, so it is content and not a setting.
+    window.localStorage.setItem('opengrid:sortLists', '[["Payroll Alpha","Payroll Beta"]]');
 
     await discardStoredWorkbookCopy();
 
-    // The copy of the workbook is gone.
+    // The copy of the workbook is gone, and so are the lists that may hold its cell values.
     expect(window.localStorage.getItem(OPENGRID_SESSION_KEY)).toBeNull();
-    // The language and the lists of the user are not the workbook: they stay.
+    expect(window.localStorage.getItem('opengrid:sortLists')).toBeNull();
+    // The language is not the workbook: it stays.
     expect(window.localStorage.getItem('opengrid:locale')).toBe('de');
-    expect(window.localStorage.getItem('opengrid:sortLists')).toBe('[["Priority"]]');
   });
 
   it('saves and loads again once the user turned the keep on', async () => {

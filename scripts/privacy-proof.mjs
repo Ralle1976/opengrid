@@ -4,10 +4,12 @@
  *
  * Keeping a local copy is off by default: nothing of a workbook reaches this
  * browser, what an earlier version left behind is thrown away at the start,
- * and one click deletes everything. The proof runs against the dev server,
- * launches with headless chromium and --mute-audio, and reads IndexedDB
- * itself — the one store the unit tests cannot reach, because jsdom has none.
- * Desktop (1440x900) and a phone (390x844) each get their screenshots.
+ * and one click deletes everything. A custom sort list is taken from the cells
+ * of a sheet, so it is content and goes the same way as the workbook. The proof
+ * runs against the dev server, launches with headless chromium and --mute-audio,
+ * and reads IndexedDB itself — the one store the unit tests cannot reach,
+ * because jsdom has none. Desktop (1440x900) and a phone (390x844) each get
+ * their screenshots.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +18,10 @@ import { check, collectPageErrors, layoutOffenders, startServer } from './lib/ha
 import {
   DB_NAME,
   SESSION_KEY,
+  SORT_LISTS_KEY,
+  contentKeysLeft,
   idbSessionProbe,
+  makeListFromCells,
   markTourSeen,
   seedLegacyRemains,
   waitForDatabaseGone,
@@ -32,6 +37,10 @@ const BLANK_TITLE = 'Untitled Workbook';
 const KEEP_BUTTON = '[data-privacy-keep]';
 const DELETE_ALL_BUTTON = '[data-privacy-delete-all]';
 const TITLE_INPUT = 'input[aria-label="Workbook title"]';
+// The values of a column that become a custom list, the way the audit took them.
+const LIST_CELLS = ['Payroll Alpha', 'Payroll Beta', 'Payroll Gamma'];
+const noContentKeys = (left, stage) =>
+  check(left.length === 0, `${stage}: content keys of the workbench are still in localStorage: ${JSON.stringify(left)}`);
 
 async function main() {
   fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
@@ -98,6 +107,11 @@ async function main() {
         !evidence.legacyRemains.inDatabase && !evidence.legacyRemains.inLocalStorage,
         `The seeded workbook survived the start: ${JSON.stringify(evidence.legacyRemains)}`
       );
+      // The seeded list was taken from the cells of a sheet: it is content, and goes with the copy.
+      evidence.legacySortLists = await page.evaluate((key) => window.localStorage.getItem(key), SORT_LISTS_KEY);
+      check(evidence.legacySortLists === null, 'The seeded sort list survived the start without a keep');
+      evidence.contentKeysAfterStart = await contentKeysLeft(page);
+      noContentKeys(evidence.contentKeysAfterStart, 'the start without a keep left');
       const keepVisible = await page.locator(KEEP_BUTTON).isVisible();
       const deleteVisible = await page.locator(DELETE_ALL_BUTTON).isVisible();
       check(keepVisible && deleteVisible, 'A privacy control is missing from the top bar');
@@ -130,6 +144,13 @@ async function main() {
       evidence.keptDatabase = written;
       check(written.database === true, 'With the keep on, the session database was not opened');
       check(written.title === 'Kept on purpose', `IndexedDB holds "${written.title}" instead of the kept title`);
+      // With the keep on, a list taken from the cells is kept, and holds their values.
+      await makeListFromCells(page, LIST_CELLS);
+      evidence.keptSortLists = await page.evaluate((key) => window.localStorage.getItem(key), SORT_LISTS_KEY);
+      check(
+        evidence.keptSortLists === JSON.stringify([LIST_CELLS]),
+        `With the keep on, the list taken from the cells was not kept: ${evidence.keptSortLists}`
+      );
       await shoot(page, 'desktop-kept');
       errors.push(...pageErrors);
       noBrowserErrors('desktop keep');
@@ -164,6 +185,11 @@ async function main() {
         !afterOff.inDatabase && !afterOff.inLocalStorage,
         `The keep off left the workbook behind: ${JSON.stringify(afterOff)}`
       );
+      // A list of the user can hold the values of cells: the keep off takes it with the copy.
+      evidence.sortListsAfterKeepOff = await page.evaluate((key) => window.localStorage.getItem(key), SORT_LISTS_KEY);
+      check(evidence.sortListsAfterKeepOff === null, 'The keep off left the sort lists of the user behind');
+      evidence.contentKeysAfterKeepOff = await contentKeysLeft(page);
+      noContentKeys(evidence.contentKeysAfterKeepOff, 'the keep off left');
 
       // One click on Delete all: the workbook resets and nothing stays behind.
       await page.locator(KEEP_BUTTON).click();
@@ -213,6 +239,16 @@ async function main() {
       await page.waitForTimeout(600);
       evidence.noKeepLocalStorage = await page.evaluate((key) => window.localStorage.getItem(key), SESSION_KEY);
       check(evidence.noKeepLocalStorage === null, 'An edit was stored without a keep');
+      // A list taken from the cells works for this page without a keep, and is said to; nothing is written.
+      evidence.noKeepListSaid = await makeListFromCells(page, LIST_CELLS);
+      check(
+        evidence.noKeepListSaid.some((text) => /did not keep the list/i.test(text)),
+        `Without a keep the list was not said to last for this page only: ${JSON.stringify(evidence.noKeepListSaid)}`
+      );
+      evidence.noKeepSortLists = await page.evaluate((key) => window.localStorage.getItem(key), SORT_LISTS_KEY);
+      check(evidence.noKeepSortLists === null, 'Without a keep, a list taken from the cells was stored');
+      evidence.noKeepContentKeys = await contentKeysLeft(page);
+      noContentKeys(evidence.noKeepContentKeys, 'without a keep');
       const names = await waitForDatabaseGone(page);
       evidence.noKeepDatabases = names;
       check(
@@ -251,6 +287,8 @@ async function main() {
         !evidence.mobileRemains.inDatabase && !evidence.mobileRemains.inLocalStorage,
         `On a phone, the workbook survived the start: ${JSON.stringify(evidence.mobileRemains)}`
       );
+      evidence.mobileContentKeys = await contentKeysLeft(page);
+      noContentKeys(evidence.mobileContentKeys, 'on a phone, the start without a keep left');
       for (const [name, selector] of [
         ['keep', KEEP_BUTTON],
         ['delete all', DELETE_ALL_BUTTON],

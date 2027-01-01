@@ -4,7 +4,8 @@ import { isKeepEnabled } from './keepSetting';
 export const MAX_ENTRY_LENGTH = 255;
 
 // The lists the user makes belong to the browser and not to a file, the way the reference
-// spreadsheet keeps them: made once, there for every workbook.
+// spreadsheet keeps them: made once, there for every workbook. A list can be taken from the
+// cells of a sheet, so it is content: it is kept only while the local copy is, and goes with it.
 const STORAGE_KEY = 'opengrid:sortLists';
 
 /** The lists that come with the grid, in the language of the interface. */
@@ -145,5 +146,14 @@ export function storeOwnLists(lists: readonly (readonly string[])[]): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Removes the lists of the user from the storage of the browser. */
+export function discardOwnLists(): void {
+  try {
+    storage()?.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage blocked; nothing of ours can be there to remove.
   }
 }

@@ -2,18 +2,41 @@
  * What the privacy proof reads out of a real browser: the remains an earlier version
  * wrote, the stores the workbook may or may not sit in, and the waits for them to go.
  */
+import { check } from './harness.mjs';
+import { cell, typeRows } from './grid.mjs';
+
 export const SESSION_KEY = 'opengrid:workbook:v1';
 export const KEEP_KEY = 'opengrid:keepLocalCopy';
+export const SORT_LISTS_KEY = 'opengrid:sortLists';
 export const DB_NAME = 'open-suite-session';
 export const STORE_NAME = 'sessions';
+// The keys that hold no content and may stay while nothing is kept: the language, and that the
+// first tour was seen. Every other key of the workbench can hold the values of cells.
+const PREFERENCE_KEYS = ['opengrid:locale', 'opengrid:tourSeen'];
+
 // The tour greets a first visit and would sit over the sheet in every shot.
 // The proof is about the privacy controls, so the visit counts as done.
 export function markTourSeen() {
   window.localStorage.setItem('opengrid:tourSeen', '1');
 }
 
+// The content keys of the workbench that are still in localStorage; empty when nothing is kept.
+export const contentKeysLeft = (page) =>
+  page.evaluate(
+    (preferences) => {
+      const left = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const key = window.localStorage.key(i);
+        if (key.startsWith('opengrid:') && !preferences.includes(key)) left.push(key);
+      }
+      return left;
+    },
+    PREFERENCE_KEYS
+  );
+
 // The remains of an earlier version, written the way it used to write them:
-// localStorage and the session database both hold a workbook of its own.
+// localStorage and the session database both hold a workbook of its own, and
+// a custom sort list stands beside them that was taken from the cells of a sheet.
 export function seedLegacyRemains() {
   if (sessionStorage.getItem('__ogPrivacySeeded') === '1') return;
   sessionStorage.setItem('__ogPrivacySeeded', '1');
@@ -30,6 +53,7 @@ export function seedLegacyRemains() {
     },
   };
   localStorage.setItem('opengrid:workbook:v1', JSON.stringify(envelope));
+  localStorage.setItem('opengrid:sortLists', JSON.stringify([['Payroll Alpha', 'Payroll Beta']]));
   const open = indexedDB.open('open-suite-session', 1);
   open.onupgradeneeded = () => {
     if (!open.result.objectStoreNames.contains('sessions')) open.result.createObjectStore('sessions');
@@ -125,4 +149,30 @@ export async function waitForKeptTitle(page, title) {
     await page.waitForTimeout(200);
   }
   return probe;
+}
+
+/**
+ * The way of the audit: the entries go into the first column from A1 on, and the sort dialog
+ * takes them as a custom list - from the cells, so the list holds their values. The dialog
+ * closes without sorting; what the browser made of the list is for the caller to read.
+ */
+export async function makeListFromCells(page, entries) {
+  await typeRows(page, 0, entries.map((text, row) => [row, [text]]));
+  await cell(page, 0, 0).click();
+  await page.locator('[data-ribbon-tab="data"]').click();
+  await page.locator('button[aria-label="Open the sort dialog"]').click();
+  const panel = page.locator('.og-sort-panel');
+  await panel.waitFor({ state: 'visible' });
+  await page.getByLabel('Order of level 1').selectOption('list:new');
+  const from = page.getByLabel('From the cells');
+  const prefilled = await from.inputValue();
+  const column = `A1:A${entries.length}`;
+  check(prefilled === column, `The list field starts with "${prefilled}", not with the column ${column}`);
+  await panel.getByRole('button', { name: 'Import', exact: true }).click();
+  await panel.getByRole('button', { name: 'Use this list', exact: true }).click();
+  // Whether the browser kept the list is said in the dialog; the caller holds it to the storage.
+  const said = await panel.locator('.og-sort-note').allTextContents();
+  await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await panel.waitFor({ state: 'detached' });
+  return said.map((text) => text.trim());
 }
