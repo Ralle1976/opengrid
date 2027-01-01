@@ -118,11 +118,29 @@ const isList = (value: unknown): value is string[] =>
   Array.isArray(value) &&
   value.every((entry) => typeof entry === 'string' && entry !== '' && entry.length <= MAX_ENTRY_LENGTH);
 
+/**
+ * The lists this page made that the browser did not keep - the switch was off, or the storage
+ * refused them. They last as long as the page is open and nowhere else; the storage holds
+ * either nothing of them or the lists from before.
+ */
+let pageLists: string[][] | null = null;
+
+const copiesOf = (lists: readonly (readonly string[])[]): string[][] => lists.map((list) => [...list]);
+
 /** The lists the user made. What the storage holds in another shape is not a list. */
 export function readOwnLists(): string[][] {
+  // Kept or not, the page offers the lists that were made on it.
+  if (pageLists) return copiesOf(pageLists);
   // A list can be taken from the cells of a sheet, so it can hold their values.
   // Without the user's go-ahead none of it is read either.
-  if (!isKeepEnabled()) return [];
+  if (!isKeepEnabled()) {
+    // Without keep, the lists last only as long as the page is open.
+    // The page copy (pageLists) may still hold them from this session.
+    // Fall through to the storage check, which will return [] since keep is off.
+    // But we already returned above if pageLists existed, so reaching here means
+    // pageLists is null and there's nothing to offer.
+    return [];
+  }
   try {
     const raw = storage()?.getItem(STORAGE_KEY);
     const stored: unknown = raw ? JSON.parse(raw) : [];
@@ -134,23 +152,29 @@ export function readOwnLists(): string[][] {
 
 /**
  * Keeps the lists of the user in the storage of the browser, where they are there for every
- * workbook. Says whether it took them: a full or blocked storage keeps them for this page only.
+ * workbook. Says whether the browser took them: without the go-ahead, or from a full or blocked
+ * storage, the page keeps them for as long as it is open.
  */
 export function storeOwnLists(lists: readonly (readonly string[])[]): boolean {
+  // The page holds the lists whatever the browser does with them.
+  pageLists = copiesOf(lists);
   // The lists can hold the values of cells; they are kept only with the user's go-ahead.
   if (!isKeepEnabled()) return false;
   try {
     const place = storage();
     if (!place) return false;
     place.setItem(STORAGE_KEY, JSON.stringify(lists));
+    // The browser holds them now, and says so to every page of this origin.
+    pageLists = null;
     return true;
   } catch {
     return false;
   }
 }
 
-/** Removes the lists of the user from the storage of the browser. */
+/** Removes the lists of the user from the browser: from its storage, and from this page. */
 export function discardOwnLists(): void {
+  pageLists = null;
   try {
     storage()?.removeItem(STORAGE_KEY);
   } catch {
