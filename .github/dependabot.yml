@@ -4,3 +4,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # The dependency tree of the bundle: the versions of the packages it is built from are
+  # watched here, so that an advisory in one of them is noticed by a machine and not by a
+  # person who remembers to run an audit. The spreadsheet library is not among them - it is
+  # not on the registry - and is watched by scripts/sheetjs-version-check.mjs instead.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The spreadsheet library is not on the registry: the manifest points at a tarball on the
+      # host of the vendor, and a version of it cannot be pulled from the registry. It is
+      # watched by scripts/sheetjs-version-check.mjs instead.
+      - dependency-name: "xlsx"
