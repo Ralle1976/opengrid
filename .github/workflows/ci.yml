@@ -31,7 +31,7 @@ jobs:
           # The token of the job stays out of the checkout: the steps below run the code of the
           # repository, and a credential in `.git/config` would travel with them.
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
