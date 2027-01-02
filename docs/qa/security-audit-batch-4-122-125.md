@@ -2,6 +2,7 @@
 
 - **Issues:** [#122](https://github.com/Ralle1976/opengrid/issues/122), [#123](https://github.com/Ralle1976/opengrid/issues/123), [#124](https://github.com/Ralle1976/opengrid/issues/124), [#125](https://github.com/Ralle1976/opengrid/issues/125)
 - **Base:** `main` @ `7f8c4e3` ("Merge the fix for a sort list made with Keep off (#116)")
+- **Merge:** pull request [#130](https://github.com/Ralle1976/opengrid/pull/130), merge commit `e603ac6`
 - **Scope:** the deploy template, the dependency tree, the zero-leak guard, the workflows of the repository — and the gates of the repository that hold all four of them.
 
 ## Root cause
@@ -68,4 +69,4 @@ Three points of the findings were not carried out as they were written, and the 
 
 ## One thing that was broken before and had to be repaired
 
-The build of the repository was red before this batch: the DCO gate reads every commit a remote holds, and a branch of an earlier audit run that was never merged into `main` carried one commit without a sign-off. The gate refused the history, and with it every push and every pull request — the runs of the workflows on `main` have been red since 2027-01-01. The commit was signed and the branch was pushed again, with the same content and the same message; the gate is green now and no commit of the history of `main` was touched.
+The build of the repository was red on affected branches before this batch: the DCO gate reads every commit a remote holds, and a branch of an earlier audit run that was never merged into `main` carried one commit without a sign-off. The gate refused the history on those branches, while the preceding commit `7f8c4e3` on `main` itself passed both `ci` and `hygiene`. The commit was signed and the branch was pushed again, with the same content and the same message; no commit of the history of `main` was touched.
