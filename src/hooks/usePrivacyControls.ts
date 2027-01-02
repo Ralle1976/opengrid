@@ -1,5 +1,5 @@
 import { useCallback, type MutableRefObject } from 'react';
-import { countWipe, setKeepEnabled } from '../core/keepSetting';
+import { countWipe, isKeepEnabled, setKeepEnabled } from '../core/keepSetting';
 import { discardStoredWorkbookCopy, wipeAllSuiteLocalState } from '../core/localState';
 import type { Messages } from '../i18n/messages';
 
@@ -29,16 +29,22 @@ export function usePrivacyControls(options: UsePrivacyControlsOptions) {
     setKeepEnabled(next);
     setKeepLocalCopy(next);
     if (next) {
-      // The workbook that is open now is the one the user asked to keep.
+      // The workbook that is open now is the one the user asked to keep, unless a
+      // wipe or switch-off ran while this save waited behind pending work.
       await saveNow();
-      confirm(t('privacy.keptOnDone'));
+      if (isKeepEnabled()) confirm(t('privacy.keptOnDone'));
       return;
     }
     countWipe();
     // The copy of the workbook goes away, and the lists of the user with it: a list
     // can be taken from the cells of a sheet. The language is not the workbook and stays.
-    await afterPending(() => discardStoredWorkbookCopy());
-    confirm(t('privacy.keptOffDone'));
+    // The wipe waits behind the saves that are on their way, and the switch may be back
+    // on by the time it runs: then nothing is taken away, and the notice says nothing.
+    await afterPending(async () => {
+      if (isKeepEnabled()) return;
+      await discardStoredWorkbookCopy();
+      confirm(t('privacy.keptOffDone'));
+    });
   }, [keepLocalCopy, setKeepLocalCopy, t, confirm, afterPending, saveNow]);
 
   const handleDeleteEverything = useCallback(async () => {
@@ -47,14 +53,20 @@ export function usePrivacyControls(options: UsePrivacyControlsOptions) {
     setKeepEnabled(false);
     setKeepLocalCopy(false);
     countWipe();
-    await afterPending(() => wipeAllSuiteLocalState());
-    // The workbook was reset while this save waited: it has nothing to keep,
-    // and the user changes something again before its copy is written anew.
-    hasUserMutated.current = false;
-    // The copy the grid holds is of the workbook that is gone, and would bring its cells back.
-    forgetCopy();
-    handleResetEmpty();
-    confirm(t('privacy.wipedDone'));
+    await afterPending(async () => {
+      await wipeAllSuiteLocalState();
+      // A same-breath click on the keep switch before the wipe ran must not leave
+      // the button claiming keep is on after removeSuiteLocalKeys() cleared storage.
+      setKeepEnabled(false);
+      setKeepLocalCopy(false);
+      // The workbook was reset while any later save waited: it has nothing to keep,
+      // and the user changes something again before its copy is written anew.
+      hasUserMutated.current = false;
+      // The copy the grid holds is of the workbook that is gone, and would bring its cells back.
+      forgetCopy();
+      handleResetEmpty();
+      confirm(t('privacy.wipedDone'));
+    });
   }, [t, confirm, setKeepLocalCopy, hasUserMutated, handleResetEmpty, forgetCopy, afterPending]);
 
   return { handleToggleKeepLocal, handleDeleteEverything };
