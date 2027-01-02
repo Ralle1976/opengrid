@@ -1,8 +1,13 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import acceptanceDoc from '../../docs/ACCEPTANCE_TESTS.md?raw';
-// A glob leaves out dot directories, so the workflow is imported on its own.
+// A glob leaves out dot directories, so the files of the workflows and of the dependabot
+// configuration are imported on their own.
 import ciWorkflow from '../../.github/workflows/ci.yml?raw';
+import dependabotConfig from '../../.github/dependabot.yml?raw';
+import hygieneWorkflow from '../../.github/workflows/zero-leak-hygiene.yml?raw';
+import watchWorkflow from '../../.github/workflows/dependency-watch.yml?raw';
+import deployTemplate from '../../deploy/nginx.conf?raw';
 import selfSource from './acceptanceCoverage.test.ts?raw';
 
 import { AT_TRACEABILITY } from './acceptanceEvidence';
@@ -42,6 +47,10 @@ describe('Acceptance Tests Traceability (docs/ACCEPTANCE_TESTS.md)', () => {
     ...scriptModules,
     ...pkgModules,
     [CI_WORKFLOW]: ciWorkflow,
+    '/.github/workflows/zero-leak-hygiene.yml': hygieneWorkflow,
+    '/.github/workflows/dependency-watch.yml': watchWorkflow,
+    '/.github/dependabot.yml': dependabotConfig,
+    '/deploy/nginx.conf': deployTemplate,
     '/src/core/acceptanceCoverage.test.ts': selfSource,
   };
 

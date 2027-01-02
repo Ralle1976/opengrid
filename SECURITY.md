@@ -24,11 +24,11 @@ The risks are denial of service in the tab (a hang, exhausted memory), losing th
 
 ## The Live Demo
 
-[opengrid.ralle1976.cloud](https://opengrid.ralle1976.cloud/) serves the current `main` as static files. The response headers, read from the live target on 2026-12-10:
+[opengrid.ralle1976.cloud](https://opengrid.ralle1976.cloud/) serves the current `main` as static files. The response headers, read from the live target on 2027-01-02:
 
 | Header | Value |
 | :--- | :--- |
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; media-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';` |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` |
 | `X-Frame-Options` | `DENY` |
 | `X-Content-Type-Options` | `nosniff` |
@@ -36,6 +36,10 @@ The risks are denial of service in the tab (a hang, exhausted memory), losing th
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
 
 The policy is sent by the web server, and `index.html` carries the same policy in a `<meta>` element, so a page served elsewhere does not start without one. `frame-ancestors` stands in the server header alone: a `<meta>` element cannot hold it, and a browser complains about one that tries. The widths the app uses: inline style attributes (the grid, like most React pages, writes them directly on the elements) need `style-src 'unsafe-inline'`, and the favicon in `index.html` is a `data:` URL, so `img-src` takes `data:` and `blob:`. The `build-meta.json` beside the page names the commit the bundle was built from; the status bar shows the same badge.
+
+The transport of the live target terminates at nginx: the plain port answers with a redirect to the encrypted one, and the encrypted port carries the header of the strict transport. `deploy/nginx.conf` says the same thing — it serves the app on the encrypted port with TLS 1.2 and TLS 1.3, sends the plain port to the encrypted one, and sends the header of the strict transport — and adds two things the live target does not have yet: a dotfile of the docroot is refused with a 404, and a file of the site that is not there is answered with a 404 and not with the page of the app in a 200. The policy of the template is stricter than the one of the live target in two places: `connect-src 'self'` without `blob:` and `data:`, and `form-action 'none'`. The app makes no network call of its own (AT-14), so the two widths are not needed; the template keeps the narrower ones.
+
+Two things have to be true before nginx starts with the template: the certificate of the host has to exist at the path the template names, or nginx refuses to start and takes every other site of the machine down with it; and the default site of the distribution (`/etc/nginx/sites-enabled/default`) has to be disabled, or it answers first and neither the redirect nor the certificate comes into play. The challenge of the certificate authority stays on the plain port, or the renewal of the certificate fails and the certificate expires.
 
 Storage on the demo follows the privacy gate below: with the "Keep local copy" switch off — its state at every start — nothing of a workbook is written to the browser's storage, and the "Delete all" button removes the open workbook and everything the browser keeps of it. Custom sort lists count as workbook content, since they can be taken from the cells of a sheet: they are written only while the switch is on, removed when it is turned off, and discarded at a start that finds it off. A list made with the switch off lives only in the memory of the page, for as long as the page is open; turning the switch off or pressing "Delete all" takes it as well.
 
@@ -72,7 +76,9 @@ Storage on the demo follows the privacy gate below: with the "Keep local copy" s
 ### Dependencies
 
 - The bundle is built from nine packages, listed with their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). A test compares that list with the lockfile, so a version bump that leaves it behind fails the suite.
-- Files are parsed by `xlsx` 0.20.3 (since 2026-12-05; 0.18.5 before). Its changelog names the fix for a prototype pollution in its parsing functions (CVE-2023-30533) and for regular expressions a crafted file could make slow (CVE-2024-22363). Both `npm audit --omit=dev` (production bundle) and `npm audit --audit-level=low` (including `devDependencies`) report 0 known vulnerabilities.
+- Files are parsed by `xlsx` 0.20.3 (since 2026-12-05; 0.18.5 before). Its changelog names the fix for a prototype pollution in its parsing functions (CVE-2023-30533) and for regular expressions a crafted file could make slow (CVE-2024-22363). Both `npm audit --omit=dev` (production bundle) and `npm audit --audit-level=low` (including `devDependencies`) report 0 known vulnerabilities, and CI runs both of them on every push: an advisory in the bundle stops the build, and an advisory in the toolchain stops it as well.
+- The dependency tree is watched by a machine and not by a person: `.github/dependabot.yml` watches the packages of the registry and the actions of the workflows, and opens a change for every version that is newer.
+- The spreadsheet library is not on the npm registry in the version OpenGrid uses: the registry still carries the old release with the advisories above in it, so the lockfile points at a tarball on the host of the vendor (`cdn.sheetjs.com`). A package that is not on the registry is seen by neither Dependabot nor `npm audit`, so `scripts/sheetjs-version-check.mjs` reads the version out of the tarball of the latest release of the vendor and names the release that is newer; a workflow runs it once a week. The host of the vendor is a dependency of the build as well: if it does not answer, `npm ci` fails and every build fails with it.
 
 ## Known Limitations
 

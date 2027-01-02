@@ -1,6 +1,6 @@
 /**
- * The evidence of the release gates of docs/ACCEPTANCE_TESTS.md: AT-25 to AT-28, AT-31 and
- * AT-85. The parts are joined in acceptanceEvidence.ts.
+ * The evidence of the release gates of docs/ACCEPTANCE_TESTS.md: AT-25 to AT-28, AT-31, AT-85
+ * and AT-86. The parts are joined in acceptanceEvidence.ts.
  */
 import type { AcceptanceEntry } from './acceptanceEvidence';
 
@@ -62,5 +62,30 @@ export const GATE_EVIDENCE: Record<string, AcceptanceEntry> = {
   'AT-85': {
     evidence: ['/scripts/dco-check.mjs', '/.github/workflows/ci.yml', '/src/core/dcoCheck.test.ts'],
     description: 'DCO sign-off gate: commit-msg hook, pre-push, npm run dco and CI refuse an unsigned commit',
+  },
+  'AT-86': {
+    evidence: [
+      '/deploy/nginx.conf',
+      '/.github/workflows/ci.yml',
+      '/.github/workflows/zero-leak-hygiene.yml',
+      '/.github/workflows/dependency-watch.yml',
+      '/.github/dependabot.yml',
+      '/scripts/sheetjs-version-check.mjs',
+      '/src/core/cspPolicy.test.ts',
+      '/src/core/ciGates.test.ts',
+      '/src/core/sheetjsVersion.test.ts',
+    ],
+    markers: {
+      '/deploy/nginx.conf': ['Strict-Transport-Security', 'return 301 https://', 'location ~ /\\. {'],
+      '/.github/workflows/ci.yml': [
+        'npm audit --omit=dev --audit-level=high',
+        'persist-credentials: false',
+      ],
+      '/.github/dependabot.yml': ['package-ecosystem: npm'],
+      '/scripts/sheetjs-version-check.mjs': ['versionInTarball'],
+      '/src/core/cspPolicy.test.ts': ['(sec-key:deploy-transport)'],
+      '/src/core/ciGates.test.ts': ['(sec-key:ci)'],
+    },
+    description: 'Deployment template and the gates of the repository: transport, audit, schedule',
   },
 };

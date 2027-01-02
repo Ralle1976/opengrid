@@ -32,7 +32,8 @@
     "docs:check-drift": "node scripts/docs-video-drift.mjs",
     "docs:check-wiki": "node scripts/wiki-sync.mjs --check",
     "docs:publish-wiki": "node scripts/wiki-sync.mjs --publish",
-    "docs:record": "node scripts/record-walkthroughs.mjs"
+    "docs:record": "node scripts/record-walkthroughs.mjs",
+    "deps:watch": "node scripts/sheetjs-version-check.mjs"
   },
   "dependencies": {
     "hyperformula": "^3.0.0",
