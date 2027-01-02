@@ -12,11 +12,13 @@ its licence text ships with the package.
 | `react-dom` | 19.3.1 | MIT | Renders the interface into the page; a direct dependency |
 | `scheduler` | 0.28.0 | MIT | React's cooperative scheduler; via `react-dom` |
 | `hyperformula` | 3.5.0 | GPL-3.0-only | The formula engine: parsing, dependency graph and calculation; a direct dependency |
+| `csstype` | 3.2.4 | MIT | CSS type definitions; via `@types/react` |
+| `@types/react` | 19.3.3 | MIT | TypeScript types for React; via `@testing-library/react` and `lucide-react` |
 | `chevrotain` | 6.5.0 | Apache-2.0 | The parser toolkit HyperFormula is built on; via `hyperformula` |
 | `regexp-to-ast` | 0.4.0 | MIT | Parses a regular expression into a syntax tree; via `chevrotain` |
 | `tiny-emitter` | 2.1.0 | MIT | An event emitter; via `hyperformula` |
 | `xlsx` | 0.20.3 | Apache-2.0 | SheetJS, the reader and writer of spreadsheet files; a direct dependency |
-| `lucide-react` | 0.468.0 | ISC | The icons; a direct dependency |
+| `lucide-react` | 1.97.0 | ISC | The icons; a direct dependency |
 
 Until 2026-12-05 the bundle was built from `xlsx` 0.18.5 and the eight packages
 it listed: the compound-file reader `cfb`, the number format code `ssf` with
