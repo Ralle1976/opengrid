@@ -22,6 +22,19 @@ const dropPolicy = (html: string): string => {
 const metaPolicy = (): string =>
   read('index.html').match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1] ?? '';
 
+/** The blocks of the deploy template, each with the text it holds. */
+const deployBlocks = (): string[] =>
+  read('deploy/nginx.conf')
+    .split(/^server\s*\{/m)
+    .slice(1)
+    .map((block) => `server {${block}`);
+
+/** The block that answers on the encrypted port, where the pages are served. */
+const encryptedBlock = (): string => deployBlocks().find((block) => block.includes('listen 443')) ?? '';
+
+/** The block that answers on the plain port, where nothing but the redirect is served. */
+const plainBlock = (): string => deployBlocks().find((block) => /listen\s+80/.test(block)) ?? '';
+
 describe('the policy of the page itself (sec-key:csp-meta)', () => {
   it('lets a chart be drawn as a picture', () => {
     // The PNG of a chart is drawn from an image of a blob; without `blob:` the export is refused.
@@ -48,12 +61,63 @@ describe('the headers of the deploy template (sec-key:csp-headers)', () => {
   it('holds them where every page of the deploy answers', () => {
     // A location with an add_header of its own would drop the headers of the server block,
     // so every one of them - the app, the manual and the German manual - answers without one.
-    const firstLocation = conf.search(/\n\s*location\b/);
-    const headers = conf.match(/^\s*add_header\b.*$/gm) ?? [];
-    expect(headers).toHaveLength(5);
+    const block = encryptedBlock();
+    const firstLocation = block.search(/\n\s*location\b/);
+    const headers = block.match(/^\s*add_header\b.*$/gm) ?? [];
+    expect(headers).toHaveLength(6);
     for (const header of headers) {
-      expect(conf.indexOf(header)).toBeLessThan(firstLocation);
+      expect(block.indexOf(header)).toBeLessThan(firstLocation);
     }
+  });
+});
+
+describe('the transport of the deploy template (sec-key:deploy-transport)', () => {
+  it('serves the pages on the encrypted port only', () => {
+    // The bundle travels over the wire, and a bundle that can be replaced in the middle
+    // breaks the promise that a workbook never leaves the browser.
+    expect(encryptedBlock()).toContain('listen 443 ssl');
+    expect(encryptedBlock()).toContain('ssl_protocols TLSv1.2 TLSv1.3;');
+    // The root of the site belongs to the block that serves it; without it nginx would
+    // answer from the directory of the distribution.
+    expect(encryptedBlock()).toContain('root /var/www/opengrid;');
+  });
+
+  it('pins the browser to the encrypted port', () => {
+    // The header the live target sends, read on 2027-01-02.
+    expect(encryptedBlock()).toContain(
+      'Strict-Transport-Security "max-age=31536000; includeSubDomains" always;',
+    );
+  });
+
+  it('sends the plain port to the encrypted one, and serves nothing of its own', () => {
+    // The host is pinned: a forged `Host` header must not turn the redirect into an open
+    // redirect to a host of the sender's choosing.
+    expect(plainBlock()).toContain('return 301 https://opengrid.ralle1976.cloud$request_uri;');
+    expect(plainBlock()).not.toContain('root /var/www/opengrid;');
+  });
+
+  it('leaves the challenge of the certificate authority on the plain port', () => {
+    // A redirect would break the renewal of the certificate, and the certificate would expire.
+    expect(plainBlock()).toContain('location ^~ /.well-known/acme-challenge/');
+  });
+
+  it('refuses a dotfile of the docroot', () => {
+    // `.git`, `.env` and `.github` are not pages of the site, and the answer says nothing
+    // about the path. The dot may sit at the start of any segment, so `/assets/.git/config`
+    // is refused too.
+    expect(encryptedBlock()).toContain('location ~ /\\. {');
+    expect(encryptedBlock()).toMatch(/location\s+~\s+\/\\\.\s*\{[^}]*return 404;/);
+  });
+
+  it('answers a missing file of the site with 404 and not with the page of the app', () => {
+    // The bundle is hashed, so a file that is not there is a broken deploy; an uptime check
+    // that sees 200 for it is looking at the wrong thing. The file that names the commit the
+    // bundle was built from is read by the app itself, and a page of the app in its place
+    // would break the app.
+    expect(encryptedBlock()).toContain('location = /build-meta.json {');
+    expect(encryptedBlock()).toContain('location ^~ /assets/ {');
+    expect(encryptedBlock()).toContain('location ^~ /videos/ {');
+    expect(encryptedBlock()).toContain('try_files $uri =404;');
   });
 });
 
