@@ -7,6 +7,7 @@ let clone: Clone = { root: '', remote: '', config: '' };
 // Built dynamically so this test file does not trigger the guard it verifies.
 const PRIVATE_EMAIL = ['dev', '@', 'null', '.local'].join('');
 const PRIVATE_HOST = ['nas', '.lan'].join('');
+const AI_TRAILER = ['Co-Authored-', 'By: Claude Sonnet 5.6 <noreply@', 'anthropic.com>'].join('');
 
 beforeEach(() => {
   clone = createClone();
@@ -65,5 +66,29 @@ describe('zero-leak guard --history scope (#60)', () => {
     const result = runGuard(clone, '--history', '--history-ref', sha);
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('private-domain');
+  });
+
+  it('still blocks AI Co-Authored-By trailers on any non-exempt commit in history, worktree, and commit-msg', () => {
+    write(clone, 'clean.txt', 'hello\n');
+    git('add', 'clean.txt');
+    git('commit', '-q', '-m', 'chore: with trailer', '-m', AI_TRAILER);
+
+    const histResult = runGuard(clone, '--history');
+    expect(histResult.status).not.toBe(0);
+    expect(histResult.stderr).toContain('ai-coauthor');
+
+    write(clone, 'trailer.txt', `${AI_TRAILER}\n`);
+    const wtResult = runGuard(clone, '--worktree');
+    expect(wtResult.status).not.toBe(0);
+    expect(wtResult.stderr).toContain('ai-coauthor');
+
+    write(clone, 'commit-msg.txt', `chore: msg\n\n${AI_TRAILER}\n`);
+    const msgResult = run(clone, process.execPath, [
+      'scripts/zero-leak-guard.mjs',
+      '--commit-msg',
+      'commit-msg.txt',
+    ]);
+    expect(msgResult.status).not.toBe(0);
+    expect(msgResult.stderr).toContain('ai-coauthor');
   });
 });

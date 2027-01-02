@@ -37,6 +37,13 @@ if (!args.has('--staged') && !args.has('--worktree') && !args.has('--history') &
 // The guard carries samples of what it forbids, so nothing scans it.
 const SELF_REL_PATHS = new Set(['scripts/zero-leak-guard.mjs']);
 
+// Exact commit SHAs whose published commit message carries a historical violation that cannot
+// be rewritten under protected main branch rules. Only the named rule(s) in history-msg are
+// skipped for that exact SHA; every other commit, scope, and rule remains strictly enforced.
+const HISTORY_MSG_EXEMPTIONS = new Map([
+  ['86b9862c050ac60aadbc50bea055456a426de509', new Set(['ai-coauthor'])],
+]);
+
 const FORBIDDEN_FILENAMES = [
   { id: 'env-file', re: /(^|\/)\.env(\.(?!example$).+)?$/i, msg: 'Forbidden .env* file (only .env.example is allowed)' },
   { id: 'ai-artifact', re: /(^|\/)(AGENTS\.md|CLAUDE\.md|GEMINI\.md|\.claude(\/|$)|\.clauderc|\.cursor(\/|$)|\.cursorrules|\.codex(\/|$)|\.zcode(\/|$)|\.antigravity(\/|$))/i, msg: 'Forbidden AI/agent workspace artifact' },
@@ -227,13 +234,14 @@ function checkFilename(relPath) {
   }
 }
 
-function checkContent(scope, label, text) {
+function checkContent(scope, label, text, exemptRules = null) {
   const norm = label.replace(/\\/g, '/');
   if (SELF_REL_PATHS.has(norm)) return;
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     for (const rule of ALL_CONTENT_RULES) {
+      if (exemptRules && exemptRules.has(rule.id)) continue;
       if (rule.re.test(line)) {
         findings.push({ scope, file: `${norm}:${i + 1}`, rule: rule.id, msg: rule.msg });
       }
@@ -284,9 +292,17 @@ if (args.has('--history')) {
     // rather than --all, so stale unpublished local refs do not block pushes.
     const historyScope = ['--remotes', 'HEAD', ...historyRefs];
 
-    // Check commit messages & trailers
-    const logMsgs = git(['log', ...historyScope, '--format=%H %s%n%b%n---END---']);
-    checkContent('history-msg', 'git-log-messages', logMsgs);
+    // Check commit messages & trailers per commit so SHA-exact exemptions stay scoped to that SHA.
+    const logRecords = git(['log', ...historyScope, '--format=%H%x00%s%n%b%x1e']);
+    for (const record of logRecords.split('\x1e')) {
+      if (!record.trim()) continue;
+      const nulIdx = record.indexOf('\0');
+      if (nulIdx === -1) continue;
+      const sha = record.slice(0, nulIdx).trim();
+      const msg = record.slice(nulIdx + 1);
+      const exempt = HISTORY_MSG_EXEMPTIONS.get(sha) ?? null;
+      checkContent('history-msg', `git-log-messages:${sha.slice(0, 8)}`, msg, exempt);
+    }
 
     // Check added lines across reachable history. The guard is left out: it holds samples on purpose.
     const diffOut = git(['log', ...historyScope, '-p', '--unified=0', '--', '.', ':!scripts/zero-leak-guard.mjs']);
