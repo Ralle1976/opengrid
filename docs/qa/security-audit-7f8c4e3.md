@@ -1,9 +1,9 @@
 # Security audit — 7f8c4e3 (main, 2027-01-02)
 
-A defensive, static white-box audit of the repository at `7f8c4e3`. Nothing was sent to any host,
-no file was opened in the app, and no product code was changed: every result below comes from
-reading the code and configuration, running the repository's own gates, and reading the project's
-issue list through its API.
+A defensive, static white-box audit of the repository at `7f8c4e3`. Nothing was sent to any host
+and no product code was changed: every result below comes from reading the code and
+configuration, running the repository's own gates, running its import functions on small crafted
+inputs on Node, and reading the project's issue list through its API.
 
 ## What the application is, and what that means for the scope
 
@@ -23,7 +23,8 @@ this architecture as a gap. They are not actionable in a serverless app and are 
 not planned, with a pointer to the threat model in `SECURITY.md`.
 
 The real attack surface is untrusted input: files the user opens, text that is pasted, the stored
-session, and the files the app exports — plus the gates that keep a public repository clean.
+session, what the user copies out of it and the files the app exports — plus the gates that keep
+a public repository clean.
 
 ## Gates run
 
@@ -44,9 +45,14 @@ session, and the files the app exports — plus the gates that keep a public rep
 | [#123](https://github.com/Ralle1976/opengrid/issues/123) | dependencies | Medium | Dependabot watches `github-actions` only, no workflow runs `npm audit`, and the `xlsx` tarball from the vendor CDN is outside every advisory feed |
 | [#124](https://github.com/Ralle1976/opengrid/issues/124) | zero-leak guard | Medium | the secret rule knows four key names and insists on quotes: `password`, `client_secret`, Bearer/JWT and `npm_`/`glpat-`/`AIza` tokens pass, as do `.intranet` and `.private` hosts |
 | [#125](https://github.com/Ralle1976/opengrid/issues/125) | CI | Medium | `main` requires no status check and both workflows honour `[skip ci]`, so the zero-leak, DCO, build and test gates are opt-out by commit message |
+| [#126](https://github.com/Ralle1976/opengrid/issues/126) | import limits | Medium | the size limits run on what the parsing library hands back, and the library first expands four file-controlled counts of its own: a hyperlink range, a column span, an ODS repeat (sibling of #84) and a delimited text that begins with `<` and skips the pre-walk — 15.9 KB cost 1.7 s and 204 MB, 6 MB cost 6 s and 451 MB, and the largest range never returns |
+| [#127](https://github.com/Ralle1976/opengrid/issues/127) | import readers | Medium | fifty lines of the XML readers use a lazy closing tag with no well-formedness check, so an unterminated start tag makes each scan run to the end of the part: 254 KB cost 4.3 s and the cost quadruples per doubling |
+| [#128](https://github.com/Ralle1976/opengrid/issues/128) | clipboard | Medium | copy writes string cells to the system clipboard as they are, so a cell the formula guard kept as text on import leaves as `=HYPERLINK(…)`, and `+`, `-`, `@` prefixes and embedded tab or line feed leave raw — the CSV export has neutralised the same cells since #83 |
+| [#129](https://github.com/Ralle1976/opengrid/issues/129) | rules | Low | the number of validation and conditional-format rules a file may bring is not capped; from 125,000 rules the ODS export throws a `RangeError` and fails |
 
-All four were checked at the cited line before filing, and none duplicates an open or closed
-issue. Already fixed and re-verified here: #109 (every `uses:` is a full commit SHA that matches
+All eight were checked at the cited line before filing — the four import findings by running the
+repository's own import functions on small crafted inputs (see below) — and none duplicates an open
+or closed issue. Already fixed and re-verified here: #109 (every `uses:` is a full commit SHA that matches
 the upstream tag) and #108 (the meta CSP and the server CSP do not weaken each other; the browser
 enforces their intersection).
 
@@ -69,13 +75,27 @@ click handler opens only what came back as `kind: 'url'`, with `noopener,norefer
 the one open gap and is tracked.
 
 **Import and export.** One entry point for files (`useWorkbookFileActions.ts:58`) runs
-`runImportTask` on every path; SYLK, DIF, RTF and SocialCalc readers are refused before the
-parsing library sees them; the inflation budget stops a part that yields more than it declares,
-at the first chunk past it, and at 32 MiB per part and 64 MiB per archive; the C2 guard screens
-cell, validation and name formulas on import, restore and export; CSV export neutralises `=`,
-`+`, `-`, `@`, tab, CR and LF including numeric cells with crafted format codes (#83). The
-`xlsx` tarball is integrity-pinned in the lockfile; `hasInstallScript` is set for `esbuild` and
-`fsevents` only.
+`runImportTask` on every path, in the worker or on the main thread. Before the parsing library
+sees a byte, the file is held to 16 MiB and an archive's declared size to 64 MiB; the inflation
+budget stops a part that yields more than it declares, at the first chunk past it, and at 32 MiB
+per part and 64 MiB per archive; a ZIP64, multi-disk or unreadable directory is refused rather
+than opened. SYLK, DIF, RTF and SocialCalc files are refused with a notice, and the `sep=` first
+line keeps the library from picking a reader from the first characters at all. The library's
+string readers are regex tokenisers: its only DOM reader takes an element the caller passes in,
+which the application never does, and the application calls `XLSX.read` and `XLSX.write` alone.
+The repository's own XML readers decode entities in one pass, resolve no DTD and build no DOM,
+so there is no XXE surface, and every file-derived string the export writers put into XML is
+escaped (#89, #107). The C2 guard screens cell, validation and name formulas on import, restore
+and export (#82, #85); CSV export neutralises `=`, `+`, `-`, `@`, tab, CR and LF including numeric
+cells with crafted format codes (#83). The `xlsx` tarball is integrity-pinned in the lockfile;
+`hasInstallScript` is set for `esbuild` and `fsevents` only.
+
+The limits are not ahead of the library, though. They are checked on the model the library has
+already built, and four counts in a file make it build far more than the grid holds (#126). Its
+own readers are linear, but fifty lines of the repository's readers are not (#127), and the
+clipboard path carries what the CSV path neutralises (#128). No code runs in any of these: the
+impact is a worker that never answers, a tab that freezes on the next import, and unsaved work
+lost.
 
 **Session data and privacy.** Nothing is written and nothing is read while Keep is off
 (`sessionStore.ts:142,157,186`), which is the default; a start that finds the switch off discards
@@ -124,6 +144,13 @@ Missing negative tests, named:
    escapes by default, so this cannot fail today; it would catch a future `innerHTML` sink that
    the CSP then has to stop.
 2. **HSTS is not pinned** next to the other four headers (#122).
+3. **No test opens a file that makes the library expand before the limits are checked**: a
+   hyperlink range wider than the sheet, a `<col>` span, an open/close ODS cell with a large
+   repeat, a delimited text behind a `<` first line (#126). `importLimits.test.ts` checks limits
+   on well-formed ranges only.
+4. **No reader is fed an unterminated tag** (#127); the reader tests use well-formed parts.
+5. **No test copies formula-prefixed text** and looks at what reaches the clipboard (#128).
+6. **No test brings five digits of rules** and expects a cap and a working ODS export (#129).
 
 The system clipboard reads `text/plain` alone (`systemClipboard.ts:12`); there is no HTML paste
 surface to test.
@@ -140,3 +167,15 @@ surface to test.
   an operations matter, not a security one, and is not filed as a finding.
 - The earlier audit report on that other branch restates `SECURITY.md` and maps file-size limits
   to "path traversal"; it is not a baseline for this one.
+- How the import numbers were taken: the repository's own functions (`parseWorkbookFile`, the
+  readers, `buildWorkbook`, `copyRangeAsTsvText`), bundled once and run on Node against small
+  crafted inputs kept outside the tree. Nothing in the tree was changed for it and no host was
+  contacted. Each figure is one run's wall-clock time and the heap growth Node reports; the
+  ratios matter, not the decimals.
+- Seen, not filed: a custom filter's `val` is taken over as any string in the reader whose regex
+  the fourth item of #94 is about; whether Excel or LibreOffice evaluates it needs a runtime
+  check a static audit does not make. Hidden rows of a sheet are not capped at 10,000 (an
+  integer array, no cost worth a finding). A sheet of millions of styled cells inside the 64 MiB
+  budget allocates before the size check, like #126, but that is generic to any importer.
+- #119 describes a build break that is not present at `7f8c4e3`: `sortLists.ts` imports
+  `isKeepEnabled`, and `npm run build` passes.
