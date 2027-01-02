@@ -5,10 +5,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import ts from 'typescript';
+// TypeScript 7 keeps the compiler behind `typescript/sync`; the root of the package names the version only.
+import { API, ModuleKind, ScriptTarget } from 'typescript/sync';
 
 const require = createRequire(import.meta.url);
 const cache = new Map();
+const api = new API();
 
 const candidates = (base) => [base, `${base}.ts`, `${base}.tsx`, `${base}.json`, path.join(base, 'index.ts')];
 
@@ -27,11 +29,11 @@ function evaluate(file) {
     module.exports = JSON.parse(fs.readFileSync(file, 'utf8'));
     return module.exports;
   }
-  const { outputText } = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+  const { outputText } = api.transpileModule(fs.readFileSync(file, 'utf8'), {
     fileName: file,
     compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
+      module: ModuleKind.CommonJS,
+      target: ScriptTarget.ES2022,
       // A JSON file has no `default` in Node; the interop helper puts one around it.
       esModuleInterop: true,
       resolveJsonModule: true,
