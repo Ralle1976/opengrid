@@ -2,6 +2,7 @@
 
 - **Issues:** [#122](https://github.com/Ralle1976/opengrid/issues/122), [#123](https://github.com/Ralle1976/opengrid/issues/123), [#124](https://github.com/Ralle1976/opengrid/issues/124), [#125](https://github.com/Ralle1976/opengrid/issues/125)
 - **Base:** `main` @ `7f8c4e3` ("Merge the fix for a sort list made with Keep off (#116)")
+- **Merge:** pull request [#130](https://github.com/Ralle1976/opengrid/pull/130), merge commit `e603ac6`
 - **Scope:** the deploy template, the dependency tree, the zero-leak guard, the workflows of the repository — and the gates of the repository that hold all four of them.
 
 ## Root cause
