@@ -6,6 +6,10 @@ are published. The acceptance ledger lives in `docs/ACCEPTANCE_TESTS.md`.
 
 ## [Unreleased]
 
+### Changed — Build and Tests on Vite 8 (#131)
+
+- **The build and the tests run on Vite 8 and the React plugin of its line (#131):** Vite goes from 7.3.8 to 8.4.6, the line that bundles with Rolldown instead of Rollup and esbuild, and `@vitejs/plugin-react` goes from 4.7.0 to 6.4.0 — the 4.x line names `vite` up to 7 as its peer, so the bump alone made `npm ci` stop with `ERESOLVE` and the check `ci` fail before the first gate ran. The 6.x line is the one kept for Vite 8 and brings no Babel any more, because Vite 8 does with Oxc the refresh transform that 4.x did with Babel; the lockfile names 39 packages fewer with it, and both audits of CI still report nothing. The plugin is asked with no options in `vite.config.ts` and `vitest.config.ts`, and nothing else of the build changed (#131).
+
 ### Fixed — Security Audit Batch 4 (#122, #123, #124, #125)
 
 - **The deploy template serves the app on the encrypted port (`AT-86`):** `deploy/nginx.conf` listened on port 80 alone, without a redirect, without the header of the strict transport and without a denial of the dotfiles of the docroot, and a file of the site that was not there was answered with the page of the app in a 200. The template has two blocks now: the plain port sends every request to the encrypted one — apart from the challenge of the certificate authority, which has to stay readable there or the renewal of the certificate fails and the certificate expires — and the encrypted port carries TLS 1.2 and TLS 1.3 and the header of the strict transport. A dotfile of the docroot is refused with a 404, and the hashed files of the bundle, the videos and the file that names the commit the bundle was built from are answered with a 404 and not with the page of the app. The live target already terminated the transport at nginx; the template says the same thing now, and `src/core/cspPolicy.test.ts` pins it (#122).
