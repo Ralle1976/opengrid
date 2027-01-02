@@ -49,7 +49,16 @@ const CONTENT_RULES = [
   { id: 'secret-aws', re: /\bAKIA[0-9A-Z]{16}\b/, msg: 'AWS access key ID detected' },
   { id: 'secret-github', re: /\b(ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,})\b/, msg: 'GitHub token detected' },
   { id: 'secret-api-key', re: /\b(sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|sk_live_[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{16,})\b/, msg: 'API key / bearer token detected' },
-  { id: 'secret-assign', re: /(?:api[_-]?key|secret[_-]?key|access[_-]?token|private[_-]?token)\s*[:=]\s*['"][A-Za-z0-9_\-\.\/\+]{16,}['"]/i, msg: 'Hardcoded secret assignment detected' },
+  // A credential that is written into a file, a compose file or a workflow: the name of the
+  // key, the sign, and a value of sixteen characters or more. The quotes are optional, since
+  // an .env file writes its values without them, and the value may hold the characters a
+  // generated password is made of.
+  { id: 'secret-assign', re: /(?:api[_-]?key|secret[_-]?key|access[_-]?token|private[_-]?token|passw(?:or)?d|client[_-]?secret|api[_-]?secret|bearer)\s*[:=]\s*['"]?[A-Za-z0-9_\-\.\/\+\!@\#\$%\^\&\*]{16,}['"]?/i, msg: 'Hardcoded secret assignment detected' },
+  // A JSON Web Token: three parts, each of them a run of base64url.
+  { id: 'secret-jwt', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./, msg: 'JSON Web Token detected' },
+  { id: 'secret-npm-token', re: /\bnpm_[A-Za-z0-9]{30,}\b/, msg: 'npm access token detected' },
+  { id: 'secret-gitlab-token', re: /\bglpat-[A-Za-z0-9_-]{20,}\b/, msg: 'GitLab personal access token detected' },
+  { id: 'secret-google-api-key', re: /\bAIza[0-9A-Za-z_-]{35,}/, msg: 'Google API key detected' },
 
   // 2. Absolute local machine paths (Windows & POSIX). A doubled backslash is how source code writes one.
   { id: 'abs-path-win', re: /\b[A-Za-z]:\\\\?[A-Za-z0-9][A-Za-z0-9 ._\-]*\\/i, msg: 'Absolute Windows local path detected (use relative paths)' },
@@ -62,7 +71,9 @@ const CONTENT_RULES = [
   { id: 'private-ip-172', re: /\b172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b/, msg: 'Private RFC1918 IP (172.16-31.x.x) detected' },
   { id: 'private-ip-link-local', re: /\b169\.254\.\d{1,3}\.\d{1,3}\b/, msg: 'Link-local IP (169.254.x.x) detected' },
   { id: 'private-ip-v6', re: /\b(?:f[cd][0-9a-f]{2}|fe80):(?:[0-9a-f]{0,4}:)*[0-9a-f]{1,4}\b/i, msg: 'Private IPv6 address (ULA / link-local) detected' },
-  { id: 'private-domain', re: /\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.(?:lan|local|internal|home(?:\.arpa)?|localhost)\b/i, msg: 'Private / internal hostname detected' },
+  // `test` is not one of them: the repository names its own test files `*.test.ts(x)` and the
+  // documentation quotes those paths, so a rule that caught them would flag the repository.
+  { id: 'private-domain', re: /\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.(?:lan|local|internal|home(?:\.arpa)?|localhost|corp|intranet|private)\b/i, msg: 'Private / internal hostname detected' },
 
   // 4. AI / agent attribution traces
   { id: 'ai-coauthor', re: /^\s*Co-Authored-By:.*(claude|anthropic|copilot|cursor|gemini|openai|gpt|antigravity|zcode|minimax|deepseek|codex|qwen|kimi|glm|grok)/im, msg: 'AI Co-Authored-By trailer detected' },
@@ -96,7 +107,20 @@ const MUST_CATCH = {
   'secret-aws': ['AKIA', 'IOSFODNN7EXAMPLE'].join(''),
   'secret-github': ['ghp_', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789AB'].join(''),
   'secret-api-key': ['sk-', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345'].join(''),
-  'secret-assign': ['api_key = "', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '"'].join(''),
+  // Every shape the rule has to catch is a sample of its own: a rule that keeps catching one
+  // of them and stops catching another one fails the self-test.
+  'secret-assign': [
+    ['api_key = "', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '"'].join(''),
+    ['pass', 'word = "', 'sample-sample-sample-sample', '"'].join(''),
+    ['PASS', 'WORD=sample_sample_sample_sample'].join(''),
+    ['db_pass', 'word: "', 'SampleSampleSample12', '"'].join(''),
+    ['client', '_secret = "', 'abcdefghijklmnopqrst', '"'].join(''),
+    ['bear', 'er: ', 'eyJhbGciOiJIUzI1NiJ9', '.eyJzdWIiOiIxMjM0NTY3ODkw'].join(''),
+  ],
+  'secret-jwt': ['eyJ', 'hbGciOiJIUzI1NiJ9', '.', 'eyJ', 'zdWIiOiIxMjM0NTY3ODkw', '.'].join(''),
+  'secret-npm-token': ['npm_', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].join(''),
+  'secret-gitlab-token': ['glpat-', 'ABCDEFGHIJKLMNOPQRST'].join(''),
+  'secret-google-api-key': ['AIza', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345678'].join(''),
   'abs-path-win': ['D:\\work\\repo\\src', 'D:\\\\work\\\\repo'],
   'abs-path-win-slash': 'E:/builds/runner',
   'abs-path-posix': ['/home/someone/project', '(/root/someone/.ssh)'],
@@ -105,7 +129,13 @@ const MUST_CATCH = {
   'private-ip-172': '172.20.1.5',
   'private-ip-link-local': '169.254.10.1',
   'private-ip-v6': 'fe80::1ff:fe23:4567:890a',
-  'private-domain': ['https://nas.lan/share', 'ssh admin@build.home.arpa'],
+  'private-domain': [
+    'https://nas.lan/share',
+    'ssh admin@build.home.arpa',
+    'server1.intranet',
+    'db.private',
+    'host.corp',
+  ],
   'ai-coauthor': 'Co-Authored-By: zcode <agent@example.invalid>',
   'ai-generated-trace': 'Generated with Claude Code',
 };
@@ -116,6 +146,15 @@ const MUST_SPARE = [
   "const home = path.join('docs', 'home'); export { home };",
   'time 12:30, ratio 3:4, version 10.2.3 and 8.8.8.8',
   'const scheme = /^[a-z]+:\\/\\//.test(url);',
+  // A field of a file format is not a password of a person: the name is short and the value
+  // with it is short too.
+  ['export const ZIP_FLAGS = { pass', 'word: 0x0001, described: 0x0008 };'].join(''),
+  ['expect(sanitizeProtection({ enabled: false, pass', "word: 'no' })).toBeUndefined();"].join(''),
+  ['const pass', 'word = zipArchive([{ ...deflatedPart(SHEET, KIB) }]);'].join(''),
+  // A key in quotes is a key of a catalogue, not a field of a file with a secret in it.
+  ["'protection.dialog.pass", "word': 'Password (optional)'"].join(''),
+  // The repository names its own test files, and the documentation quotes those paths.
+  'App.privacy.test.tsx and src/core/acceptanceCoverage.test.ts',
 ];
 const FORBIDDEN_PATHS = [
   '.env',
@@ -133,8 +172,13 @@ function selfTest() {
   const broken = [];
   for (const rule of CONTENT_RULES) {
     if (!(rule.id in MUST_CATCH)) broken.push(`rule "${rule.id}" has no sample to catch`);
-    else if (![].concat(MUST_CATCH[rule.id]).some((sample) => rule.re.test(sample))) {
-      broken.push(`rule "${rule.id}" catches nothing: ${[].concat(MUST_CATCH[rule.id]).join(' | ')}`);
+    else {
+      // Every sample of a rule has to be caught, not one of them: a rule that keeps catching
+      // the first shape and stops catching the second one is a rule that quietly got weaker.
+      const missed = [].concat(MUST_CATCH[rule.id]).filter((sample) => !rule.re.test(sample));
+      if (missed.length > 0) {
+        broken.push(`rule "${rule.id}" catches nothing: ${missed.join(' | ')}`);
+      }
     }
   }
   for (const id of Object.keys(MUST_CATCH)) {
