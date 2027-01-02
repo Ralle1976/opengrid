@@ -3,6 +3,12 @@ name: CI
 on:
   push:
   pull_request:
+  # A push whose message carries a skip marker runs none of the steps below: GitHub honours
+  # the marker for a push and for a pull request. The schedule is the backstop that runs the
+  # gates of the night anyway, and `main` asks for the result of this workflow before a merge.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,6 +28,9 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           fetch-depth: 0
+          # The token of the job stays out of the checkout: the steps below run the code of the
+          # repository, and a credential in `.git/config` would travel with them.
+          persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '22'
@@ -29,6 +38,12 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      # The dependency tree is watched by a machine and not by a person: an advisory in the
+      # bundle stops the build, and an advisory in the toolchain stops it as well.
+      - name: Dependency Audit (the bundle)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Dependency Audit (with the toolchain)
+        run: npm audit --audit-level=low
       # The help centre, the manual, the wiki and the walkthroughs must still say what the app says.
       - name: Documentation Drift Gate
         run: npm run docs:check-drift
